@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8HKWF48D0ERY4ZMK2ETXJ0C
+subject: d37cvwm7
+type: commented
+at: 2026-11-28T17:40:11Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: 'Still reproduces with the published adr 0.8.0, in the blog repository (nikovirtala.dev, deployed on Cloudflare Pages). `init --setup` pinned `@nikovirtala/adr@0.7.0`, the previous-release pin, not 0.8.0, and added `"prepare": "node scripts/git-hooks.mjs install --if-built"` to `package.json`. The blog has no `scripts/git-hooks.mjs`, so every Cloudflare Pages install would fail. Worked around by hand: kept only the pieces the design asks for and left out the hooks and the `prepare` script. Actual items 1 and 2 above, and the R10 and prepare Done-when conditions, are still unmet in 0.8.0.'
