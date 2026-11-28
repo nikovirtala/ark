@@ -21,7 +21,7 @@ export interface HooksCommandOptions<L extends { readonly notes: readonly string
     readonly flags: GlobalFlags;
     readonly reader: "worktree" | "index";
   }): Promise<L>;
-  install(log: L): Promise<ToolHooksJson>;
+  install(log: L): Promise<ToolHooksJson & { readonly notes?: readonly string[] }>;
   uninstall(log: L): Promise<ToolHooksJson>;
   print(log: L, manager: HookManager): ToolHooksJson;
   /** The pre-commit step (`runPreCommitHook`). */
@@ -96,18 +96,28 @@ export function hooksCommand<L extends { readonly notes: readonly string[] }>(
             ...[...doc.written, ...doc.unchanged]
               .map((p) => `${doc.written.includes(p) ? "wrote" : "unchanged"} ${p}`)
               .sort((a, b) => order(a) - order(b)),
+            ...(doc.mergeDriver === null
+              ? []
+              : [`${doc.mergeDriver.action} merge driver ${doc.mergeDriver.name}`]),
             `${tool} hooks: ${doc.registrations.map((r) => r.hook).join(", ")}`,
           ];
-          return outcome(doc, lines.join("\n"), log.notes);
+          return outcome(doc, lines.join("\n"), [...log.notes, ...(doc.notes ?? [])]);
         }
         case "uninstall": {
           noArgument();
           const log = await open("worktree");
           const doc = await o.uninstall(log);
-          const text =
+          const hooks =
             doc.written.length === 0
-              ? `${tool} hooks were not installed`
-              : doc.written.map((p) => `removed ${tool} from ${p}`).join("\n");
+              ? [`${tool} hooks were not installed`]
+              : doc.written.map((p) => `removed ${tool} from ${p}`);
+          const driver =
+            doc.mergeDriver?.action === "removed"
+              ? [`removed merge driver ${doc.mergeDriver.name}`]
+              : [];
+          const text = (
+            doc.written.length === 0 && driver.length > 0 ? driver : [...hooks, ...driver]
+          ).join("\n");
           return outcome(doc, text, log.notes);
         }
         case "print": {

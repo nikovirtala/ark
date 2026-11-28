@@ -147,6 +147,15 @@ export async function openToolLog(o: ToolLogOptions): Promise<ToolLog> {
   };
 }
 
+/**
+ * Whether the log keeps `<root>/index.md` committed (`[log] index = "committed"`), the generated
+ * file that parallel branches conflict on and the merge driver resolves.
+ */
+export function commitsIndex(log: Pick<ToolLog, "config">): boolean {
+  const table = log.config?.raw.log;
+  return isTable(table) && table.index === "committed";
+}
+
 /** Reads the keys of one tool config, with errors naming the file and key. */
 export interface ToolConfigReader {
   readonly config: ToolConfig;

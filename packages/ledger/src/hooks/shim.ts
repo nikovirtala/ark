@@ -75,8 +75,27 @@ export function normalizeRegistrations(regs: readonly HookRegistration[]): HookR
   );
 }
 
-function shQuote(token: string): string {
+/** `token` as one shell word; the argv token `{args}` becomes `"$@"`. */
+export function shQuote(token: string): string {
   return token === "{args}" ? '"$@"' : `'${token.replace(/'/g, "'\\''")}'`;
+}
+
+/**
+ * The shell function `ark_run <tool> <args>…` that git hooks and merge drivers call: it runs the
+ * tool from `$top/node_modules/.bin`, else from the PATH, and otherwise prints `missing` and
+ * returns `status`. `$top` is the work tree's top. One definition, so a hook and a driver find the
+ * tool the same way.
+ */
+export function arkRunLines(o: { readonly missing: string; readonly status: number }): string[] {
+  return [
+    "ark_run() {",
+    "  tool=$1; shift",
+    '  if [ -x "$top/node_modules/.bin/$tool" ]; then "$top/node_modules/.bin/$tool" "$@"',
+    '  elif command -v "$tool" >/dev/null 2>&1; then "$tool" "$@"',
+    `  else echo "${o.missing}" >&2; return ${o.status}`,
+    "  fi",
+    "}",
+  ];
 }
 
 /** The complete shim for `hook`: the registry as comment lines, then one call per tool. Pure. */
@@ -93,13 +112,10 @@ export function renderShim(hook: HookName, regs: readonly HookRegistration[]): s
     "# Change with `<tool> hooks install` or `<tool> hooks uninstall`.",
     ...sorted.map((r) => `${REGISTER}${JSON.stringify({ tool: r.tool, argv: r.argv })}`),
     "top=$(git rev-parse --show-toplevel) || exit 1",
-    "ark_run() {",
-    "  tool=$1; shift",
-    '  if [ -x "$top/node_modules/.bin/$tool" ]; then "$top/node_modules/.bin/$tool" "$@"',
-    '  elif command -v "$tool" >/dev/null 2>&1; then "$tool" "$@"',
-    `  else echo "ark hooks: '$tool' is registered for ${hook} but not installed; install it or run '$tool hooks uninstall'" >&2; return 1`,
-    "  fi",
-    "}",
+    ...arkRunLines({
+      missing: `ark hooks: '$tool' is registered for ${hook} but not installed; install it or run '$tool hooks uninstall'`,
+      status: 1,
+    }),
     "status=0",
     ...sorted.map(
       (r) => `ark_run ${[r.tool, ...r.argv].map(shQuote).join(" ")} </dev/null || status=1`,

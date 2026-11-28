@@ -83,6 +83,7 @@ describe("installToolHooks, uninstallToolHooks and printToolHooks", () => {
       ],
       unchanged: [],
       registrations: REGISTRATIONS,
+      mergeDriver: null,
       snippet: null,
       trailers: [],
     });
@@ -102,6 +103,67 @@ describe("installToolHooks, uninstallToolHooks and printToolHooks", () => {
     const r = await repo();
     await r.write(".git/hooks/pre-push", "#!/bin/sh\nexit 0\n");
     await expect(installToolHooks(await open(r), SPEC)).rejects.toBeInstanceOf(HookConflictError);
+  });
+
+  describe("with [log] index = committed", () => {
+    const files = {
+      "README.md": "x\n",
+      "widget.toml": '[log]\nindex = "committed"\n',
+    };
+    const driver = async (r: TempRepo, key: string) => {
+      const out = await r.git.run(["config", "--local", "--get", `merge.widget-index.${key}`], {
+        okCodes: [0, 1],
+      });
+      return Buffer.from(out.stdout).toString("utf8");
+    };
+
+    it("install sets the clone's merge driver, and uninstall removes it", async () => {
+      const r = await repo(files);
+      const log = await open(r);
+      const doc = await installToolHooks(log, SPEC);
+      expect(doc.mergeDriver).toEqual({ name: "widget-index", action: "installed" });
+      expect(await driver(r, "recursive")).toBe("text\n");
+      expect(await driver(r, "driver")).toContain(
+        "ark_run widget index --merge -- %O %A %B %L %P %S %X %Y",
+      );
+      expect((await installToolHooks(log, SPEC)).mergeDriver?.action).toBe("unchanged");
+      const removed = await uninstallToolHooks(log, SPEC);
+      expect(removed.mergeDriver).toEqual({ name: "widget-index", action: "removed" });
+      expect(await driver(r, "driver")).toBe("");
+      expect((await uninstallToolHooks(log, SPEC)).mergeDriver?.action).toBe("absent");
+    });
+
+    it("updates an out-of-date driver and leaves one that isn't ark's, with a note", async () => {
+      const r = await repo(files);
+      const log = await open(r);
+      await installToolHooks(log, SPEC);
+      await r.git.run(["config", "--local", "merge.widget-index.driver", "old"]);
+      expect((await installToolHooks(log, SPEC)).mergeDriver?.action).toBe("updated");
+      await r.git.run(["config", "--local", "merge.widget-index.name", "mine"]);
+      await r.git.run(["config", "--local", "merge.widget-index.driver", "mine %A"]);
+      const doc = await installToolHooks(log, SPEC);
+      expect(doc.mergeDriver?.action).toBe("foreign");
+      expect(doc.notes?.[0]).toContain("wasn't written by widget");
+      expect(await driver(r, "driver")).toBe("mine %A\n");
+      expect((await uninstallToolHooks(log, SPEC)).mergeDriver?.action).toBe("foreign");
+      expect(await driver(r, "driver")).toBe("mine %A\n");
+    });
+
+    it("installs the driver even when core.hooksPath keeps the hooks out", async () => {
+      const r = await repo(files);
+      await r.git.run(["config", "core.hooksPath", ".husky"]);
+      await expect(installToolHooks(await open(r), SPEC)).rejects.toBeInstanceOf(HookConflictError);
+      expect(await driver(r, "name")).toContain("ark widget index");
+    });
+
+    it("passes --root when the tool can't find the root without it", async () => {
+      const r = await repo({
+        "README.md": "x\n",
+        "other/widget.toml": '[log]\nindex = "committed"\n',
+      });
+      await installToolHooks(await open(r, "other"), SPEC);
+      expect(await driver(r, "driver")).toContain("ark_run widget '--root' 'other' index --merge");
+    });
   });
 
   it("print gives the manager snippet of the tool's registrations", async () => {

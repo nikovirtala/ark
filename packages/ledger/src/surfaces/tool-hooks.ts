@@ -6,10 +6,15 @@ import {
   installHooks,
   uninstallHooks,
 } from "../hooks/install.js";
+import {
+  installMergeDriver,
+  type MergeDriverResult,
+  uninstallMergeDriver,
+} from "../hooks/merge-driver.js";
 import { hookRegistrations, type ToolHookRegistration } from "../hooks/registrations.js";
 import { HOOK_NAMES, type HookName } from "../hooks/shim.js";
 import { type HookManager, hookSnippet } from "../hooks/snippets.js";
-import type { ToolLog } from "./tool-log.js";
+import { commitsIndex, type ToolLog } from "./tool-log.js";
 
 /** `<tool> hooks … --json`, such as `adr-hooks/v1`; `hooks run` prints `ledger-findings/v1`. */
 export interface ToolHooksJson<F extends string = string> {
@@ -19,6 +24,11 @@ export interface ToolHooksJson<F extends string = string> {
   readonly written: readonly string[];
   readonly unchanged: readonly string[];
   readonly registrations: readonly ToolHookRegistration[];
+  /**
+   * `install` and `uninstall`, for a log with `[log] index = "committed"`: what happened to the
+   * clone's merge driver for `index.md`; `null` for a log without a committed index.
+   */
+  readonly mergeDriver: MergeDriverResult | null;
   /** `print` only. */
   readonly snippet: string | null;
   /** `trailers` only: the trailers added, in order. */
@@ -41,16 +51,23 @@ export function toolHookCommands(
   log: ToolLog,
   tool: string,
 ): Partial<Record<HookName, readonly string[]>> {
-  const r =
-    log.configPath === `${tool}.toml` || log.layout.root === log.kind.def.defaultRoot
-      ? []
-      : ["--root", log.layout.root];
+  const r = toolRootArgs(log, tool);
   return {
     "pre-commit": [...r, "hooks", "run", "pre-commit"],
     "commit-msg": [...r, "hooks", "trailers", "{args}"],
     "pre-push": [...r, "verify", "--base", "@{upstream}", "--ref", "HEAD", "--fetch-sources"],
     "post-merge": [...r, "list", "--since", "ORIG_HEAD"],
   };
+}
+
+/**
+ * The tool's own argv prefix for a command that must find its log: `--root <root>` when nothing
+ * else names the root, as in `toolHookCommands`.
+ */
+export function toolRootArgs(log: ToolLog, tool: string): readonly string[] {
+  return log.configPath === `${tool}.toml` || log.layout.root === log.kind.def.defaultRoot
+    ? []
+    : ["--root", log.layout.root];
 }
 
 /** A shim path as the user sees it: repo-relative, with `/`. */
@@ -75,7 +92,11 @@ export function toolHooksResult<F extends string>(
   spec: ToolHooksSpec<F>,
   action: ToolHooksJson["action"],
   r: HookInstallResult | null,
-  extra: { readonly snippet?: string; readonly trailers?: readonly Trailer[] } = {},
+  extra: {
+    readonly snippet?: string;
+    readonly trailers?: readonly Trailer[];
+    readonly mergeDriver?: MergeDriverResult | null;
+  } = {},
 ): ToolHooksJson<F> {
   return {
     format: spec.format,
@@ -83,6 +104,7 @@ export function toolHooksResult<F extends string>(
     written: r === null ? [] : inHookOrder(log.git, r.written),
     unchanged: r === null ? [] : inHookOrder(log.git, r.unchanged),
     registrations: hookRegistrations(toolHookCommands(log, spec.tool)),
+    mergeDriver: extra.mergeDriver ?? null,
     snippet: extra.snippet ?? null,
     trailers: extra.trailers ?? [],
   };
@@ -91,31 +113,43 @@ export function toolHooksResult<F extends string>(
 /**
  * Registers the tool's commands in ledger's shims, one per hook and shared with other ark tools
  * (design 2b D4). With `core.hooksPath` set or a foreign hook file present, it writes the rest and
- * then throws `HookConflictError` (exit 2), naming each conflict and the `print` command.
+ * then throws `HookConflictError` (exit 2), naming each conflict and the `print` command. A log
+ * with `[log] index = "committed"` also gets its merge driver for `index.md` in the clone's config
+ * (`installMergeDriver`), whatever the hooks' conflicts; one that ark didn't write is left, with a
+ * note.
  */
 export async function installToolHooks<F extends string>(
   log: ToolLog,
   spec: ToolHooksSpec<F>,
-): Promise<ToolHooksJson<F>> {
+): Promise<ToolHooksJson<F> & { readonly notes?: readonly string[] }> {
+  const driver = commitsIndex(log)
+    ? await installMergeDriver(log.git, { tool: spec.tool, argv: toolRootArgs(log, spec.tool) })
+    : null;
   const r = await installHooks(log.git, {
     tool: spec.tool,
     commands: toolHookCommands(log, spec.tool),
   });
   assertNoHookConflicts(r, { tool: spec.tool });
-  return toolHooksResult(log, spec, "install", r);
+  return {
+    ...toolHooksResult(log, spec, "install", r, { mergeDriver: driver }),
+    ...(driver?.action === "foreign" ? { notes: [foreignDriverNote(spec.tool, driver.name)] } : {}),
+  };
 }
+
+/** The note for a merge driver of ark's name that ark didn't write. */
+export const foreignDriverNote = (tool: string, name: string): string =>
+  `merge driver ${name} is set in this clone's git config and wasn't written by ${tool}; left it alone, so ${tool}'s index.md conflicts as before (remove merge.${name}.* and run ${tool} hooks install to use ark's)`;
 
 /** Removes the tool from every shim; a shim left with no tool is deleted. */
 export async function uninstallToolHooks<F extends string>(
   log: ToolLog,
   spec: ToolHooksSpec<F>,
 ): Promise<ToolHooksJson<F>> {
-  return toolHooksResult(
-    log,
-    spec,
-    "uninstall",
-    await uninstallHooks(log.git, { tool: spec.tool }),
-  );
+  const hooks = await uninstallHooks(log.git, { tool: spec.tool });
+  const driver = commitsIndex(log)
+    ? await uninstallMergeDriver(log.git, { tool: spec.tool })
+    : null;
+  return toolHooksResult(log, spec, "uninstall", hooks, { mergeDriver: driver });
 }
 
 /** The config to paste into a hook manager instead of installing shims. */

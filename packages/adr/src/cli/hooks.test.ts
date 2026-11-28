@@ -82,6 +82,7 @@ describe("adr hooks", { timeout: 120_000 }, () => {
       written: [],
       unchanged: SHIMS,
       registrations: REGISTRATIONS,
+      mergeDriver: null,
       snippet: null,
       trailers: [],
     });
