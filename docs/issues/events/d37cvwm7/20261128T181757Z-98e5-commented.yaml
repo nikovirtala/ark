@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8HP1MFTXYJTCEFX4G1998E5
+subject: d37cvwm7
+type: commented
+at: 2026-11-28T18:17:57Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "Reproduced with the published adr 0.8.0 in a blog-like repository (package.json, no scripts/git-hooks.mjs): it pinned @nikovirtala/adr@0.7.0 and added the prepare script, and pnpm install failed. Decisions: the specifics live in a [setup] table in each tool's config with pins, prepare and note (proposed as adr sn05krfv). A sibling tool is run by the shared hooks only when its config is here and it is pinned in [setup.pins] or by its own MCP entry. Found by the R11 fixtures: the before-edit hook filter hard-coded 'no decisions|issues', so an adr-only repository's script named issues; it now takes the records of the tools it runs. Follow-ups: ?8tyz4jed (fixtures for issues), ?1b8j22n2 (module names)."
