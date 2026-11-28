@@ -116,11 +116,12 @@ jobs:
 
   # The release is the self-update (adr:jgdhvxtq, docs/03-setup-v1.md "bootstrapping"): once a
   # release publishes new tool versions, bump ark's own pins to the just-published exact versions
-  # and rerun `init --setup`, so every pin (.mcp.json, .kiro/settings/mcp.json, the package.json
-  # `prepare` script, the committed hook scripts) and ark-setup.lock update together. The result is
+  # and rerun `init --setup`, so every pin (.mcp.json, .kiro/settings/mcp.json, the committed
+  # hook scripts) and ark-setup.lock update together. The result is
   # a PULL REQUEST reviewed like any other change with CI passing before merge, never a direct
-  # push to main. `init` regenerates all pins from the single `ARK_PINS` constant, so the bump edits
-  # one source file and lets init rewrite the rest (no brittle per-file sed).
+  # push to main. `init` regenerates all pins from `[setup.pins]` in ark's own configs
+  # (docs/adr/adr.toml and docs/issues/issues.toml), so the bump edits those two tables and lets
+  # init rewrite the rest (no brittle per-file sed).
   self-update:
     needs: publish
     if: github.repository == 'nikovirtala/ark' && needs.publish.outputs.published == 'true'
@@ -160,8 +161,9 @@ jobs:
           title: "ci: bump ark's own tool pins and rerun init on release"
           body: |
             A release published new tool versions, so this PR adopts them on ark itself
-            (adr:jgdhvxtq, docs/03-setup-v1.md "bootstrapping"): it bumps `ARK_PINS` and
-            reruns `init --setup`, which rewrites every pin and `ark-setup.lock` together.
+            (adr:jgdhvxtq, docs/03-setup-v1.md "bootstrapping"): it bumps `[setup.pins]` in
+            `docs/adr/adr.toml` and `docs/issues/issues.toml` and reruns `init --setup`, which
+            rewrites every pin and `ark-setup.lock` together.
 
             Published this release: ${{ needs.publish.outputs.published-packages }}
 
