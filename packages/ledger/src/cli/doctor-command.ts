@@ -27,7 +27,11 @@ function doctorText(tool: string, r: DoctorResult): string {
     for (const gap of r.gaps) lines.push(`  ${gap.message}`);
   }
   for (const e of r.environment) if (e.state !== "ok") lines.push(`  ${e.message}`);
-  for (const path of r.fixedClone) lines.push(`installed git hook ${path}`);
+  for (const path of r.fixedClone) {
+    lines.push(
+      path.startsWith("merge driver ") ? `installed ${path}` : `installed git hook ${path}`,
+    );
+  }
   return lines.join("\n");
 }
 
@@ -46,7 +50,7 @@ export function doctorCommand<L extends ToolLog>(o: DoctorCommandOptions<L>): Co
     options: {
       "fix-clone": {
         type: "boolean",
-        help: "also install this clone's git hooks if they are missing",
+        help: "also install this clone's git hooks and merge driver if they are missing",
       },
     },
     positionals: { min: 0, max: 0, names: [] },
