@@ -1,2 +1,4 @@
 docs/adr/events/** linguist-generated=true
+docs/adr/index.md merge=adr-index
 docs/issues/events/** linguist-generated=true
+docs/issues/index.md merge=issues-index
