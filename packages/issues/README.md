@@ -161,6 +161,13 @@ anchor_exclude = ["**/*.md"]    # files never searched for anchors; default []
 index = "check"                 # or "stage": pre-commit regenerates and stages a stale index.md
 scope_follow_renames = "stage"  # or "warn", "off": what pre-commit does with renames of scoped files
 
+[setup]                         # what init --setup writes; see "Agent setup"
+prepare = "…"                   # the scripts.prepare to write; default none
+note = "…"                      # a line for the generated scripts' headers; default none
+
+[setup.pins]
+issues = "0.8.0"                # exact versions the setup pins; default the running version
+
 [[sources]]                     # other repositories' logs, checked against a local cache
 name = "platform"
 kind = "issues"                 # or "adr"; the name adr is reserved for this repository's decision log
@@ -208,6 +215,30 @@ With `index = "committed"`, every write keeps `index.md` fresh in the same commi
 References into `[[sources]]` logs (`platform:m4p8x2kd`) are checked against a local cache kept in the repository's git directory. Plain `verify`, the pre-commit hook and every read and write use only the cache and never the network: a referenced source that isn't cached gives one `sources/not-fetched` warning. `verify --fetch-sources`, for CI and the pre-push hook, fetches each source first, and a failed fetch exits 2. `issues sources fetch` refreshes the cache by hand. A ref may be a branch, a tag or a full commit; a tag or commit keeps CI reproducible. `verify --json` records the commit each source resolved to. `link`, `new --parent`/`--depends-on` and `close --duplicate-of` into a cached source refuse a missing target (`issue/reference-missing`, exit 1); into an uncached one they write with a note. `issues list --source platform` lists a cached source's issues with its numbers, or by id with a note when the source has no committed `index.md`, and `issues search <query> --source platform` searches them.
 
 Fetching uses plain git and its credentials. For a private source in CI, use an `insteadOf` URL with a token from the CI secret store (`git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"`) or an SSH deploy key.
+
+## Agent setup
+
+`issues init --setup` writes the agent setup for this tool in any repository. It never writes anything particular to ark's own repository, and what it writes, it writes for `issues` alone:
+
+- **Pins.** The MCP config and the hook scripts pin the exact version of the `issues` that ran, `@nikovirtala/issues@<that version>`, read from its own package. A sibling ark tool is run by the shared hooks only when its own setup pinned it in this repository.
+- **Pieces.** For each harness it detects (`.claude/`, `.kiro/`; both when neither exists, narrowed with `--harness`): the MCP server entry, a session-start and a before-edit hook and the scripts they run, the deny rules (Claude Code) or protect hook (Kiro) for this log's events and index, `.gitattributes` for the events, the skill and its `AGENTS.md` line. The hooks run only the tools whose config is in the repository, so a repository that uses `issues` alone never runs `adr`.
+- **Git hooks.** No `prepare` script is written unless you pass `--prepare` (`npx -y @nikovirtala/issues@<version> hooks install || true`, added to `package.json`; with no `package.json`, nothing) or the config names one. A `scripts.prepare` that is already there is kept and reported, and `--force prepare` replaces it. Without it, the session-start hook installs the clone's missing git hooks, and `issues doctor` reports them with the fixing command (`issues doctor --fix-clone`).
+- **Reruns.** Rerunning `init --setup` updates what it wrote and leaves what you changed, naming each such file and the command that overwrites it (`init --force <piece>`). It writes no template: a template you removed stays removed, and `--template` adds one by name.
+- **Text.** The generated scripts say what they do and link this section.
+
+A repository changes the setup with a `[setup]` table in `issues.toml`. Every key is optional; without the table the setup is as above. Each tool reads only its own config, so a repository that wants the same value in the shared files whichever tool runs `init` sets it in each tool's config.
+
+```toml
+[setup]
+prepare = "node scripts/git-hooks.mjs install --if-built"   # the scripts.prepare init writes, without --prepare
+note = "Why these scripts look as they do."                 # one line, added to the scripts' header comments
+
+[setup.pins]
+issues = "0.8.0"      # exact versions, replacing the running one; a sibling's pin goes here too
+adr = "0.8.0"
+```
+
+ark's own repository sets all three: its configs pin the previous release (ADR-0017), its `prepare` is a build-safe installer that skips an unbuilt checkout, and its note says why. `[setup.pins]` is also where its release bumps the pins.
 
 ## Agents
 
@@ -295,7 +326,7 @@ An unknown template or issue in a prompt's arguments is a JSON-RPC −32602 erro
 `issues init --skill` writes the agent skill, the judgment of when to use the MCP tools, to `.claude/skills/issues/SKILL.md`, or to `<dir>/SKILL.md` with `--skill-dir <dir>` (for example `.kiro/skills/issues` for Kiro). It never overwrites an existing SKILL.md; one that differs from this version's skill is kept, with a note saying how to replace it. It also adds one line to `AGENTS.md`, for agents that don't load skills, unless a line there already names the skill's path:
 
 ```text
-Issues in this repository are tracked with issues: read .claude/skills/issues/SKILL.md before starting, continuing or finishing work, and follow it.
+Issues in this repository are tracked with issues: if your agent doesn't load skills, read .claude/skills/issues/SKILL.md before starting, continuing or finishing work, and follow it.
 ```
 
 adr's pointer line names another path, so both can sit in one `AGENTS.md`. With `--commit`, an `AGENTS.md` with unstaged changes or not tracked is refused (exit 2); without it, the line is added but not staged, with a note. When the skill files are all it writes, the commit subject is `docs(issues): set up the issues agent skill`. The JSON `skill` is the SKILL.md path (written or kept), else `null`.
