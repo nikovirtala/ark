@@ -108,6 +108,17 @@ export {
   readHookRegistry,
   uninstallHooks,
 } from "./hooks/install.js";
+export {
+  installMergeDriver,
+  type MergeDriverResult,
+  type MergeDriverState,
+  type MergeDriverStatus,
+  mergeDriverAttributeLine,
+  mergeDriverCommand,
+  mergeDriverName,
+  mergeDriverState,
+  uninstallMergeDriver,
+} from "./hooks/merge-driver.js";
 export { hookRegistrations, type ToolHookRegistration } from "./hooks/registrations.js";
 export {
   DEFAULT_HOOK_COMMANDS,
@@ -428,6 +439,7 @@ export {
   type ToolHooksSpec,
   toolHookCommands,
   toolHooksResult,
+  toolRootArgs,
   uninstallToolHooks,
 } from "./surfaces/tool-hooks.js";
 export {
@@ -458,6 +470,7 @@ export {
   type ToolSetup,
 } from "./surfaces/tool-init.js";
 export {
+  commitsIndex,
   type NumberingKeys,
   openToolLog,
   parseNumberingKeys,

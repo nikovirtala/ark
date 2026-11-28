@@ -15,6 +15,7 @@ const doc = (o: Partial<ToolHooksJson> = {}): ToolHooksJson => ({
     { hook: "pre-commit", argv: ["hooks", "run", "pre-commit"] },
     { hook: "commit-msg", argv: ["hooks", "trailers", "{args}"] },
   ],
+  mergeDriver: null,
   snippet: null,
   trailers: [],
   ...o,
