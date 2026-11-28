@@ -1,5 +1,6 @@
 // Installs or removes ark's own git hooks: adr's and issues' four hooks each and commitlint on
-// commit-msg, all in ledger's shared shims (ADR-0011, AGENTS.md "Commit messages"). Usage: pnpm
+// commit-msg, all in ledger's shared shims (ADR-0011, AGENTS.md "Commit messages"), and the merge
+// drivers for their index.md files, which `<tool> hooks install` sets in the clone's git config. Usage: pnpm
 // git-hooks install|uninstall [--if-built].
 // Workspace code is loaded with a dynamic import() only after checking that it is built, so an
 // unbuilt checkout gets the "run pnpm install && pnpm build first" message instead of a crash.

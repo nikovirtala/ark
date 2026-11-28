@@ -208,7 +208,7 @@ A custom template must leave 20 characters for the title at the longest action (
 
 The checks `verify` runs include the code checks: an `issue:<id>` anchor naming a missing issue is an error, one naming a closed issue a warning (`issue/stale-anchor`). A scope glob that matches no tracked file is an error only while the issue is in progress: an open issue's globs may name code that doesn't exist yet, because the work is still planned, and a typo is still caught by `issues scope`'s note, which says when verify will report it. `issues start` notes each glob that still matches nothing, since from that commit verify (and the pre-commit hook) reports it.
 
-With `index = "committed"`, every write keeps `index.md` fresh in the same commit, and `verify` reports a stale one (`index/stale`). The index doesn't read other repositories, so an issue blocked only by an open issue in a source shows as Ready there; `issues ready` reads the cached copy.
+With `index = "committed"`, every write keeps `index.md` fresh in the same commit, and `verify` reports a stale one (`index/stale`). `hooks install` also sets the clone's merge driver `issues-index` for it (`merge.issues-index.*` in `.git/config`, which `init --setup` names in `.gitattributes`), so a rebase, merge or cherry-pick of branches that each wrote the log renders `index.md` instead of stopping on it; `issues doctor --fix-clone` installs it too, `hooks uninstall` removes it, and a clone without it behaves as before (`verify` doesn't mind). `issues index --merge` is the driver's command, not for people. The index doesn't read other repositories, so an issue blocked only by an open issue in a source shows as Ready there; `issues ready` reads the cached copy.
 
 ## Other repositories
 
