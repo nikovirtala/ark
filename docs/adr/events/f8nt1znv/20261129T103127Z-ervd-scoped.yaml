@@ -1,0 +1,39 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M8KDR5EMWWJQH07GNNTZERVD
+subject: f8nt1znv
+type: scoped
+at: 2026-11-29T10:31:27Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - .gitattributes
+    - docs/adr/adr.toml
+    - docs/adr/index.md
+    - docs/issues/index.md
+    - docs/issues/issues.toml
+    - packages/adr/src/cli/index-command.ts
+    - packages/adr/src/log-index.ts
+    - packages/issues/src/cli/index-command.ts
+    - packages/issues/src/log-index.ts
+    - packages/ledger/src/cli/doctor-command.ts
+    - packages/ledger/src/cli/hooks-command.ts
+    - packages/ledger/src/cli/index-command.ts
+    - packages/ledger/src/fold/numbering.ts
+    - packages/ledger/src/hooks/merge-driver.ts
+    - packages/ledger/src/hooks/shim.ts
+    - packages/ledger/src/log-index/**
+    - packages/ledger/src/surfaces/ark-setup.ts
+    - packages/ledger/src/surfaces/doctor.ts
+    - packages/ledger/src/surfaces/tool-hooks.ts
+    - packages/ledger/src/surfaces/tool-index-merge.ts
+    - packages/ledger/src/surfaces/tool-index.ts
+    - packages/ledger/src/surfaces/tool-init.ts
+    - packages/ledger/src/surfaces/tool-log.ts
+    - scripts/git-hooks.mjs
