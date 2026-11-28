@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { worktreeReader } from "../git/tree.js";
 import { createTempRepo } from "../testing/temp-repo.js";
-import { ARK_PINS, arkDefaultLogs, arkLogs, claudeDenyRules } from "./ark-setup.js";
+import { arkDefaultLogs, arkLogs, claudeDenyRules } from "./ark-setup.js";
 import { globMatches } from "./harness-runtime.js";
 import { claudeRuntime } from "./setup-claude.js";
 import {
@@ -145,6 +145,8 @@ describe("the protected paths follow each tool's configured log root", () => {
     also,
     pkg: `@nikovirtala/${tool}`,
     version: "1.0.0",
+    records: tool,
+    readme: `https://example.test/${tool}`,
   });
 
   it("lists the events, the index and the tool-only paths below the root", () => {
@@ -195,7 +197,7 @@ describe("the protected paths follow each tool's configured log root", () => {
         ToolLog,
         "layout" | "tree"
       >;
-      const logs = await arkLogs(adr, "adr", ARK_PINS);
+      const logs = await arkLogs(adr, "adr", { adr: "1.0.0" });
       expect(logs.map((l) => [l.tool, l.root])).toEqual([
         ["adr", "arch/decisions"],
         ["issues", "docs/issues"],
@@ -214,7 +216,7 @@ describe("the protected paths follow each tool's configured log root", () => {
         ToolLog,
         "layout" | "tree"
       >;
-      expect((await arkLogs(adr, "adr", ARK_PINS)).map((l) => l.tool)).toEqual(["adr"]);
+      expect((await arkLogs(adr, "adr", { adr: "1.0.0" })).map((l) => l.tool)).toEqual(["adr"]);
     } finally {
       await r.dispose();
     }
@@ -225,11 +227,26 @@ describe("the protect script for a non-default log root", () => {
   const root = tmp();
   spawnSync("git", ["init", "-q"], { cwd: root });
   const logs: HookLog[] = [
-    { tool: "adr", root: "arch/log", also: ["decisions/"], pkg: "@x/adr", version: "1.0.0" },
-    { tool: "issues", root: "work", pkg: "@x/issues", version: "1.0.0" },
+    {
+      tool: "adr",
+      root: "arch/log",
+      also: ["decisions/"],
+      pkg: "@x/adr",
+      version: "1.0.0",
+      records: "decisions",
+      readme: "https://example.test/adr",
+    },
+    {
+      tool: "issues",
+      root: "work",
+      pkg: "@x/issues",
+      version: "1.0.0",
+      records: "issues",
+      readme: "https://example.test/issues",
+    },
   ];
   const script = join(root, "protect.sh");
-  writeFileSync(script, protectLogsScript({ logs, harness: "Kiro", refs: "test" }));
+  writeFileSync(script, protectLogsScript({ logs, harness: "Kiro", note: null }));
   const run = (path: string) =>
     spawnSync("sh", [script], {
       cwd: root,
@@ -273,13 +290,13 @@ describe("the protect script for a non-default log root", () => {
 });
 
 describe("script text", () => {
-  const logs = arkDefaultLogs(ARK_PINS);
+  const logs = arkDefaultLogs({ adr: "1.0.0", issues: "1.0.0" });
 
   it("starts every script with an sh shebang and assumes neither origin/main nor HEAD~1", () => {
     for (const text of [
-      sessionStartScript({ logs, harness: "H", refs: "R" }),
-      beforeEditScript({ logs, harness: "H", refs: "R", format: "plain" }),
-      protectLogsScript({ logs, harness: "H", refs: "R" }),
+      sessionStartScript({ logs, harness: "H", note: null }),
+      beforeEditScript({ logs, harness: "H", note: null, format: "plain" }),
+      protectLogsScript({ logs, harness: "H", note: null }),
     ]) {
       expect(text.startsWith("#!/usr/bin/env sh\n")).toBe(true);
       expect(text).not.toContain("origin/main'");

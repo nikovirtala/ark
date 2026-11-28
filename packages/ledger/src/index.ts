@@ -297,15 +297,17 @@ export {
   type WritePlan,
 } from "./surfaces/apply-plan.js";
 export {
-  ARK_PINS,
-  type ArkPins,
+  ARK_TOOLS,
+  type ArkTool,
   arkDefaultLogs,
   arkLogs,
-  arkPrepare,
   arkServers,
   arkSetup,
   arkShared,
   claudeDenyRules,
+  defaultPrepare,
+  type SetupPins,
+  toolSetup,
 } from "./surfaces/ark-setup.js";
 export {
   type CommitName,
@@ -393,6 +395,7 @@ export {
   type McpServerEntry,
   mcpStdioServer,
 } from "./surfaces/setup-claude.js";
+export { readSetupConfig, type SetupConfig } from "./surfaces/setup-config.js";
 export {
   beforeEditScript,
   type ContextFormat,

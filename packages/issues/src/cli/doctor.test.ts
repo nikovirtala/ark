@@ -26,6 +26,7 @@ describe("issues doctor", { timeout: 120_000 }, () => {
   it("reports a complete setup and exits 0", async () => {
     const r = await repo();
     setUp(r);
+    expect(runIssues(r, ["hooks", "install"]).status).toBe(0);
     const out = runIssues(r, ["doctor"]);
     expect(out.status, out.stderr).toBe(0);
     expect(out.stdout).toContain("issues: agent setup is complete");

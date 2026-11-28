@@ -1,4 +1,4 @@
-import { installHooks } from "../hooks/install.js";
+import { installHooks, readHookRegistry } from "../hooks/install.js";
 import { isUnexpandedPlaceholder } from "./actor.js";
 import { type PieceState, pieceStates, type SetupPiece } from "./setup.js";
 import type { Harness } from "./setup-claude.js";
@@ -16,8 +16,17 @@ import type { ToolLog } from "./tool-log.js";
  * - `not-executable`: a hook script is what init writes but lacks its execute bit (a checkout or
  *   copy dropped it). The configs run scripts as `sh <script>`, so the hook still runs; the fix
  *   restores the mode.
+ * - `clone-hooks`: this clone lacks the tool's git hooks. They can't be committed, so every clone
+ *   installs its own, and a fresh checkout (CI, a build host) has none. It never makes doctor exit
+ *   1: the fix is per clone, and the session-start hook already does it (R6).
  */
-export type GapKind = "missing" | "outdated" | "changed" | "wrong-version" | "not-executable";
+export type GapKind =
+  | "missing"
+  | "outdated"
+  | "changed"
+  | "wrong-version"
+  | "not-executable"
+  | "clone-hooks";
 
 /**
  * What `ARK_ON_BEHALF_OF` looks like in the environment doctor runs in, per harness, since the
@@ -73,6 +82,8 @@ export interface DoctorSpec {
   readonly installedVersion: string;
   /** The environment to report `ARK_ON_BEHALF_OF` from; without it that report is skipped. */
   readonly env?: NodeJS.ProcessEnv;
+  /** Also report git hooks this clone lacks (a `clone-hooks` gap); default `false`. */
+  readonly gitHooks?: boolean;
 }
 
 /** The fixing command a gap names, after `<tool>`. */
@@ -193,6 +204,11 @@ export async function runDoctor(
   if (o.fixClone === true) {
     await fixClone(log, spec.tool, fixedClone, notes);
   }
+  const cloneGap = spec.gitHooks === true ? await missingGitHooks(log, spec.tool) : null;
+  if (cloneGap !== null) {
+    gaps.push(cloneGap);
+    pieces.push({ id: cloneGap.id, file: cloneGap.file, ok: false, kind: cloneGap.kind });
+  }
 
   return {
     format: spec.format,
@@ -225,4 +241,25 @@ async function fixClone(
       );
     }
   }
+}
+
+/**
+ * The gap for git hooks this clone lacks, or `null` when the tool's hooks are all registered, or
+ * `core.hooksPath` is set (another tool manages them, which `--fix-clone` explains).
+ */
+async function missingGitHooks(log: ToolLog, tool: string): Promise<Gap | null> {
+  const hooksPath = await log.git.run(["config", "--get", "core.hooksPath"], { okCodes: [0, 1] });
+  if (hooksPath.code === 0) return null;
+  const wanted = Object.keys(toolHookCommands(log, tool));
+  const have = new Set(
+    (await readHookRegistry(log.git)).filter((r) => r.tool === tool).map((r) => r.hook),
+  );
+  const lacking = wanted.filter((h) => !have.has(h as never));
+  if (lacking.length === 0) return null;
+  return {
+    id: "git-hooks",
+    file: ".git/hooks",
+    kind: "clone-hooks",
+    message: `.git/hooks: this clone lacks ${tool}'s git hooks (${lacking.join(", ")}); run ${tool} doctor --fix-clone to install them`,
+  };
 }

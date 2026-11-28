@@ -55,7 +55,7 @@ export function doctorCommand<L extends ToolLog>(o: DoctorCommandOptions<L>): Co
       const { log, spec } = await o.open({ io, flags });
       const r = await runDoctor(
         log,
-        { tool, format: o.format, env: io.env, ...spec },
+        { tool, format: o.format, env: io.env, gitHooks: true, ...spec },
         { fixClone: values["fix-clone"] === true },
       );
       return {

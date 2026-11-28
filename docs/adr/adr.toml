@@ -11,3 +11,16 @@ index = "committed"
 [policy]
 # Every write commits; --no-commit only stages.
 auto_commit = true
+
+[setup]
+# What makes ark's own agent setup differ from the generic one `init --setup` writes elsewhere
+# (docs/03-setup-v1.md "Every other repository"). Both tools' configs carry the same values, so
+# whichever runs init first writes the same shared files. The release's pin bump edits [setup.pins].
+# The build-safe installer: ark pins the tools as workspace:*, so `npx <tool>@<version>` can't run in it.
+prepare = "node scripts/git-hooks.mjs install --if-built"
+# ADR-0017 runs ark's own tools from the previous release, which has no `<tool> hooks agent …` or doctor yet.
+note = "ADR-0017: ark runs its own tools from the previous release, which lacks `<tool> hooks agent ...` and doctor, so these scripts call the commands it has; docs/03-setup-v1.md \"What the hand setup settled\"."
+
+[setup.pins]
+adr = "0.8.0"
+issues = "0.8.0"

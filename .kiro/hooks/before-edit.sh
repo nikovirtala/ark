@@ -1,12 +1,12 @@
 #!/usr/bin/env sh
-# Kiro before-edit hook (ADR-0017; docs/03-setup-v1.md "What a complete setup is").
+# Kiro before-edit hook.
 #
-# The design wants this logic inside the tools as `<tool> hooks agent …`. That subcommand does not
-# exist in the pinned published versions (adr 0.8.0 / issues 0.8.0), so this calls the commands they do have.
-# `<tool> for <path>` reports the decisions and open issues that govern the file about to be
+# `<tool> for <path>` reports the decisions and issues that govern the file about to be
 # edited. The event arrives as JSON on stdin; the path is read out of it and made relative to the
 # repository. Kiro adds a hook's stdout to the agent's context when the hook exits 0.
 # Prints nothing when no record applies. Run it as `sh <this file>`.
+# More: https://github.com/nikovirtala/ark/tree/main/packages/adr#agent-setup, https://github.com/nikovirtala/ark/tree/main/packages/issues#agent-setup
+# ADR-0017: ark runs its own tools from the previous release, which lacks `<tool> hooks agent ...` and doctor, so these scripts call the commands it has; docs/03-setup-v1.md "What the hand setup settled".
 set -eu
 
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0

@@ -1,9 +1,9 @@
 {
   "claude.hook.before-edit": {
-    "hash": "d52edfa2914a97c8fcd98ba05d7defb5a6d7655dfbe989ea15f055c24d7e333f"
+    "hash": "b4370f2c5ea82dd472bc387af41b3011bde56f5fd80111cb3891cb7493536b97"
   },
   "claude.hook.session-start": {
-    "hash": "9763957efd73f5d1c5384461a1871418b406bbc12a61897367b2fe55faa0bc91"
+    "hash": "324190a0d58475d406098f54ca57ef8349add384a3893fbb9c3642a350704537"
   },
   "claude.mcp.adr": {
     "hash": "609009f89b75914f7732fa601c32153ad60a17176648b2ad0285832a7824eb8d"
@@ -21,22 +21,22 @@
     "hash": "968ae66a0c88d387eb9ebdd4752db654558f132999dd7e878d7ab8701ea57155"
   },
   "kiro.hook.before-edit": {
-    "hash": "991fcedc1431941b3ed950732106af562d982cc53779d90aabbaf0c479515b03"
+    "hash": "fc061850580207ef8a3304f94a0b03548a2435e95e9a787663f2c3885a201c2b"
   },
   "kiro.hook.before-edit.def": {
-    "hash": "a3443d2c22a8bc94465aa45ba6fd03e64b59cf0a506a056c43b1fcde82177fb8"
+    "hash": "08dd5a67b8a42633cd1d800fab4b9ef1c7430554ae0bf61dd57a1333fd2c84ec"
   },
   "kiro.hook.protect-logs": {
-    "hash": "cfed9c82794d81f07dcf62ab8cdb8cdf9cd48b79c59695bf025c172169339ea9"
+    "hash": "46a8f4560fd233baf41789c48ae0876f94b8efcf4695d029d5deac2b361af21f"
   },
   "kiro.hook.protect-logs.def": {
-    "hash": "08e5ed6b05ab38a2fc4342170439da81aa3238d2e6d8f40f96a3ccd11656b8cb"
+    "hash": "a8fc30b1a3bfb97d25ea47fbc3f65cbf8094572b46cde9e9e3ea245c93cbf798"
   },
   "kiro.hook.session-start": {
-    "hash": "575481513ea1b71abfcb2b8c7a95414f37c9dc838d549b41ca527cae2911d77f"
+    "hash": "4d7d91eb1934cca802fe4cdc2d31268a19d2f6801b16d01b1948965837a7b225"
   },
   "kiro.hook.session-start.def": {
-    "hash": "fd28a72ec4e78124c729f6ea2100d55fdd30c8cce9aab8d9ff3043ea364d527b"
+    "hash": "4bfa9febbc9b8c7e7c46253f5d750fe4d56afd07091b0b4d00b4472cf13f652d"
   },
   "kiro.mcp.adr": {
     "hash": "d2b7b11d72660dfa0383c433f99bab1561e002e81b0f20ab0f722f87397738e2"

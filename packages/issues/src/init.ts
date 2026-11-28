@@ -29,7 +29,7 @@ export const INIT_RERUN =
 
 /** The line `issues init --skill` adds to AGENTS.md for tools that don't load skills. */
 export const agentsPointer = (skill: string): string =>
-  `Issues in this repository are tracked with issues: read ${skill} before starting, continuing or finishing work, and follow it.`;
+  `Issues in this repository are tracked with issues: if your agent doesn't load skills, read ${skill} before starting, continuing or finishing work, and follow it.`;
 
 /** The starter config; `root` only for a repo-level file naming a log elsewhere. */
 export function starterConfig(o: {
