@@ -1,0 +1,19 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8HTMKM0T4GKARQ4KT0P5YVM
+subject: yzeb0ghr
+type: scoped
+at: 2026-11-28T19:38:13Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/adr/src/cli/**
+    - packages/issues/src/cli/**
+    - packages/ledger/src/log-index/**
+    - packages/ledger/src/surfaces/**
