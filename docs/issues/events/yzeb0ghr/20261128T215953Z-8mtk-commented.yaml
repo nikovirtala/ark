@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8J2R0TGNWQS19PABCJE8MTK
+subject: yzeb0ghr
+type: commented
+at: 2026-11-28T21:59:53Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "Landed in pull request #134: `<tool> index --merge` is git's merge driver for a committed index.md, built once in ledger and wired into adr and issues. The Proposal's premise didn't hold: git merges in memory, so the other side's events are in neither the work tree nor the index when the driver runs. The driver therefore finds the commits from git's state (rebase-merge/done, sequencer/todo, GITHEAD_<oid>, and git's labels for a lone cherry-pick on 2.44+), merges the log's files in memory and renders with HEAD as the history. It falls back to git's text merge whenever it can't be certain. init --setup writes `<root>/index.md merge=<tool>-index`, and hooks install, doctor --fix-clone and pnpm git-hooks install set the driver per clone; doctor reports a missing one. Done when, so far: rebasing with the driver completes and `index --check` passes for issues and adr (e2e tests, including the blog#32 case); without the driver, doctor and init say how to install it and nothing else changes. Decision f8nt1znv records the driver and supersedes btjpf9g1 only for its rerun-during-rebase consequence; it is proposed. Left for a person: accepting f8nt1znv, which the last Done when needs. Follow-ups: y7705wtm (fixup/squash steps) and 2hsytc9g (lone cherry-pick before 2.44, rebase --apply, am -3)."
