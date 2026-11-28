@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8HPVQHVKMRNSF9KWK5ZTZY2
+subject: d37cvwm7
+type: closed
+at: 2026-11-28T18:32:12Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Every Done when condition is met, checked by tests that run in CI. (1) Outside ark, init --setup pins the running tool's version and writes only that tool's pieces; hooks never run a tool without a config in the repository (R10; packages/adr/src/setup.generic.test.ts and the R11 fixtures). (2) No prepare script without --prepare or [setup] prepare, an existing scripts.prepare is kept and reported, and no package.json is created for one; the session-start hook installs missing git hooks and doctor reports them with the fixing command (packages/adr/src/cli/doctor.test.ts). (3) A rerun writes no template, and a removed one stays removed (ledger tool-init.test.ts). (4) Generated files link the tool's README, and the fixtures check that none names ADR-0017, 03-setup or an unused tool. (5) The AGENTS.md line says it is for agents that don't load skills and names one copy. (6) ark's pins, prepare and note are in [setup] of docs/adr/adr.toml and docs/issues/issues.toml, scripts/bump-ark-pins.mjs edits [setup.pins] (tested), and R9 passes in CI with no diff. (7) CI runs the fixtures through pnpm test in packages/adr: a repository with only adr and a package.json, one with a prepare script of its own, one without package.json, and a Kiro-only one; each installs with npm and pnpm, runs every hook, writes 100755 scripts and changes nothing on a second run. (8) init --setup --help and both READMEs (Agent setup) say what the setup writes and how [setup.pins] overrides the pins."
+data:
+  resolution: done
