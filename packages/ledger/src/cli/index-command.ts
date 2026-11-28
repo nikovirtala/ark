@@ -2,10 +2,11 @@ import { type JsonValue, UsageError } from "../errors.js";
 import { exitCode, type Severity } from "../findings/finding.js";
 import { formatText } from "../findings/format.js";
 import type { IndexRun, ToolWriteOptions } from "../surfaces/tool-index.js";
+import type { IndexMergeArgs, IndexMergeRun } from "../surfaces/tool-index-merge.js";
 import { COMMIT_OPTIONS, commitChoice } from "./commit.js";
 import type { GlobalFlags } from "./flags.js";
 import type { CliIO } from "./output.js";
-import type { CommandSpec } from "./run.js";
+import type { CommandSpec, Outcome } from "./run.js";
 
 export interface IndexCommandOptions {
   /** The tool's name, for the usage errors. */
@@ -22,10 +23,27 @@ export interface IndexCommandOptions {
     readonly autoCommit: boolean;
     readonly failOn: Severity;
     run(o: ToolWriteOptions & { readonly check?: boolean }): Promise<IndexRun>;
+    /** `--merge`: the tool's `runLogIndexMerge`; without it the option is a usage error. */
+    merge?(
+      args: IndexMergeArgs,
+      o: { readonly env: NodeJS.ProcessEnv; readonly cwd: string },
+    ): Promise<IndexMergeRun>;
   }>;
 }
 
 const short = (sha: string) => sha.slice(0, 7);
+
+/** The arguments `--merge` takes, in the order git's driver command passes them. */
+const MERGE_ARGUMENTS = [
+  "ancestor",
+  "current",
+  "other",
+  "marker-size",
+  "path",
+  "base-label",
+  "ours-label",
+  "theirs-label",
+] as const;
 
 /** The text of `<tool> index` (design 2b §4.5). */
 function indexText({ doc, refreshed }: IndexRun): string {
@@ -48,7 +66,10 @@ function indexText({ doc, refreshed }: IndexRun): string {
 /**
  * The shared `index [--check] [--commit | --no-commit] [-m <message>]` command (design 2b §4.5):
  * regenerates `<root>/index.md` through the tool's `runLogIndex`, or with `--check` reports its
- * `index/*` findings and exits by `[policy] fail_on`.
+ * `index/*` findings and exits by `[policy] fail_on`. `index --merge -- <ancestor> <current>
+ * <other> <marker-size> <path> <base-label> <ours-label> <theirs-label>` is git's merge driver for
+ * `index.md` (`runLogIndexMerge`): it exits 0 with the merged index in `<current>`, or 1 with
+ * git's own text merge there, so git goes on or stops exactly as it would without the driver.
  */
 export function indexCommand(o: IndexCommandOptions): CommandSpec {
   return {
@@ -58,10 +79,18 @@ export function indexCommand(o: IndexCommandOptions): CommandSpec {
     options: {
       check: { type: "boolean", ...(o.checkHelp === undefined ? {} : { help: o.checkHelp }) },
       ...COMMIT_OPTIONS,
+      merge: {
+        type: "boolean",
+        help: `run as git's merge driver for index.md, after --: ${MERGE_ARGUMENTS.map((n) => `<${n}>`).join(" ")} (installed by hooks install; not for people)`,
+      },
     },
-    positionals: { min: 0, max: 0, names: [] },
+    positionals: { min: 0, max: MERGE_ARGUMENTS.length, names: [...MERGE_ARGUMENTS] },
     ref: "read",
-    async run({ io, flags, values }) {
+    async run({ io, flags, values, positionals }) {
+      if (values.merge === true) return mergeRun(o, { io, flags, values, positionals });
+      if (positionals.length > 0) {
+        throw new UsageError(`unexpected argument ${JSON.stringify(positionals[0])}`);
+      }
       const check = values.check === true;
       if (check && (values.commit === true || typeof values.message === "string")) {
         throw new UsageError("--check writes nothing; drop --commit and --message");
@@ -81,5 +110,51 @@ export function indexCommand(o: IndexCommandOptions): CommandSpec {
         notes: run.doc.notes,
       };
     },
+  };
+}
+
+/** `index --merge`: git's merge driver. Any failure is a fallback to git's text merge (exit 1). */
+async function mergeRun(
+  o: IndexCommandOptions,
+  ctx: {
+    readonly io: CliIO;
+    readonly flags: GlobalFlags;
+    readonly values: Readonly<Record<string, unknown>>;
+    readonly positionals: readonly string[];
+  },
+): Promise<Outcome> {
+  const { io, flags, values, positionals } = ctx;
+  if (values.check === true || values.commit !== undefined || values.message !== undefined) {
+    throw new UsageError("--merge goes alone; drop --check, --commit and --message");
+  }
+  if (flags.ref !== null) throw new UsageError("--merge works on the work tree; drop --ref");
+  const [ancestor, current, other, markerSize, path, S, X, Y] = positionals;
+  if (positionals.length !== MERGE_ARGUMENTS.length) {
+    throw new UsageError(
+      `--merge takes ${MERGE_ARGUMENTS.map((n) => `<${n}>`).join(" ")} after --`,
+    );
+  }
+  const args: IndexMergeArgs = {
+    ancestor: ancestor ?? "",
+    current: current ?? "",
+    other: other ?? "",
+    markerSize: markerSize ?? "",
+    path: path ?? "",
+    labels: { S: S ?? "", X: X ?? "", Y: Y ?? "" },
+  };
+  const log = await o.open({ io, flags });
+  if (log.merge === undefined) throw new UsageError(`${o.tool} index doesn't take --merge`);
+  const run = await log.merge(args, { env: io.env, cwd: io.cwd });
+  const doc = { merged: run.merged, conflicted: run.conflicted, reason: run.reason };
+  const fix = `run ${o.tool} index after the merge`;
+  return {
+    // Conflict markers in `current` make git stop, as it does without the driver.
+    exit: run.conflicted ? 1 : 0,
+    json: doc as unknown as JsonValue,
+    text: "",
+    notes:
+      run.reason === null
+        ? []
+        : [`${args.path} was merged as text, not rendered (${run.reason}); ${fix}`],
   };
 }

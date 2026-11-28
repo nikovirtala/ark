@@ -3,17 +3,21 @@ import {
   type Check,
   escapeMarkdown,
   type Git,
+  type IndexMergeArgs,
+  type IndexMergeRun,
   type IndexSpec,
   indexAfterHint,
   indexBeforeHint,
   indexRerunHint,
   type IndexRun as LedgerIndexRun,
   type LogIndexJson,
+  type LogIndexRender,
   type LogLayout,
   logIndexCheck,
   renderIndex,
   renderLogIndex,
   runLogIndex,
+  runLogIndexMerge,
   type ToolWriteOptions,
   type TreeReader,
 } from "@nikovirtala/ledger";
@@ -116,6 +120,8 @@ export async function renderIssueIndex(
     readonly issues: IssuesConfig;
     readonly tree: TreeReader;
     readonly history: string | null;
+    /** The commit's other parents, when `tree` is a merge git hasn't written yet. */
+    readonly merging?: readonly string[];
   },
 ): Promise<string | null> {
   const { layout, issues } = o;
@@ -125,6 +131,7 @@ export async function renderIssueIndex(
     mainRef: issues.mainBranch,
     tree: o.tree,
     history: o.history,
+    ...(o.merging === undefined ? {} : { merging: o.merging }),
     async views(tree, numbering) {
       const read = await readIssuesFrom(tree, { layout, issues, numbering, sources: null });
       return [...read.projection.views.values()];
@@ -146,7 +153,7 @@ const indexWords = (log: IssueLog) =>
   ({
     tool: "issues",
     noun: "issue",
-    render: (git: Git, at: { readonly tree: TreeReader; readonly history: string | null }) =>
+    render: (git: Git, at: Parameters<LogIndexRender>[1]) =>
       renderIssueIndex(git, { layout: log.layout, issues: log.issues, ...at }),
   }) as const;
 
@@ -180,6 +187,18 @@ export async function runIssueIndex(
     },
     o,
   );
+}
+
+/**
+ * `issues index --merge`, git's merge driver for the log's `index.md`: renders the merged log
+ * instead of merging the file's text, or leaves git's text merge when it can't be certain.
+ */
+export function mergeIssueIndex(
+  log: IssueLog,
+  args: IndexMergeArgs,
+  o: { readonly env: NodeJS.ProcessEnv; readonly cwd: string },
+): Promise<IndexMergeRun> {
+  return runLogIndexMerge(log, { ...indexWords(log), index: log.issues.index }, args, o);
 }
 
 /**

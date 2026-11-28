@@ -18,6 +18,11 @@ export interface LogIndexInput<V> {
   readonly tree: TreeReader;
   /** The commit `tree` builds on: HEAD, a commit, or null on an unborn HEAD. */
   readonly history: string | null;
+  /**
+   * The commit's other parents, for a `tree` that isn't a commit's and while no `MERGE_HEAD` names
+   * them, such as a merge git hasn't written yet. Default: `MERGE_HEAD`, if a merge is in progress.
+   */
+  readonly merging?: readonly string[];
   /** The views of the subjects in `tree`, numbered with `numbering`. */
   readonly views: (tree: TreeReader, numbering: Numbering) => Promise<readonly V[]>;
   /** The index spec for `views`; built per render, so cells can refer to other views. */
@@ -35,14 +40,16 @@ export async function renderLogIndex<V>(git: Git, o: LogIndexInput<V>): Promise<
   return withGitOperation(async () => {
     const { layout, history, tree } = o;
     const mergeHead =
-      tree.commit === null && history !== null ? await git.resolveCommit("MERGE_HEAD") : null;
+      o.merging !== undefined || tree.commit !== null || history === null
+        ? null
+        : await git.resolveCommit("MERGE_HEAD");
     const numbering = await projectNumbering(git, {
       kind: o.kind,
       layout,
       history,
       tree,
       mainRef: o.mainRef,
-      merging: mergeHead === null ? [] : [mergeHead],
+      merging: o.merging ?? (mergeHead === null ? [] : [mergeHead]),
       recorded: async () =>
         history === null
           ? null
