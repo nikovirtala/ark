@@ -219,28 +219,38 @@ export async function indexReader(git: Git): Promise<TreeReader> {
 }
 
 /**
- * `base` with `files` added (a path in both reads from `files`), without touching the disk: for
- * folding the state a write would produce before writing it. Oids of the added files follow git's
- * blob formula in `o.objectFormat` (default `sha1`).
+ * `base` with `files` added (a path in both reads from `files`) and `deleted` removed, without
+ * touching the disk: for folding the state a write would produce before writing it, or the state a
+ * merge would produce before git has written it. Oids of the added files follow git's blob formula
+ * in `o.objectFormat` (default `sha1`).
  */
 export function overlayTree(
   base: TreeReader,
   files: Readonly<Record<string, Uint8Array>>,
-  o: { readonly objectFormat?: "sha1" | "sha256" } = {},
+  o: {
+    readonly objectFormat?: "sha1" | "sha256";
+    /** Paths of `base` the result lacks; a path also in `files` reads from `files`. */
+    readonly deleted?: readonly string[];
+  } = {},
 ): TreeReader {
   const added = new MemoryTree(files, o);
   const isAdded = (path: string) => Object.hasOwn(files, path);
+  const removed = new Set(o.deleted ?? []);
+  const isGone = (path: string) => !isAdded(path) && removed.has(path);
   return {
     label: base.label,
     commit: null,
     async list(prefix) {
       const [below, over] = await Promise.all([base.list(prefix), added.list(prefix)]);
-      return [...below.filter((e) => !isAdded(e.path)), ...over].sort(comparePaths);
+      return [...below.filter((e) => !isAdded(e.path) && !isGone(e.path)), ...over].sort(
+        comparePaths,
+      );
     },
-    read: (path) => (isAdded(path) ? added.read(path) : base.read(path)),
+    read: (path) =>
+      isGone(path) ? Promise.resolve(null) : isAdded(path) ? added.read(path) : base.read(path),
     async readMany(paths) {
       const [fromBase, fromAdded] = await Promise.all([
-        base.readMany(paths.filter((p) => !isAdded(p))),
+        base.readMany(paths.filter((p) => !isAdded(p) && !isGone(p))),
         added.readMany(paths.filter(isAdded)),
       ]);
       return new Map([...fromBase, ...fromAdded]);

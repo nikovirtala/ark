@@ -227,6 +227,20 @@ describe("overlayTree", () => {
     expect(tree.commit).toBeNull();
   });
 
+  it("leaves out deleted paths, unless the overlay adds them again", async () => {
+    const base = new MemoryTree({ "log/a.txt": "a\n", "log/b.txt": "b\n", "log/c.txt": "c\n" });
+    const tree = overlayTree(
+      base,
+      { "log/c.txt": bytes("C\n") },
+      { deleted: ["log/a.txt", "log/c.txt"] },
+    );
+    expect((await tree.list("log")).map((e) => e.path)).toEqual(["log/b.txt", "log/c.txt"]);
+    expect(await tree.read("log/a.txt")).toBeNull();
+    expect(text(await tree.read("log/c.txt"))).toBe("C\n");
+    expect([...(await tree.readMany(["log/a.txt", "log/b.txt"])).keys()]).toEqual(["log/b.txt"]);
+    expect(text(await base.read("log/a.txt"))).toBe("a\n");
+  });
+
   it("overlays a ref tree with blob oids of the repository's object format", async () => {
     const r = await repo({ files: { "log/a.txt": "a\n" } });
     const tree = overlayTree(await refReader(r.git, "HEAD"), { "log/new.txt": bytes("n\n") });
