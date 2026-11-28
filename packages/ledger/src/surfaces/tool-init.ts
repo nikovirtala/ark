@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { ConfigError, InvalidArgumentError, UsageError } from "../errors.js";
 import { withGitOperation } from "../git/operation.js";
 import { indexReader, overlayTree, worktreeReader } from "../git/tree.js";
+import { mergeDriverName, mergeDriverState } from "../hooks/merge-driver.js";
 import { replaceFile, writeNewFile } from "../log/write.js";
 import { firstLine, headBytes, headTree, writeIndexCopy } from "../log-index/copies.js";
 import { indexPath } from "../log-index/tool-render.js";
@@ -17,6 +18,7 @@ import {
   type McpServerEntry,
 } from "./setup-claude.js";
 import { kiroPieces } from "./setup-kiro.js";
+import { toolRootArgs } from "./tool-hooks.js";
 import type { LogIndexRender } from "./tool-index.js";
 import type { SharedKeys, ToolLog } from "./tool-log.js";
 
@@ -454,6 +456,18 @@ export async function initToolLog(
         await log.git.run(["update-index", "--chmod=+x", "--", ...r.executable]);
       }
       notes.push(...r.notes);
+      // The attribute line names a driver that only this clone's config can define.
+      const driver = mergeDriverName(t.tool);
+      if (
+        !skip.has("gitattributes") &&
+        o.setup.gitattributes?.lines.some((l) => l.endsWith(` merge=${driver}`)) === true &&
+        (await mergeDriverState(log.git, { tool: t.tool, argv: toolRootArgs(log, t.tool) }))
+          .state !== "current"
+      ) {
+        notes.push(
+          `.gitattributes names the merge driver ${driver} for ${at}, which this clone doesn't have; run ${t.tool} hooks install (or ${t.tool} doctor --fix-clone) so rebases and merges resolve it`,
+        );
+      }
     }
 
     // The placeholder goes once the log has real files (not for the skill alone): after the

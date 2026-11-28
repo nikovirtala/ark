@@ -1,4 +1,5 @@
 import type { TreeReader } from "../git/tree.js";
+import { mergeDriverAttributeLine } from "../hooks/merge-driver.js";
 import { normalizeLayout } from "../identity/layout.js";
 import { readToolConfig } from "../sources/config.js";
 import { stringifyJson } from "./setup.js";
@@ -15,7 +16,7 @@ import {
   sessionStartScript,
 } from "./setup-hook-scripts.js";
 import type { ToolSetup } from "./tool-init.js";
-import type { ToolLog } from "./tool-log.js";
+import { commitsIndex, type ToolLog } from "./tool-log.js";
 
 /**
  * The agent setup the ark tools write, built per tool: each tool pins its own running version,
@@ -306,13 +307,23 @@ export function arkServers(o: {
 /**
  * The `.gitattributes` lines for one tool's own log: its events marked `linguist-generated`, so
  * GitHub folds them in pull request diffs as it does generated code. The events are the tool's to
- * write and verify; a reviewer reads the change through `index.md` and the commit messages. Each
- * tool writes only its own log's line, so a repository that uses one tool gets one line.
+ * write and verify; a reviewer reads the change through `index.md` and the commit messages. A log
+ * that commits its index (`indexCommitted`) also names its merge driver for `index.md`
+ * (`<root>/index.md merge=<tool>-index`), which git reads only once the clone has installed the
+ * driver (`<tool> hooks install`); without it the line changes nothing. Each tool writes only its
+ * own log's lines, so a repository that uses one tool gets its lines only.
  */
-export function gitattributesLines(logs: readonly HookLog[], tool: string): string[] {
+export function gitattributesLines(
+  logs: readonly HookLog[],
+  tool: string,
+  o: { readonly indexCommitted?: boolean } = {},
+): string[] {
   return logs
     .filter((l) => l.tool === tool)
-    .map((l) => `${l.root}/events/** linguist-generated=true`);
+    .flatMap((l) => [
+      `${l.root}/events/** linguist-generated=true`,
+      ...(o.indexCommitted === true ? [mergeDriverAttributeLine({ tool, root: l.root })] : []),
+    ]);
 }
 
 /**
@@ -329,6 +340,8 @@ export function arkSetup(o: {
   readonly logs: readonly HookLog[];
   readonly prepare?: string | null;
   readonly note?: string | null;
+  /** The tool's log commits its `index.md` (`[log] index = "committed"`); see {@link gitattributesLines}. */
+  readonly indexCommitted?: boolean;
   readonly skip?: ReadonlySet<string>;
   readonly force?: ReadonlySet<string>;
 }): ToolSetup {
@@ -337,7 +350,10 @@ export function arkSetup(o: {
     servers: arkServers({ pkg: o.pkg, name: o.name, version: o.version }),
     shared: arkShared(o.logs, o.note ?? null),
     prepare: o.prepare ?? null,
-    gitattributes: { tool: o.name, lines: gitattributesLines(o.logs, o.name) },
+    gitattributes: {
+      tool: o.name,
+      lines: gitattributesLines(o.logs, o.name, { indexCommitted: o.indexCommitted === true }),
+    },
     ...(o.skip === undefined ? {} : { skip: o.skip }),
     ...(o.force === undefined ? {} : { force: o.force }),
   };
@@ -376,6 +392,7 @@ export async function toolSetup(
     logs: await arkLogs(log, o.tool, { ...config.pins, [o.tool]: version }),
     prepare,
     note: config.note,
+    indexCommitted: commitsIndex(log),
     ...(o.skip === undefined ? {} : { skip: o.skip }),
     ...(o.force === undefined ? {} : { force: o.force }),
   });
