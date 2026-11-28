@@ -1,4 +1,4 @@
-import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { CommitFailedError, ConfigError, InvalidArgumentError, UsageError } from "../errors.js";
@@ -55,6 +55,11 @@ const init = async (r: TempRepo, o: ToolInitOptions = {}, t: Partial<ToolInitSpe
   initToolLog(await open(r), spec(t), o);
 
 const text = (r: TempRepo, path: string) => readFile(join(r.root, path), "utf8");
+const exists = (r: TempRepo, path: string) =>
+  readFile(join(r.root, path)).then(
+    () => true,
+    () => false,
+  );
 const out = async (r: TempRepo, args: string[]) =>
   new TextDecoder().decode((await r.git.run(args)).stdout);
 const status = async (r: TempRepo) => (await out(r, ["status", "--porcelain"])).trimEnd();
@@ -96,8 +101,21 @@ describe("initToolLog: config and templates", () => {
     expect(await init(r)).toMatchObject({
       config: "log/widget.toml",
       written: [],
-      kept: ["log/widget.toml", "log/templates/plain.md"],
+      kept: ["log/widget.toml"],
     });
+  });
+
+  it("writes no template on a rerun, so a template the repository removed stays removed", async () => {
+    const r = await repo();
+    await init(r);
+    await rm(join(r.root, "log/templates/plain.md"));
+    await r.git.run(["rm", "-q", "--cached", "--", "log/templates/plain.md"]);
+    expect(await init(r)).toMatchObject({ written: [], kept: ["log/widget.toml"] });
+    expect(await exists(r, "log/templates/plain.md")).toBe(false);
+    // An empty list that means the default does not bring it back either.
+    expect((await init(r, { templates: [] }, { defaultWhenEmpty: true })).written).toEqual([]);
+    // Asking for the template by name does.
+    expect((await init(r, { templates: ["plain"] })).written).toEqual(["log/templates/plain.md"]);
   });
 
   it("writes a repo-level <tool>.toml naming another root", async () => {
@@ -174,7 +192,7 @@ describe("initToolLog: the skill and AGENTS.md", () => {
     expect(await staged(r)).toContain("AGENTS.md");
     expect(await init(r, { skill: SKILL })).toMatchObject({
       written: [],
-      kept: ["log/widget.toml", "log/templates/plain.md", SKILL_PATH, "AGENTS.md"],
+      kept: ["log/widget.toml", SKILL_PATH, "AGENTS.md"],
       notes: [],
     });
   });
@@ -209,7 +227,6 @@ describe("initToolLog: the skill and AGENTS.md", () => {
       written: [],
       kept: [
         "log/widget.toml",
-        "log/templates/plain.md",
         ".claude/skills/widget/SKILL.md",
         ".kiro/skills/widget/SKILL.md",
         "AGENTS.md",

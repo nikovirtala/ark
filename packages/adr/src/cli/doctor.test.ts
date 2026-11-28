@@ -26,9 +26,34 @@ describe("adr doctor", { timeout: 120_000 }, () => {
   it("reports a complete setup and exits 0", async () => {
     const r = await repo();
     setUp(r);
+    expect(runAdr(r, ["hooks", "install"]).status).toBe(0);
     const out = runAdr(r, ["doctor"]);
     expect(out.status, out.stderr).toBe(0);
     expect(out.stdout).toContain("adr: agent setup is complete");
+  });
+
+  it("reports this clone's missing git hooks with the fixing command, without exiting 1", async () => {
+    const r = await repo();
+    setUp(r);
+    const out = runAdr(r, ["doctor"]);
+    expect(out.status, out.stderr).toBe(0);
+    expect(out.stdout).toContain("this clone lacks adr's git hooks");
+    expect(out.stdout).toContain("adr doctor --fix-clone");
+    const json = JSON.parse(runAdr(r, ["doctor", "--json"]).stdout);
+    expect(json.gaps.map((g: { kind: string }) => g.kind)).toEqual(["clone-hooks"]);
+    // The fix installs them, and the next report is complete.
+    expect(runAdr(r, ["doctor", "--fix-clone"]).status).toBe(0);
+    expect(runAdr(r, ["doctor"]).stdout).toContain("adr: agent setup is complete");
+  });
+
+  it("does not ask for a prepare script the repository didn't ask for", async () => {
+    const r = await repo();
+    await r.write("package.json", '{"name":"x","scripts":{}}\n');
+    setUp(r);
+    expect(runAdr(r, ["hooks", "install"]).status).toBe(0);
+    const json = JSON.parse(runAdr(r, ["doctor", "--json"]).stdout);
+    expect(json.pieces.map((p: { id: string }) => p.id)).not.toContain("prepare");
+    expect(json.gaps).toEqual([]);
   });
 
   it("exits 1 and names the fixing command when a piece is missing (R5)", async () => {

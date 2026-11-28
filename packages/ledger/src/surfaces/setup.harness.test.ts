@@ -9,7 +9,7 @@ import {
 } from "../testing/harness-conformance.js";
 import { createTempRepo, type TempRepo } from "../testing/temp-repo.js";
 import { parseOnBehalfOf } from "./actor.js";
-import { ARK_PINS, arkDefaultLogs, arkSetup } from "./ark-setup.js";
+import { arkDefaultLogs, arkSetup } from "./ark-setup.js";
 import { globMatches, type HarnessRuntime } from "./harness-runtime.js";
 import { HARNESS_RUNTIMES } from "./harness-runtimes.js";
 import { applySetup, type SetupPiece } from "./setup.js";
@@ -64,9 +64,10 @@ async function setupRepo(files: Record<string, string> = {}): Promise<TempRepo> 
 /** Applies adr's and issues' setup, as running `adr init --setup` then `issues init --setup` does. */
 async function applyBoth(r: TempRepo): Promise<void> {
   const pieces: SetupPiece[] = [];
+  const pins = { adr: "0.8.0", issues: "0.8.0" };
   for (const [name, pkg, version] of [
-    ["adr", "@nikovirtala/adr", ARK_PINS.adr],
-    ["issues", "@nikovirtala/issues", ARK_PINS.issues],
+    ["adr", "@nikovirtala/adr", pins.adr],
+    ["issues", "@nikovirtala/issues", pins.issues],
   ] as const) {
     pieces.push(
       ...setupPieces(
@@ -75,8 +76,7 @@ async function applyBoth(r: TempRepo): Promise<void> {
           pkg,
           name,
           version,
-          pins: ARK_PINS,
-          logs: arkDefaultLogs(ARK_PINS),
+          logs: arkDefaultLogs(pins),
         }),
       ),
     );

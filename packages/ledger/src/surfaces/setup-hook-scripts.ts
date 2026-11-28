@@ -20,8 +20,30 @@ export interface HookLog {
   readonly also?: readonly string[];
   /** The published package the tool runs from, e.g. `@nikovirtala/adr`. */
   readonly pkg: string;
-  /** The exact version the setup pins. */
-  readonly version: string;
+  /**
+   * The exact version the setup pins, or `null` for a tool that has a log here but whose own setup
+   * has not pinned it: its log is protected, but the hooks run none of its commands.
+   */
+  readonly version: string | null;
+  /** What the log holds, in the words the hooks' text uses: `decisions`, `issues`. */
+  readonly records: string;
+  /** The tool's README section on the agent setup, linked from the scripts' comments. */
+  readonly readme: string;
+  /** Commands, besides `list --since`, the session-start hook runs after the tool's own, e.g. `ready`. */
+  readonly sessionCommands?: readonly string[];
+}
+
+/** The tools whose commands the hooks run: those whose setup pins them. */
+function active(logs: readonly HookLog[]): readonly (HookLog & { readonly version: string })[] {
+  return logs.filter((l): l is HookLog & { readonly version: string } => l.version !== null);
+}
+
+/** The comment lines every script ends its header with: where to read more, and ark's own note. */
+function docsComment(logs: readonly HookLog[], note: string | null): string {
+  const links = active(logs)
+    .map((l) => l.readme)
+    .join(", ");
+  return `# More: ${links}${note === null ? "" : `\n# ${note}`}`;
 }
 
 /**
@@ -55,12 +77,15 @@ export type ContextFormat = "plain" | "claude-json";
 
 /**
  * Reads the output of `<tool> for <path>` from stdin, drops the blocks that say no record applies
- * (`  no decisions`, `  no issues`), and prints what is left in the harness's format, or nothing.
+ * (`  no decisions`, `  no issues`: `no <records>` for each tool the hooks run), and prints what is left in the harness's format, or nothing.
  * Claude Code only delivers a PreToolUse hook's context as
  * `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": …}}` and caps it at
  * 10,000 characters (code.claude.com/docs/en/hooks).
  */
-export function emitContextJs(format: ContextFormat): string {
+export function emitContextJs(
+  format: ContextFormat,
+  records: readonly string[] = ["decisions", "issues"],
+): string {
   const out =
     format === "claude-json"
       ? 'process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: text.slice(0, 9500) } }));'
@@ -75,7 +100,7 @@ export function emitContextJs(format: ContextFormat): string {
     '    if (l.trim() === "") continue;',
     "    if (!/^\\s/.test(l)) { cur = [l]; blocks.push(cur); } else if (cur) cur.push(l);",
     "  }",
-    "  const keep = blocks.filter((b) => !(b.length === 2 && /^\\s+no (decisions|issues)\\s*$/.test(b[1])));",
+    `  const keep = blocks.filter((b) => !(b.length === 2 && /^\\s+no (${records.join("|")})\\s*$/.test(b[1])));`,
     '  const text = keep.map((b) => b.join("\\n")).join("\\n\\n");',
     `  if (text !== "") ${out}`,
     "});",
@@ -111,15 +136,10 @@ SINCE="$(main_ref)"`;
 
 /** `npm exec` over every tool's pinned package, so one download and start serves all the calls. */
 function npmExec(logs: readonly HookLog[]): string {
-  const packages = logs.map((l) => `--package=${l.pkg}@${l.version}`).join(" ");
+  const packages = active(logs)
+    .map((l) => `--package=${l.pkg}@${l.version}`)
+    .join(" ");
   return `npm exec --yes ${packages} --`;
-}
-
-/** The tool commands' shared comment: why the scripts call the CLI and not `hooks agent …`. */
-function pinsComment(logs: readonly HookLog[]): string {
-  const pins = logs.map((l) => `${l.tool} ${l.version}`).join(" / ");
-  return `# The design wants this logic inside the tools as \`<tool> hooks agent …\`. That subcommand does not
-# exist in the pinned published versions (${pins}), so this calls the commands they do have.`;
 }
 
 /**
@@ -130,24 +150,27 @@ function pinsComment(logs: readonly HookLog[]): string {
 export function sessionStartScript(o: {
   readonly logs: readonly HookLog[];
   readonly harness: string;
-  readonly refs: string;
+  /** ark's own words for the header, from `[setup] note`; `null` writes none. */
+  readonly note: string | null;
 }): string {
-  const tools = o.logs.map((l) => l.tool);
+  const used = active(o.logs);
   const inner = [
-    ...tools.map((t) => `${t} hooks install >/dev/null 2>&1 || true`),
+    ...used.map((l) => `${l.tool} hooks install >/dev/null 2>&1 || true`),
     'if [ -n "$1" ]; then',
-    ...tools.map((t) => `  ${t} list --since "$1" 2>/dev/null || true`),
+    ...used.map((l) => `  ${l.tool} list --since "$1" 2>/dev/null || true`),
     "fi",
-    ...(tools.includes("issues") ? ["issues ready 2>/dev/null || true"] : []),
+    ...used.flatMap((l) =>
+      (l.sessionCommands ?? []).map((c) => `${l.tool} ${c} 2>/dev/null || true`),
+    ),
   ].join("\n");
   return `#!/usr/bin/env sh
-# ${o.harness} session-start hook (${o.refs}).
+# ${o.harness} session-start hook.
 #
-${pinsComment(o.logs)}
-# \`hooks install\` installs any missing git hooks in this clone (the \`doctor --fix-clone\`
-# part), then each tool lists what changed since the main ref, and \`issues ready\` lists pickable
-# work. One \`npm exec\` serves every call, so a cold cache downloads once. Keep the pins in step
-# with the MCP configs. Run it as \`sh <this file>\`: it needs no execute bit.
+# It installs any missing git hooks in this clone, then lists what changed in ${recordsOf(used)} since
+# the main ref${hasReady(used) ? " and what is ready to pick up" : ""}. One \`npm exec\` serves every call, so a cold cache
+# downloads once. Keep the pins in step with the MCP configs. Run it as \`sh <this file>\`: it needs
+# no execute bit.
+${docsComment(o.logs, o.note)}
 set -eu
 
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
@@ -160,6 +183,19 @@ ${inner}
 `;
 }
 
+/** Whether any tool the hooks run also lists work that is ready (`issues ready`). */
+export function hasReady(logs: readonly HookLog[]): boolean {
+  return active(logs).some((l) => (l.sessionCommands ?? []).length > 0);
+}
+
+/** The records the hooks cover, as prose: `decisions`, or `decisions and issues`. */
+export function recordsOf(logs: readonly HookLog[]): string {
+  const names = logs.map((l) => l.records);
+  return names.length < 3
+    ? names.join(" and ")
+    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 /**
  * The before-edit script: reads the edited path from the event, asks every tool which records
  * govern it, and prints them in the harness's format, or nothing when none applies.
@@ -167,23 +203,23 @@ ${inner}
 export function beforeEditScript(o: {
   readonly logs: readonly HookLog[];
   readonly harness: string;
-  readonly refs: string;
+  readonly note: string | null;
   readonly format: ContextFormat;
 }): string {
-  const tools = o.logs.map((l) => l.tool);
-  const inner = tools.map((t) => `${t} for "$1" 2>/dev/null || true`).join("\n");
+  const used = active(o.logs);
+  const inner = used.map((l) => `${l.tool} for "$1" 2>/dev/null || true`).join("\n");
   const delivery =
     o.format === "claude-json"
       ? "Claude Code delivers a PreToolUse hook's context only as hookSpecificOutput JSON; plain stdout\n# goes to its debug log."
       : "Kiro adds a hook's stdout to the agent's context when the hook exits 0.";
   return `#!/usr/bin/env sh
-# ${o.harness} before-edit hook (${o.refs}).
+# ${o.harness} before-edit hook.
 #
-${pinsComment(o.logs)}
-# \`<tool> for <path>\` reports the decisions and open issues that govern the file about to be
+# \`<tool> for <path>\` reports the ${recordsOf(used)} that govern the file about to be
 # edited. The event arrives as JSON on stdin; the path is read out of it and made relative to the
 # repository. ${delivery}
 # Prints nothing when no record applies. Run it as \`sh <this file>\`.
+${docsComment(o.logs, o.note)}
 set -eu
 
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
@@ -198,7 +234,10 @@ ${inner}
 ' sh "$FILE" 2>/dev/null || true)"
 
 [ -n "$OUT" ] || exit 0
-printf '%s\\n' "$OUT" | node -e '${emitContextJs(o.format)}'
+printf '%s\\n' "$OUT" | node -e '${emitContextJs(
+    o.format,
+    used.map((l) => l.records),
+  )}'
 `;
 }
 
@@ -220,7 +259,7 @@ export function protectedPatterns(log: HookLog): readonly string[] {
 export function protectLogsScript(o: {
   readonly logs: readonly HookLog[];
   readonly harness: string;
-  readonly refs: string;
+  readonly note: string | null;
 }): string {
   const cases = o.logs
     .map((l) => {
@@ -231,12 +270,13 @@ export function protectLogsScript(o: {
     })
     .join("\n");
   return `#!/usr/bin/env sh
-# ${o.harness} protect-logs hook (${o.refs}).
+# ${o.harness} protect-logs hook.
 #
 # Kiro keeps permission rules per person, outside the repository, so a committed PreToolUse hook
 # is what refuses a direct edit to a log: the events, the generated index and the files only the
 # tools write. It exits 2 with the tool to use on stderr, which Kiro sends to the agent. The
 # protected paths come from each tool's configured log root. Run it as \`sh <this file>\`.
+${docsComment(o.logs, o.note)}
 set -eu
 
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0

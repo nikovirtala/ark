@@ -372,7 +372,7 @@ export async function applySetup(
         nextLock[piece.id] = { hash: targetHash };
         outcomes.push({ id: piece.id, file: piece.file, status: "wrote" });
       } else {
-        notes.push(changedNote(piece, o.tool));
+        notes.push(changedNote(piece, o.tool, lastHash(piece.id) !== null));
         outcomes.push({ id: piece.id, file: piece.file, status: "changed" });
       }
     } else {
@@ -390,7 +390,7 @@ export async function applySetup(
         nextLock[piece.id] = { hash: merged.ownedHash };
         outcomes.push({ id: piece.id, file: piece.file, status: "wrote" });
       } else {
-        notes.push(changedNote(piece, o.tool));
+        notes.push(changedNote(piece, o.tool, lastHash(piece.id) !== null));
         outcomes.push({ id: piece.id, file: piece.file, status: "changed" });
       }
     }
@@ -426,8 +426,13 @@ export async function applySetup(
 }
 
 /** The note a changed piece prints (R2): names the file and the overwrite command. */
-function changedNote(piece: SetupPiece, tool: string): string {
-  return `${piece.file} was changed since init wrote it, so it is left as it is; run ${tool} init --force ${piece.id} to overwrite it`;
+function changedNote(piece: SetupPiece, tool: string, written: boolean): string {
+  if (piece.id === "prepare" && !written) {
+    return `${piece.file} already has a scripts.prepare, so it is left as it is; run ${tool} init --force prepare to replace it`;
+  }
+  return written
+    ? `${piece.file} was changed since init wrote it, so it is left as it is; run ${tool} init --force ${piece.id} to overwrite it`
+    : `${piece.file} holds its own ${piece.id}, which init didn't write, so it is left as it is; run ${tool} init --force ${piece.id} to replace it`;
 }
 
 /** Sorts an object's keys, for a stable committed lock. */

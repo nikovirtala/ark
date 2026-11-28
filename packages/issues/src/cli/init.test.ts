@@ -92,7 +92,7 @@ describe("issues init --skill", { timeout: 60_000 }, () => {
 
   it("adds its pointer next to adr's with --skill-dir .", async () => {
     const ADR_POINTER =
-      "Architecture decisions in this repository are managed by adr: read .claude/skills/adr/SKILL.md before changing architecture, and follow it.";
+      "Architecture decisions in this repository are managed by adr: if your agent doesn't load skills, read .claude/skills/adr/SKILL.md before changing architecture, and follow it.";
     await using r = await cliRepo({ "AGENTS.md": `${ADR_POINTER}\n` });
     const after = `${ADR_POINTER}\n\n${agentsPointer("SKILL.md")}\n`;
     const out = runJson<{ written: string[]; skill: string | null }>(r, [

@@ -31,7 +31,7 @@ export const INIT_RERUN =
 
 /** The line `adr init --skill` adds to AGENTS.md for tools that don't load skills. */
 export const agentsPointer = (skill: string): string =>
-  `Architecture decisions in this repository are managed by adr: read ${skill} before changing architecture, and follow it.`;
+  `Architecture decisions in this repository are managed by adr: if your agent doesn't load skills, read ${skill} before changing architecture, and follow it.`;
 
 /** The starter config; `root` only for a repo-level file naming a log elsewhere. */
 function configText(o: { readonly root: string | null; readonly template: string }): string {

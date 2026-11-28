@@ -286,7 +286,7 @@ describe("applySetup: lines pieces", () => {
     const doc = await applySetup(r.git, [adr], { tool: "widget" });
     expect(doc.outcomes[0]?.status).toBe("changed");
     expect(doc.notes).toEqual([
-      ".gitattributes was changed since init wrote it, so it is left as it is; run widget init --force gitattributes.adr to overwrite it",
+      ".gitattributes holds its own gitattributes.adr, which init didn't write, so it is left as it is; run widget init --force gitattributes.adr to replace it",
     ]);
     expect(await read(r, ".gitattributes")).toBe("docs/adr/events/** -linguist-generated\n");
     const [state] = await pieceStates(r.git, [adr]);

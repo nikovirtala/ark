@@ -1,10 +1,12 @@
 #!/usr/bin/env sh
-# Kiro protect-logs hook (ADR-0017; docs/03-setup-v1.md "What a complete setup is").
+# Kiro protect-logs hook.
 #
 # Kiro keeps permission rules per person, outside the repository, so a committed PreToolUse hook
 # is what refuses a direct edit to a log: the events, the generated index and the files only the
 # tools write. It exits 2 with the tool to use on stderr, which Kiro sends to the agent. The
 # protected paths come from each tool's configured log root. Run it as `sh <this file>`.
+# More: https://github.com/nikovirtala/ark/tree/main/packages/adr#agent-setup, https://github.com/nikovirtala/ark/tree/main/packages/issues#agent-setup
+# ADR-0017: ark runs its own tools from the previous release, which lacks `<tool> hooks agent ...` and doctor, so these scripts call the commands it has; docs/03-setup-v1.md "What the hand setup settled".
 set -eu
 
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0

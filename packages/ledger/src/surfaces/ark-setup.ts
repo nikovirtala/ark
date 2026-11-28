@@ -1,70 +1,120 @@
+import type { TreeReader } from "../git/tree.js";
 import { normalizeLayout } from "../identity/layout.js";
 import { readToolConfig } from "../sources/config.js";
 import { stringifyJson } from "./setup.js";
 import type { Harness, HarnessShared, McpServerEntry } from "./setup-claude.js";
 import { mcpStdioServer } from "./setup-claude.js";
+import { readSetupConfig } from "./setup-config.js";
 import {
   beforeEditScript,
   type HookLog,
+  hasReady,
   protectedPatterns,
   protectLogsScript,
+  recordsOf,
   sessionStartScript,
 } from "./setup-hook-scripts.js";
 import type { ToolSetup } from "./tool-init.js";
 import type { ToolLog } from "./tool-log.js";
 
 /**
- * ark's own agent-setup content, the single source of truth for R9 ("running `init` on ark
- * reproduces ark's committed setup with no diff"). It is ark-specific: the `ARK_AGENT` value per
- * harness, the deny globs, and the stand-in hook scripts the pinned CLIs need because they lack
- * the `hooks agent …` subcommands and `doctor` the design wants (see docs/03-setup-v1.md "What the
- * hand setup settled"). Both the adr and the issues CLI build their setup from here, so whichever
- * runs init first writes byte-identical shared pieces and the rerun owns them.
+ * The agent setup the ark tools write, built per tool: each tool pins its own running version,
+ * writes its own MCP server, and the shared hook scripts and deny rules cover every ark tool whose
+ * config is in the repository. Nothing here is particular to ark's own repository: what is (its
+ * previous-release pins, its build-safe `prepare`, a note about why) comes from the `[setup]` table
+ * of the tool's own config ({@link readSetupConfig}), so `init` reproduces ark's committed setup
+ * (R9) while any other repository gets the generic one (R10; docs/03-setup-v1.md "Every other
+ * repository").
  *
- * The pins are the exact published versions. They are passed in so a release can bump them in one
- * place (?61) without editing the scripts by hand.
+ * A new tool or harness is a row in {@link ARK_TOOLS} or a harness module; no function below
+ * names `adr` or `issues`.
  */
-export interface ArkPins {
-  readonly adr: string;
-  readonly issues: string;
-}
-
-/**
- * ark's current pins: the exact published versions ark runs its own agent tooling at (findings.md
- * §2; `adr:jgdhvxtq`). A release bumps these in one place (?61). They are the versions the setup
- * writes, so R9 holds against the committed fixture regardless of the workspace build's version.
- */
-export const ARK_PINS: ArkPins = { adr: "0.8.0", issues: "0.8.0" };
+export type SetupPins = Readonly<Record<string, string>>;
 
 /** The `ARK_AGENT` value each harness's MCP config carries. */
 const AGENT: Readonly<Record<Harness, string>> = { claude: "claude-code", kiro: "kiro" };
 
-/** The tools ark's shared setup serves: their packages, default log roots and tool-only paths. */
-const ARK_TOOLS = [
+/** One ark tool, as the shared setup knows it. */
+export interface ArkTool {
+  readonly tool: string;
+  readonly pkg: string;
+  readonly defaultRoot: string;
+  /** Paths below the log root only the tool writes, besides `events/` and `index.md`. */
+  readonly also: readonly string[];
+  /** What the log holds, in the hooks' words. */
+  readonly records: string;
+  /** Commands the session-start hook runs after `list --since`. */
+  readonly sessionCommands: readonly string[];
+}
+
+/** The ark tools the shared setup serves, in the order the shared files list them. */
+export const ARK_TOOLS: readonly ArkTool[] = [
   {
     tool: "adr",
     pkg: "@nikovirtala/adr",
     defaultRoot: "docs/adr",
     // Decision bodies freeze when accepted, so they change only through the tool (ADR-0021).
     also: ["decisions/"],
+    records: "decisions",
+    sessionCommands: [],
   },
-  { tool: "issues", pkg: "@nikovirtala/issues", defaultRoot: "docs/issues", also: [] },
-] as const;
+  {
+    tool: "issues",
+    pkg: "@nikovirtala/issues",
+    defaultRoot: "docs/issues",
+    also: [],
+    records: "issues",
+    sessionCommands: ["ready"],
+  },
+];
+
+/** The README section on the agent setup, which the generated scripts link. */
+function readmeLink(tool: string): string {
+  return `https://github.com/nikovirtala/ark/tree/main/packages/${tool}#agent-setup`;
+}
+
+/** The exact version `pkg` is pinned at in a harness's MCP config, or `null`. */
+async function pinInMcpConfig(tree: TreeReader, tool: ArkTool): Promise<string | null> {
+  for (const file of [".mcp.json", ".kiro/settings/mcp.json"]) {
+    const bytes = await tree.read(file);
+    if (bytes === null) continue;
+    try {
+      const doc = JSON.parse(new TextDecoder().decode(bytes)) as {
+        mcpServers?: Record<string, { args?: unknown }>;
+      };
+      const args = doc.mcpServers?.[tool.tool]?.args;
+      for (const a of Array.isArray(args) ? args : []) {
+        const m = typeof a === "string" ? new RegExp(`^${tool.pkg}@(\\S+)$`).exec(a) : null;
+        if (m?.[1] !== undefined) return m[1];
+      }
+    } catch {
+      // a config that isn't JSON pins nothing
+    }
+  }
+  return null;
+}
 
 /**
  * The logs the shared hooks and deny rules cover: this tool's own log (at the root it opened), and
  * every sibling tool whose config is in the repository, at the root that config names (`[log] root`
- * in a repo-level `<tool>.toml`, else the default root with its config). Both tools derive the same
- * list, so whichever runs init first writes byte-identical shared pieces (R9), and the protected
- * paths follow each tool's configured root, never a fixed `docs/`.
+ * in a repo-level `<tool>.toml`, else the default root with its config). A tool with no config
+ * here is not in the list, so the hooks never run it. Every tool derives the same list, so
+ * whichever runs init first writes byte-identical shared pieces (R9), and the protected paths
+ * follow each tool's configured root, never a fixed `docs/`.
+ *
+ * `versions` are the exact versions the hooks call: this tool's own, and `[setup.pins]` for a
+ * sibling. A sibling without a pin there is pinned only if its own setup wrote its MCP entry in
+ * this repository; else it is listed with `version: null`, so its log is protected and the hooks
+ * run none of its commands.
  */
 export async function arkLogs(
   log: Pick<ToolLog, "layout" | "tree">,
   tool: string,
-  pins: ArkPins = ARK_PINS,
+  versions: SetupPins,
+  tools: readonly ArkTool[] = ARK_TOOLS,
 ): Promise<readonly HookLog[]> {
   const logs: HookLog[] = [];
-  for (const t of ARK_TOOLS) {
+  for (const t of tools) {
     let root: string | null = null;
     if (t.tool === tool) {
       root = log.layout.root;
@@ -82,21 +132,30 @@ export async function arkLogs(
         root,
         also: t.also,
         pkg: t.pkg,
-        version: t.tool === "adr" ? pins.adr : pins.issues,
+        version: versions[t.tool] ?? (t.tool === tool ? null : await pinInMcpConfig(log.tree, t)),
+        records: t.records,
+        readme: readmeLink(t.tool),
+        sessionCommands: t.sessionCommands,
       });
     }
   }
   return logs;
 }
 
-/** ark's default logs, for tests and callers without a repository: both tools at their default roots. */
-export function arkDefaultLogs(pins: ArkPins = ARK_PINS): readonly HookLog[] {
-  return ARK_TOOLS.map((t) => ({
+/** The default logs, for tests and callers without a repository: every tool at its default root. */
+export function arkDefaultLogs(
+  versions: SetupPins,
+  tools: readonly ArkTool[] = ARK_TOOLS,
+): readonly HookLog[] {
+  return tools.map((t) => ({
     tool: t.tool,
     root: t.defaultRoot,
     also: t.also,
     pkg: t.pkg,
-    version: t.tool === "adr" ? pins.adr : pins.issues,
+    version: versions[t.tool] ?? null,
+    records: t.records,
+    readme: readmeLink(t.tool),
+    sessionCommands: t.sessionCommands,
   }));
 }
 
@@ -162,26 +221,25 @@ function kiroHook(o: {
   return stringifyJson({ version: "v1", hooks: [hook] });
 }
 
-/** What the generated scripts cite: the decision and the design they come from. */
-const REFS = 'ADR-0017; docs/03-setup-v1.md "What a complete setup is"';
-
 /**
- * ark's `package.json` `prepare` script. The design's `<tool> hooks install --quiet` cannot `npx`
- * the pinned tools in ark itself: ark pins `@nikovirtala/adr` and `@nikovirtala/issues` as
- * `workspace:*`, so `npx @nikovirtala/<tool>@<version>` resolves to the unbuilt workspace copy and
- * crashes `pnpm install` on a fresh/CI checkout (and running the workspace build from ark's own
- * config would violate R8). So ark's setup writes its build-safe installer instead, which installs
- * the hooks when built and, with `--if-built`, skips with exit 0 on an unbuilt checkout. See
- * docs/03-setup-v1.md "What the hand setup settled". The arg is kept so the signature stays in step
- * with the other generators even though the value no longer depends on the pins.
+ * The `prepare` script `--prepare` writes when the config names none: it installs this tool's git
+ * hooks when dependencies install. A failure never fails the install (`|| true`): a checkout
+ * without `.git`, as on some build hosts, has no hooks to install.
  */
-export function arkPrepare(_p: ArkPins): string {
-  return "node scripts/git-hooks.mjs install --if-built";
+export function defaultPrepare(pkg: string, version: string): string {
+  return `npx -y ${pkg}@${version} hooks install || true`;
 }
 
-/** The shared, ark-specific file contents per harness (identical whichever tool writes them). */
-export function arkShared(logs: readonly HookLog[]): Record<Harness, HarnessShared> {
-  const base = { logs, refs: REFS };
+/**
+ * The shared file contents per harness, identical whichever tool writes them. `note` is `[setup]
+ * note`: a line the scripts' headers carry for a repository that has something to say about them.
+ */
+export function arkShared(
+  logs: readonly HookLog[],
+  note: string | null = null,
+): Record<Harness, HarnessShared> {
+  const base = { logs, note };
+  const these = recordsOf(logs);
   return {
     claude: {
       settings: claudeSettings(logs),
@@ -195,24 +253,22 @@ export function arkShared(logs: readonly HookLog[]): Record<Harness, HarnessShar
     kiro: {
       sessionStartHook: kiroHook({
         name: "ark session start",
-        description:
-          "Install git hooks, list decisions and issues changed since last session, and list ready issues.",
+        description: `Install git hooks, list ${these} changed since last session${hasReady(logs) ? ", and what is ready" : ""}.`,
         trigger: "SessionStart",
         command: "sh .kiro/hooks/session-start.sh",
-        // A cold npm cache downloads both tools first (about 2 s here); the default is 60 s.
+        // A cold npm cache downloads the tools first (about 2 s here); the default is 60 s.
         timeout: 120,
       }),
       beforeEditHook: kiroHook({
         name: "ark before edit",
-        description: "Before an edit, report the decisions and open issues that govern the file.",
+        description: `Before an edit, report the ${these} that govern the file.`,
         trigger: "PreToolUse",
         matcher: "write",
         command: "sh .kiro/hooks/before-edit.sh",
       }),
       protectHook: kiroHook({
         name: "ark protect logs",
-        description:
-          "Refuse a direct edit to the decision and issue logs; they change through the tools.",
+        description: `Refuse a direct edit to the ${these} logs; they change through the tools.`,
         trigger: "PreToolUse",
         matcher: "write",
         command: "sh .kiro/hooks/protect-logs.sh",
@@ -260,27 +316,67 @@ export function gitattributesLines(logs: readonly HookLog[], tool: string): stri
 }
 
 /**
- * ark's {@link ToolSetup} for one tool: its own MCP server entry per harness, the shared pieces,
- * the `prepare` script and its `.gitattributes` lines. The pins must be exact published versions, never `workspace:*` (R8).
+ * The {@link ToolSetup} for one tool, from what is known without a repository: its own MCP server
+ * entry per harness, the shared pieces, the `prepare` script (`null` writes none) and its
+ * `.gitattributes` lines. The version must be an exact published one, never `workspace:*` (R8).
  */
 export function arkSetup(o: {
   readonly harnesses: readonly Harness[];
   readonly pkg: string;
   readonly name: string;
   readonly version: string;
-  readonly pins: ArkPins;
   /** The logs the hooks and deny rules cover; see {@link arkLogs}. */
   readonly logs: readonly HookLog[];
+  readonly prepare?: string | null;
+  readonly note?: string | null;
   readonly skip?: ReadonlySet<string>;
   readonly force?: ReadonlySet<string>;
 }): ToolSetup {
   return {
     harnesses: o.harnesses,
     servers: arkServers({ pkg: o.pkg, name: o.name, version: o.version }),
-    shared: arkShared(o.logs),
-    prepare: arkPrepare(o.pins),
+    shared: arkShared(o.logs, o.note ?? null),
+    prepare: o.prepare ?? null,
     gitattributes: { tool: o.name, lines: gitattributesLines(o.logs, o.name) },
     ...(o.skip === undefined ? {} : { skip: o.skip }),
     ...(o.force === undefined ? {} : { force: o.force }),
   };
+}
+
+/**
+ * The {@link ToolSetup} `<tool> init --setup` and `<tool> doctor` use: generic unless the tool's
+ * config has a `[setup]` table. The tool pins `version`, the one that is running, unless
+ * `[setup.pins]` names another. It writes a `prepare` script only when `[setup] prepare` names one
+ * or `prepare` asks (`--prepare`, with {@link defaultPrepare}). `[setup] note` lands in the
+ * scripts' headers.
+ */
+export async function toolSetup(
+  log: ToolLog,
+  o: {
+    readonly tool: string;
+    /** The version of the running tool, from its own package. */
+    readonly version: string;
+    readonly harnesses: readonly Harness[];
+    /** `--prepare`: write a prepare script even when the config names none. */
+    readonly prepare?: boolean;
+    readonly skip?: ReadonlySet<string>;
+    readonly force?: ReadonlySet<string>;
+  },
+): Promise<ToolSetup> {
+  const tool = ARK_TOOLS.find((t) => t.tool === o.tool);
+  if (tool === undefined) throw new Error(`no setup is defined for the tool ${o.tool}`);
+  const config = readSetupConfig(log.config, log.configPath, o.tool);
+  const version = config.pins[o.tool] ?? o.version;
+  const prepare = config.prepare ?? (o.prepare === true ? defaultPrepare(tool.pkg, version) : null);
+  return arkSetup({
+    harnesses: o.harnesses,
+    pkg: tool.pkg,
+    name: o.tool,
+    version,
+    logs: await arkLogs(log, o.tool, { ...config.pins, [o.tool]: version }),
+    prepare,
+    note: config.note,
+    ...(o.skip === undefined ? {} : { skip: o.skip }),
+    ...(o.force === undefined ? {} : { force: o.force }),
+  });
 }

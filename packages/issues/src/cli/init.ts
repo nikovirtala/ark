@@ -1,13 +1,11 @@
 import { realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import {
-  ARK_PINS,
-  arkLogs,
-  arkSetup,
   detectHarnesses,
   HARNESSES,
   type Harness,
   type JsonValue,
+  toolSetup,
   UsageError,
 } from "@nikovirtala/ledger";
 import { COMMIT_OPTIONS, type CommandSpec, commitChoice } from "@nikovirtala/ledger/cli";
@@ -58,7 +56,7 @@ export function initCommand(version: string): CommandSpec {
     name: "init",
     summary: "set up an issue log: a config file and starter templates",
     usage:
-      "init [--template bug|feature|task]… [--skill [--skill-dir <path>]] [--commit | --no-commit] [-m <message>]",
+      "init [--template bug|feature|task]… [--skill [--skill-dir <path>]] [--setup [--prepare]] [--commit | --no-commit] [-m <message>]",
     options: {
       template: {
         type: "string",
@@ -77,7 +75,11 @@ export function initCommand(version: string): CommandSpec {
       },
       setup: {
         type: "boolean",
-        help: "also write the agent setup: MCP config, harness hooks, permissions and a prepare script",
+        help: "also write this tool's agent setup for each harness: its MCP server and the hooks and permission rules for its log, pinned to this version (a repository changes the pin with [setup.pins] in issues.toml)",
+      },
+      prepare: {
+        type: "boolean",
+        help: "with --setup, add a prepare script to package.json that installs the git hooks (default: none; an existing prepare script is kept)",
       },
       mcp: {
         type: "boolean",
@@ -86,8 +88,8 @@ export function initCommand(version: string): CommandSpec {
       },
       hooks: {
         type: "boolean",
-        help: "with --setup, write the harness hooks and prepare script (default: on)",
-        negatedHelp: "with --setup, skip the harness hooks and prepare",
+        help: "with --setup, write the harness hooks (default: on)",
+        negatedHelp: "with --setup, skip the harness hooks",
       },
       gitattributes: {
         type: "boolean",
@@ -117,9 +119,9 @@ export function initCommand(version: string): CommandSpec {
       }
       const wantSetup = values.setup === true;
       if (!wantSetup) {
-        for (const f of ["mcp", "hooks", "gitattributes", "harness", "force"]) {
+        for (const f of ["mcp", "hooks", "gitattributes", "harness", "force", "prepare"]) {
           const v = values[f];
-          if (v === false || (Array.isArray(v) && v.length > 0)) {
+          if (v === false || v === true || (Array.isArray(v) && v.length > 0)) {
             throw new UsageError(`--${v === false ? `no-${f}` : f} needs --setup`);
           }
         }
@@ -143,13 +145,11 @@ export function initCommand(version: string): CommandSpec {
       if (values.hooks === false) skip.add("hooks");
       if (values.gitattributes === false) skip.add("gitattributes");
       const setup = wantSetup
-        ? arkSetup({
+        ? await toolSetup(log, {
+            tool: "issues",
+            version,
             harnesses,
-            pkg: "@nikovirtala/issues",
-            name: "issues",
-            version: ARK_PINS.issues,
-            pins: ARK_PINS,
-            logs: await arkLogs(log, "issues", ARK_PINS),
+            prepare: values.prepare === true,
             skip,
             force: new Set(strs(values.force)),
           })

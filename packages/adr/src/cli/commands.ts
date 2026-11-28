@@ -82,7 +82,7 @@ export function adrCli(version: string): ToolCli {
       scopeCommand,
       indexCommand,
       hooksCommand,
-      adrDoctorCommand(),
+      adrDoctorCommand(version),
       forCommand,
       listCommand,
       showCommand,

@@ -1,12 +1,12 @@
 #!/usr/bin/env sh
-# Kiro session-start hook (ADR-0017; docs/03-setup-v1.md "What a complete setup is").
+# Kiro session-start hook.
 #
-# The design wants this logic inside the tools as `<tool> hooks agent …`. That subcommand does not
-# exist in the pinned published versions (adr 0.8.0 / issues 0.8.0), so this calls the commands they do have.
-# `hooks install` installs any missing git hooks in this clone (the `doctor --fix-clone`
-# part), then each tool lists what changed since the main ref, and `issues ready` lists pickable
-# work. One `npm exec` serves every call, so a cold cache downloads once. Keep the pins in step
-# with the MCP configs. Run it as `sh <this file>`: it needs no execute bit.
+# It installs any missing git hooks in this clone, then lists what changed in decisions and issues since
+# the main ref and what is ready to pick up. One `npm exec` serves every call, so a cold cache
+# downloads once. Keep the pins in step with the MCP configs. Run it as `sh <this file>`: it needs
+# no execute bit.
+# More: https://github.com/nikovirtala/ark/tree/main/packages/adr#agent-setup, https://github.com/nikovirtala/ark/tree/main/packages/issues#agent-setup
+# ADR-0017: ark runs its own tools from the previous release, which lacks `<tool> hooks agent ...` and doctor, so these scripts call the commands it has; docs/03-setup-v1.md "What the hand setup settled".
 set -eu
 
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0

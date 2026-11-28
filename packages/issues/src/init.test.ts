@@ -1,10 +1,10 @@
 import { execFile } from "node:child_process";
 import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { promisify } from "node:util";
 import {
-  ARK_PINS,
   arkDefaultLogs,
   arkSetup,
   CommitFailedError,
@@ -29,6 +29,9 @@ import {
   stagedBlobs,
 } from "./test-support/index-invariant.js";
 
+/** The version this package runs as: what `init --setup` pins by default. */
+const OWN_VERSION = (createRequire(import.meta.url)("../package.json") as { version: string })
+  .version;
 const run = promisify(execFile);
 const repos: TempRepo[] = [];
 afterEach(async () => {
@@ -55,9 +58,8 @@ describe("initIssueLog with the agent setup (?59)", () => {
       harnesses,
       pkg: "@nikovirtala/issues",
       name: "issues",
-      version: ARK_PINS.issues,
-      pins: ARK_PINS,
-      logs: arkDefaultLogs(ARK_PINS),
+      version: "0.8.0",
+      logs: arkDefaultLogs({ adr: "0.8.0", issues: "0.8.0" }),
       ...(force === undefined ? {} : { force }),
     });
   const read = (r: TempRepo, p: string) => readFile(join(r.root, p), "utf8");
@@ -75,7 +77,7 @@ describe("initIssueLog with the agent setup (?59)", () => {
     expect(doc.written).toContain("ark-setup.lock");
     expect(await has(r, ".claude/hooks/before-edit.sh")).toBe(true);
     const mcp = await read(r, ".mcp.json");
-    expect(mcp).toContain(`@nikovirtala/issues@${ARK_PINS.issues}`);
+    expect(mcp).toContain(`@nikovirtala/issues@${OWN_VERSION}`);
     expect(mcp).not.toContain("workspace:");
     // A rerun with nothing to update leaves the working tree unchanged (R3).
     await git(r, "add", "-A");
@@ -297,7 +299,7 @@ describe("initIssueLog with skill", () => {
   const SKILL = ".claude/skills/issues/SKILL.md";
   const POINTER = agentsPointer(SKILL);
   const ADR_POINTER =
-    "Architecture decisions in this repository are managed by adr: read .claude/skills/adr/SKILL.md before changing architecture, and follow it.";
+    "Architecture decisions in this repository are managed by adr: if your agent doesn't load skills, read .claude/skills/adr/SKILL.md before changing architecture, and follow it.";
   const skill = { dir: ".claude/skills/issues", version: "9.9.9" };
   /** A temp repository, never ark's own: AGENTS.md is always read from inside it. */
   async function skillRepo(files: Record<string, string> = {}): Promise<TempRepo> {
@@ -328,7 +330,7 @@ describe("initIssueLog with skill", () => {
     const again = await initIssueLog(await open(r), { skill });
     expect(again).toMatchObject({
       written: [],
-      kept: ["docs/issues/issues.toml", "docs/issues/templates/task.md", SKILL, "AGENTS.md"],
+      kept: ["docs/issues/issues.toml", SKILL, "AGENTS.md"],
       skill: SKILL,
       notes: [],
     });
@@ -468,7 +470,7 @@ describe("initIssueLog with skill", () => {
 
 describe("namesSkill", () => {
   const ADR_POINTER =
-    "Architecture decisions in this repository are managed by adr: read .claude/skills/adr/SKILL.md before changing architecture, and follow it.";
+    "Architecture decisions in this repository are managed by adr: if your agent doesn't load skills, read .claude/skills/adr/SKILL.md before changing architecture, and follow it.";
   it.each<[string, string, boolean]>([
     ["read SKILL.md first", "SKILL.md", true],
     ["`SKILL.md`", "SKILL.md", true],

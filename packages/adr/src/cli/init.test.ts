@@ -86,13 +86,13 @@ describe("adr init", { timeout: 60_000 }, () => {
       root: "docs/adr",
       config: "docs/adr/adr.toml",
       written: [],
-      kept: ["docs/adr/adr.toml", "docs/adr/templates/nygard.md"],
+      kept: ["docs/adr/adr.toml"],
       skill: null,
       commit: null,
       notes: [],
     });
     expect(runAdr(r, ["init", "--commit", "-m", "chore: unused"]).stdout).toBe(
-      "Already initialized: docs/adr (kept docs/adr/adr.toml, docs/adr/templates/nygard.md)\n",
+      "Already initialized: docs/adr (kept docs/adr/adr.toml)\n",
     );
   });
 
@@ -282,7 +282,7 @@ describe("adr init --skill", { timeout: 60_000 }, () => {
     const again = runAdr(r, ["init", "--skill", "--json"]);
     expect(doc(again.stdout)).toMatchObject({
       written: [],
-      kept: ["docs/adr/adr.toml", "docs/adr/templates/nygard.md", SKILL, "AGENTS.md"],
+      kept: ["docs/adr/adr.toml", SKILL, "AGENTS.md"],
       skill: SKILL,
       notes: [],
     });
@@ -302,7 +302,7 @@ describe("adr init --skill", { timeout: 60_000 }, () => {
 
   it("adds its pointer next to issues' with --skill-dir .", async () => {
     const ISSUES_POINTER =
-      "Issues in this repository are tracked with issues: read .claude/skills/issues/SKILL.md before starting, continuing or finishing work, and follow it.";
+      "Issues in this repository are tracked with issues: if your agent doesn't load skills, read .claude/skills/issues/SKILL.md before starting, continuing or finishing work, and follow it.";
     const r = await repo({ "AGENTS.md": `${ISSUES_POINTER}\n` });
     const after = `${ISSUES_POINTER}\n\n${agentsPointer("SKILL.md")}\n`;
     const out = runAdr(r, ["init", "--skill", "--skill-dir", ".", "--json"]);
@@ -404,7 +404,7 @@ describe("adr init --skill", { timeout: 60_000 }, () => {
     const out = runAdr(r, ["init", "--skill", "--commit"]);
     expect(out.stdout).toMatch(
       new RegExp(
-        `^Set up the adr agent skill\n {2}${SKILL.replace(/\./g, "\\.")}\n {2}AGENTS.md\nKept docs/adr/adr.toml\nKept docs/adr/templates/nygard.md\nCommitted [0-9a-f]{7}.\nNext: adr mcp, from your MCP client's config\n$`,
+        `^Set up the adr agent skill\n {2}${SKILL.replace(/\./g, "\\.")}\n {2}AGENTS.md\nKept docs/adr/adr.toml\nCommitted [0-9a-f]{7}.\nNext: adr mcp, from your MCP client's config\n$`,
       ),
     );
     expect(await git(r, "log", "-1", "--format=%s")).toBe(

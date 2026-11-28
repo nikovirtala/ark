@@ -262,7 +262,13 @@ export async function initToolLog(
     const known = Object.keys(t.builtins);
     const useDefault =
       o.templates === undefined || (t.defaultWhenEmpty === true && o.templates.length === 0);
-    const templates = [...new Set(useDefault ? t.defaultTemplates : (o.templates ?? []))];
+    // The default templates start a log; a rerun on a log that has its config writes none, so a
+    // template the repository removed stays removed. `--template` names the ones to add.
+    const templates = [
+      ...new Set(
+        useDefault ? (log.configPath === null ? t.defaultTemplates : []) : (o.templates ?? []),
+      ),
+    ];
     for (const name of templates) {
       if (!known.includes(name)) {
         throw new UsageError(`unknown built-in template ${name}; use ${t.templateChoices}`);
@@ -384,11 +390,18 @@ export async function initToolLog(
     }
     if (t.indexStep === "after-skill") await indexStep();
     // With no harness, only the forge's pieces (.gitattributes) apply; the agent pieces need one.
+    // A prepare script needs a package.json to put it in; init never creates one for it.
+    const hasPackageJson = (await log.tree.read("package.json")) !== null;
+    if (o.setup?.prepare != null && !hasPackageJson) {
+      notes.push("no prepare script written: there is no package.json to put it in");
+    }
     const setupPieceList =
       o.setup === undefined
         ? []
         : setupPieces(o.setup).filter(
-            (p) => o.setup?.harnesses.length !== 0 || p.id.startsWith("gitattributes."),
+            (p) =>
+              (o.setup?.harnesses.length !== 0 || p.id.startsWith("gitattributes.")) &&
+              (p.id !== "prepare" || hasPackageJson),
           );
 
     const commit =

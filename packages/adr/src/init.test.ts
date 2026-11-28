@@ -1,12 +1,16 @@
 import { readFile, stat } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { join } from "node:path";
-import { ARK_PINS } from "@nikovirtala/ledger";
 import type { TempRepo } from "@nikovirtala/ledger/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { initDecisionLog, namesSkill } from "./init.js";
 import { openDecisionLog } from "./log.js";
 import { cliRepo, runAdr, seedDecision } from "./test-support/cli.js";
 import { INDEX, INDEX_CONFIG } from "./test-support/index-repo.js";
+
+/** The version this package runs as: what `init --setup` pins by default. */
+const OWN_VERSION = (createRequire(import.meta.url)("../package.json") as { version: string })
+  .version;
 
 const repos: TempRepo[] = [];
 afterEach(async () => {
@@ -54,7 +58,7 @@ describe("adr init --setup (the agent setup plumbing)", () => {
     expect(await exists(r, "ark-setup.lock")).toBe(true);
     // The MCP pin is an exact version, and the env never carries ARK_ON_BEHALF_OF's value (R4/R8).
     const mcp = await readFile(join(r.root, ".mcp.json"), "utf8");
-    expect(mcp).toContain(`@nikovirtala/adr@${ARK_PINS.adr}`);
+    expect(mcp).toContain(`@nikovirtala/adr@${OWN_VERSION}`);
     expect(mcp).not.toContain("workspace:");
     // Claude Code's config gives the variable an empty default, so an unset one arrives empty (?78).
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the expected shell placeholder
@@ -133,7 +137,7 @@ describe("adr init --setup (the agent setup plumbing)", () => {
 
 describe("namesSkill", () => {
   const ISSUES_POINTER =
-    "Issues in this repository are tracked with issues: read .claude/skills/issues/SKILL.md before starting, continuing or finishing work, and follow it.";
+    "Issues in this repository are tracked with issues: if your agent doesn't load skills, read .claude/skills/issues/SKILL.md before starting, continuing or finishing work, and follow it.";
   it.each<[string, string, boolean]>([
     ["read SKILL.md first", "SKILL.md", true],
     ["`SKILL.md`", "SKILL.md", true],
