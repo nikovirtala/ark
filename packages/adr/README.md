@@ -153,6 +153,13 @@ anchor_exclude = ["**/*.md"]    # files never searched for anchors (docs that sh
 [hooks]
 scope_follow_renames = "stage"  # stage, warn or off: pre-commit's rename following
 index = "check"                 # check, or stage to regenerate index.md in pre-commit
+
+[setup]                         # what init --setup writes; see "Agent setup"
+prepare = "…"                   # the scripts.prepare to write; default none
+note = "…"                      # a line for the generated scripts' headers; default none
+
+[setup.pins]
+adr = "0.8.0"                   # exact versions the setup pins; default the running version
 ```
 
 verify also checks code against the log: `scope/glob-invalid` (error) for a stored glob that doesn't parse, `scope/glob-unmatched` (error) for a glob of an accepted decision that matches no tracked file, `scope/anchor-missing` (error) for an `adr:<id>` anchor naming no decision in the log, `decision/governed-by-inactive` (a warning, or an error with `governed_by_inactive = "error"`) for a changed file governed by a superseded or deprecated decision, and `decision/scope-narrowed` (warning) when a new scope stops covering files that still exist. Deprecated decisions' globs no longer have to match files. With `index = "committed"`, `index/missing` and `index/stale` are errors, and `index/unchecked` warns in a shallow clone without a recorded index.
@@ -162,6 +169,30 @@ References into other repositories' decision logs (`platform:k3f9q8a1`, from `[[
 `[commit] subject` is one line with `{title}` (what names the decision: its title with an ordinary capitalized first word lowercased (`Use` → `use`, so a single-capital proper noun such as `Aurora` loses that capital; `CLI`, `GraphQL` and `ARK_AGENT` stay), or its number or id), `{raw_title}` (the same with its case kept), `{action}`, `{id}`, `{display}` and `{command}`. It is checked when the config is read: at most one title placeholder, after the type and scope, and room within 72 characters for the title (20 characters) and, uncut, for the longest number-based name (`ADR-0001 to a decision in another log`); an invalid template exits 2. Whatever the template, the description's first letter is lowercased.
 
 The config is `<repo>/adr.toml`, whose `[log] root` chooses the log directory, or `<root>/adr.toml`. `--root` uses a repository-level file that names the same root, and overrides one that names another root with a warning.
+
+## Agent setup
+
+`adr init --setup` writes the agent setup for this tool in any repository. It never writes anything particular to ark's own repository, and what it writes, it writes for `adr` alone:
+
+- **Pins.** The MCP config and the hook scripts pin the exact version of the `adr` that ran, `@nikovirtala/adr@<that version>`, read from its own package. A sibling ark tool is run by the shared hooks only when its own setup pinned it in this repository.
+- **Pieces.** For each harness it detects (`.claude/`, `.kiro/`; both when neither exists, narrowed with `--harness`): the MCP server entry, a session-start and a before-edit hook and the scripts they run, the deny rules (Claude Code) or protect hook (Kiro) for this log's events and index, `.gitattributes` for the events, the skill and its `AGENTS.md` line. The hooks run only the tools whose config is in the repository, so a repository that uses `adr` alone never runs `issues`.
+- **Git hooks.** No `prepare` script is written unless you pass `--prepare` (`npx -y @nikovirtala/adr@<version> hooks install || true`, added to `package.json`; with no `package.json`, nothing) or the config names one. A `scripts.prepare` that is already there is kept and reported, and `--force prepare` replaces it. Without it, the session-start hook installs the clone's missing git hooks, and `adr doctor` reports them with the fixing command (`adr doctor --fix-clone`).
+- **Reruns.** Rerunning `init --setup` updates what it wrote and leaves what you changed, naming each such file and the command that overwrites it (`init --force <piece>`). It writes no template: a template you removed stays removed, and `--template` adds one by name.
+- **Text.** The generated scripts say what they do and link this section.
+
+A repository changes the setup with a `[setup]` table in `adr.toml`. Every key is optional; without the table the setup is as above. Each tool reads only its own config, so a repository that wants the same value in the shared files whichever tool runs `init` sets it in each tool's config.
+
+```toml
+[setup]
+prepare = "node scripts/git-hooks.mjs install --if-built"   # the scripts.prepare init writes, without --prepare
+note = "Why these scripts look as they do."                 # one line, added to the scripts' header comments
+
+[setup.pins]
+adr = "0.8.0"      # exact versions, replacing the running one; a sibling's pin goes here too
+issues = "0.8.0"
+```
+
+ark's own repository sets all three: its configs pin the previous release (ADR-0017), its `prepare` is a build-safe installer that skips an unbuilt checkout, and its note says why. `[setup.pins]` is also where its release bumps the pins.
 
 ## Agents
 
