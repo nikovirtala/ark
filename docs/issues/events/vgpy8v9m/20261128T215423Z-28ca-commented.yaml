@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8J2DXQAAWH4BT7W2Y3D28CA
+subject: vgpy8v9m
+type: commented
+at: 2026-11-28T21:54:23Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: The index merge driver from ?89 (yzeb0ghr) runs through the same `ark_run` as the hook shims, so in ark's checkout it runs the workspace build too (`node_modules/.bin/adr` and `issues` link packages/*/dist). A stale build can render an index.md that the current source wouldn't. The rebase doesn't run the pre-commit hook, so nothing catches it before CI's `index/stale`. A rebuild check added to the shims should guard the driver command too (`mergeDriverCommand` in packages/ledger/src/hooks/merge-driver.ts, which uses `arkRunLines` from shim.ts).
