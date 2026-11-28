@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M8HNFKDGW8C912EW0NM2PJX2
+subject: sn05krfv
+type: proposed
+at: 2026-11-28T18:08:06Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: Write a generic agent setup and read ark's specifics from [setup]
+  template: nygard
+  template_version: 1
