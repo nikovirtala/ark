@@ -444,6 +444,11 @@ export {
   type ToolWriteOptions,
 } from "./surfaces/tool-index.js";
 export {
+  type IndexMergeArgs,
+  type IndexMergeRun,
+  runLogIndexMerge,
+} from "./surfaces/tool-index-merge.js";
+export {
   initToolLog,
   namesSkill,
   setupPieces,

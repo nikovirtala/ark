@@ -3,17 +3,21 @@ import {
   type Check,
   escapeMarkdown,
   type Git,
+  type IndexMergeArgs,
+  type IndexMergeRun,
   type IndexSpec,
   indexAfterHint,
   indexBeforeHint,
   indexRerunHint,
   type IndexRun as LedgerIndexRun,
   type LogIndexJson,
+  type LogIndexRender,
   type LogLayout,
   logIndexCheck,
   renderIndex,
   renderLogIndex,
   runLogIndex,
+  runLogIndexMerge,
   type TreeReader,
 } from "@nikovirtala/ledger";
 import { INDEX_ACTION, INDEX_TITLE } from "./commit-actions.js";
@@ -107,6 +111,8 @@ export async function renderDecisionIndex(
     readonly adr: AdrConfig;
     readonly tree: TreeReader;
     readonly history: string | null;
+    /** The commit's other parents, when `tree` is a merge git hasn't written yet. */
+    readonly merging?: readonly string[];
   },
 ): Promise<string | null> {
   const { layout, adr } = o;
@@ -116,6 +122,7 @@ export async function renderDecisionIndex(
     mainRef: adr.mainBranch,
     tree: o.tree,
     history: o.history,
+    ...(o.merging === undefined ? {} : { merging: o.merging }),
     async views(tree, numbering) {
       const read = await readDecisionsFrom(tree, { layout, adr, numbering });
       return [...read.projection.views.values()];
@@ -134,7 +141,7 @@ const indexWords = (log: DecisionLog) =>
   ({
     tool: "adr",
     noun: "decision",
-    render: (git: Git, at: { readonly tree: TreeReader; readonly history: string | null }) =>
+    render: (git: Git, at: Parameters<LogIndexRender>[1]) =>
       renderDecisionIndex(git, { layout: log.layout, adr: log.adr, ...at }),
   }) as const;
 
@@ -145,6 +152,18 @@ const indexWords = (log: DecisionLog) =>
  */
 export function decisionIndexCheck(log: DecisionLog): Check {
   return logIndexCheck(log, indexWords(log));
+}
+
+/**
+ * `adr index --merge`, git's merge driver for the log's `index.md`: renders the merged log instead
+ * of merging the file's text, or leaves git's text merge when it can't be certain.
+ */
+export function mergeDecisionIndex(
+  log: DecisionLog,
+  args: IndexMergeArgs,
+  o: { readonly env: NodeJS.ProcessEnv; readonly cwd: string },
+): Promise<IndexMergeRun> {
+  return runLogIndexMerge(log, { ...indexWords(log), index: log.adr.index }, args, o);
 }
 
 /** `adr index`'s result and whether the work-tree refresh after a commit changed a copy. */

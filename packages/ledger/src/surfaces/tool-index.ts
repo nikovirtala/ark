@@ -54,7 +54,12 @@ export interface ToolWriteOptions {
  */
 export type LogIndexRender = (
   git: Git,
-  at: { readonly tree: TreeReader; readonly history: string | null },
+  at: {
+    readonly tree: TreeReader;
+    readonly history: string | null;
+    /** The commit's other parents, when `tree` isn't a commit's and no `MERGE_HEAD` names them. */
+    readonly merging?: readonly string[];
+  },
 ) => Promise<string | null>;
 
 /** `<tool> index --json`, such as `adr-index/v1` (design 2b §4.5). */
