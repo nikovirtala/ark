@@ -58,7 +58,7 @@ describe("initIssueLog with the agent setup (?59)", () => {
       harnesses,
       pkg: "@nikovirtala/issues",
       name: "issues",
-      version: "0.8.0",
+      version: OWN_VERSION,
       logs: arkDefaultLogs({ adr: "0.8.0", issues: "0.8.0" }),
       ...(force === undefined ? {} : { force }),
     });
