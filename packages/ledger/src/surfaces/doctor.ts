@@ -1,9 +1,10 @@
 import { installHooks, readHookRegistry } from "../hooks/install.js";
+import { installMergeDriver, mergeDriverState } from "../hooks/merge-driver.js";
 import { isUnexpandedPlaceholder } from "./actor.js";
 import { type PieceState, pieceStates, type SetupPiece } from "./setup.js";
 import type { Harness } from "./setup-claude.js";
-import { toolHookCommands } from "./tool-hooks.js";
-import type { ToolLog } from "./tool-log.js";
+import { foreignDriverNote, toolHookCommands, toolRootArgs } from "./tool-hooks.js";
+import { commitsIndex, type ToolLog } from "./tool-log.js";
 
 /**
  * Why a setup piece is a gap (design "doctor"):
@@ -19,6 +20,9 @@ import type { ToolLog } from "./tool-log.js";
  * - `clone-hooks`: this clone lacks the tool's git hooks. They can't be committed, so every clone
  *   installs its own, and a fresh checkout (CI, a build host) has none. It never makes doctor exit
  *   1: the fix is per clone, and the session-start hook already does it (R6).
+ * - `clone-merge-driver`: this clone lacks the merge driver for the log's `index.md` (or has an
+ *   out-of-date one), so a rebase or merge of two branches that wrote the log stops on the index.
+ *   Per clone like the hooks, and fixed with them: never exit 1.
  */
 export type GapKind =
   | "missing"
@@ -26,7 +30,8 @@ export type GapKind =
   | "changed"
   | "wrong-version"
   | "not-executable"
-  | "clone-hooks";
+  | "clone-hooks"
+  | "clone-merge-driver";
 
 /**
  * What `ARK_ON_BEHALF_OF` looks like in the environment doctor runs in, per harness, since the
@@ -65,7 +70,10 @@ export interface DoctorResult {
   readonly environment: readonly EnvReport[];
   /** 1 when any piece is missing (R5), else 0. */
   readonly exit: 0 | 1;
-  /** With `--fix-clone`: the git-hook shims written (none when they were already installed). */
+  /**
+   * With `--fix-clone`: the git-hook shims written and the merge driver installed (`merge driver
+   * <name>`); none when they were already installed.
+   */
   readonly fixedClone: readonly string[];
   readonly notes: readonly string[];
 }
@@ -204,8 +212,12 @@ export async function runDoctor(
   if (o.fixClone === true) {
     await fixClone(log, spec.tool, fixedClone, notes);
   }
-  const cloneGap = spec.gitHooks === true ? await missingGitHooks(log, spec.tool) : null;
-  if (cloneGap !== null) {
+  const cloneGaps =
+    spec.gitHooks === true
+      ? [await missingGitHooks(log, spec.tool), await missingMergeDriver(log, spec.tool)]
+      : [];
+  for (const cloneGap of cloneGaps) {
+    if (cloneGap === null) continue;
     gaps.push(cloneGap);
     pieces.push({ id: cloneGap.id, file: cloneGap.file, ok: false, kind: cloneGap.kind });
   }
@@ -221,13 +233,22 @@ export async function runDoctor(
   };
 }
 
-/** Installs this clone's git hooks (R6), or notes why it cannot. Never touches committed files. */
+/**
+ * Installs this clone's git hooks (R6) and, for a log that commits its index, the merge driver for
+ * `index.md`, or notes why it cannot. Never touches committed files.
+ */
 async function fixClone(
   log: ToolLog,
   tool: string,
   fixedClone: string[],
   notes: string[],
 ): Promise<void> {
+  if (commitsIndex(log)) {
+    const d = await installMergeDriver(log.git, { tool, argv: toolRootArgs(log, tool) });
+    if (d.action === "installed" || d.action === "updated")
+      fixedClone.push(`merge driver ${d.name}`);
+    if (d.action === "foreign") notes.push(foreignDriverNote(tool, d.name));
+  }
   const r = await installHooks(log.git, { tool, commands: toolHookCommands(log, tool) });
   for (const path of r.written) fixedClone.push(path);
   for (const c of r.conflicts) {
@@ -261,5 +282,25 @@ async function missingGitHooks(log: ToolLog, tool: string): Promise<Gap | null> 
     file: ".git/hooks",
     kind: "clone-hooks",
     message: `.git/hooks: this clone lacks ${tool}'s git hooks (${lacking.join(", ")}); run ${tool} doctor --fix-clone to install them`,
+  };
+}
+
+/**
+ * The gap for a merge driver this clone lacks or has out of date, for a log that commits its
+ * index; `null` when it is current, or another driver of that name is set (`--fix-clone` says so).
+ */
+async function missingMergeDriver(log: ToolLog, tool: string): Promise<Gap | null> {
+  if (!commitsIndex(log)) return null;
+  const { name, state } = await mergeDriverState(log.git, {
+    tool,
+    argv: toolRootArgs(log, tool),
+  });
+  if (state === "current" || state === "foreign") return null;
+  const index = `${log.layout.root}/index.md`;
+  return {
+    id: "git-merge-driver",
+    file: ".git/config",
+    kind: "clone-merge-driver",
+    message: `.git/config: this clone ${state === "absent" ? "lacks" : "has an out-of-date copy of"} ${tool}'s merge driver ${name} for ${index}, so branches that each wrote the log conflict on it; run ${tool} doctor --fix-clone to install it`,
   };
 }

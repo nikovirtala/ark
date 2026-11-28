@@ -148,6 +148,54 @@ describe("runDoctor: --fix-clone installs the git hooks (R6)", () => {
   });
 });
 
+describe("runDoctor: the merge driver for a committed index.md", () => {
+  const files = { "README.md": "x\n", "widget.toml": '[log]\nindex = "committed"\n' };
+  const run = async (r: TempRepo, o: { fixClone?: boolean; gitHooks?: boolean } = {}) =>
+    runDoctor(
+      await open(r),
+      { format: "widget-doctor/v1", gitHooks: o.gitHooks ?? true, ...spec([]) },
+      { fixClone: o.fixClone ?? false },
+    );
+
+  it("reports a missing driver as a clone gap that never makes doctor exit 1", async () => {
+    const r = await repo(files);
+    const doc = await run(r, { fixClone: false });
+    const gap = doc.gaps.find((g) => g.kind === "clone-merge-driver");
+    expect(gap?.id).toBe("git-merge-driver");
+    expect(gap?.message).toContain("lacks widget's merge driver widget-index for log/index.md");
+    expect(gap?.message).toContain("widget doctor --fix-clone");
+    expect(doc.exit).toBe(0);
+  });
+
+  it("--fix-clone installs it, once, and the gap goes", async () => {
+    const r = await repo(files);
+    const doc = await run(r, { fixClone: true });
+    expect(doc.fixedClone).toContain("merge driver widget-index");
+    expect(doc.gaps.filter((g) => g.kind === "clone-merge-driver")).toEqual([]);
+    expect((await run(r, { fixClone: true })).fixedClone).toEqual([]);
+  });
+
+  it("reports an out-of-date driver, and says nothing of one that isn't ark's", async () => {
+    const r = await repo(files);
+    await run(r, { fixClone: true });
+    await r.git.run(["config", "--local", "merge.widget-index.recursive", "binary"]);
+    const old = (await run(r)).gaps.find((g) => g.kind === "clone-merge-driver");
+    expect(old?.message).toContain("out-of-date copy of widget's merge driver");
+    await r.git.run(["config", "--local", "merge.widget-index.name", "mine"]);
+    const foreign = await run(r, { fixClone: true });
+    expect(foreign.gaps.filter((g) => g.kind === "clone-merge-driver")).toEqual([]);
+    expect(foreign.notes.join("\n")).toContain("wasn't written by widget");
+  });
+
+  it("asks nothing of a log without a committed index, or when git hooks aren't checked", async () => {
+    const plain = await repo();
+    expect((await run(plain)).gaps.map((g) => g.kind)).toEqual(["clone-hooks"]);
+    expect((await run(plain, { fixClone: true })).fixedClone).toHaveLength(4);
+    const r = await repo(files);
+    expect((await run(r, { gitHooks: false })).gaps).toEqual([]);
+  });
+});
+
 describe("runDoctor: a hook script that isn't executable (?77)", () => {
   const script: SetupPiece = {
     id: "hook",
