@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8J2D8N14754AVS35QNW9WVA
+subject: 2hsytc9g
+type: opened
+at: 2026-11-28T21:54:01Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: The merge driver can't resolve index.md in a lone cherry-pick before git 2.44, or in rebase --apply and am -3
+  template: task
+  template_version: 1
