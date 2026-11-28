@@ -57,6 +57,16 @@ export {
   semanticExpectedRules,
 } from "./semantic-tamper.js";
 export {
+  changedPaths,
+  type FileState,
+  gitOut,
+  type InstallRun,
+  runInstall,
+  SETUP_FIXTURES,
+  type SetupFixture,
+  snapshotTree,
+} from "./setup-fixtures.js";
+export {
   applyTamper,
   arbAppend,
   arbTamper,
