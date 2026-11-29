@@ -31,5 +31,5 @@ prepare = "node scripts/git-hooks.mjs install --if-built"
 note = "ADR-0017: ark runs its own tools from the previous release, which lacks `<tool> hooks agent ...` and doctor, so these scripts call the commands it has; docs/03-setup-v1.md \"What the hand setup settled\"."
 
 [setup.pins]
-adr = "0.8.0"
-issues = "0.8.0"
+adr = "0.9.0"
+issues = "0.9.0"
