@@ -249,6 +249,8 @@ Every limit in the checks, the queue and the bake lives in `factory.toml` in ark
 
 A path only gates what lives in it, so a required check fails any `instructions` or `description` string written outside the prompts file. Result texts and error messages stay in code: they are mostly templates around data, and the reviewer and the drift pass read them, but no path gates them (see Seams and risks).
 
+**The frame is read from `main`.** Every reader of the frame takes it from `main`, never from the pull request's head: the required checks and their limits in `factory.toml`, the reviewer's rubric and pass prompts, the recipes and the prompts files a pass compares against. A pull request is judged by the frame it would change, not by its own edit of it, so a change that raises its own limit or softens the rubric still meets the old ones, and reaches Niko through `CODEOWNERS` as well. Claude Approvals reads its policy file from the default branch for the same reason ([Anthropic: Introducing Claude Ship](https://claude.com/resources/articles/introducing-claude-ship)).
+
 For everything else the reviewer judges, and when unsure it adds the frame label. This keeps the existing ADR "Gate agents deciding and rescoping behind MCP can-decide": an agent may fix, but not decide.
 
 ## Paths to Niko
@@ -448,7 +450,7 @@ The factory is switched on one link at a time, observing before automating, so e
 | --- | --- |
 | 1 Observe | `report`, the intake, the sweep, prompts files as frame paths |
 | 2 Triage | Reproduction as the only crossing, templated known-issue lines and warnings, risk levels recorded, triage's least privilege |
-| 3 Shadow review | The reviewer App and its passes, `CODEOWNERS`, required checks, the reviewer eval set |
+| 3 Shadow review | The reviewer App and its passes, `CODEOWNERS`, required checks, the frame read from `main`, the reviewer eval set |
 | 4 Routine flow | Auto-merge per lane, the reviewer-drift breaker trigger |
 | 5 Channels | `next`, the ring, the promotion gate without friction evals, the breaker, rollback, the release-state reconciliation |
 | 6 Learn | The Learn kind |
