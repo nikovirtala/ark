@@ -235,6 +235,7 @@ Author checks:
 
 - every test, file and command the pull request's Evidence names exists, and every test it names ran in this commit's CI;
 - every item the pull request leaves for a person says why no test can show it;
+- the Evidence has a revert entry for the head commit: what the latest push changed, how to revert it, and whether reverting the code also undoes its effects (events written, a release published); the acceptance request takes "can it be undone" from there, as Claude Ship's PR Steward comments after each push ([Anthropic: Introducing Claude Ship](https://claude.com/resources/articles/introducing-claude-ship));
 - every screenshot in the description links a commit and was taken on the pull request's head;
 - `AGENTS.md` mechanics: Conventional Commits, linear history, no stacked pull requests.
 
