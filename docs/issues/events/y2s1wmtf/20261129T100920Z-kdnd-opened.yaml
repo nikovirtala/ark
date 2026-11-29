@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8KCFNM93FM9DJMF4E2RKDND
+subject: y2s1wmtf
+type: opened
+at: 2026-11-29T10:09:20Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: Flag a proposal that supersedes a decision with globs but drops them
+  template: bug
+  template_version: 1
