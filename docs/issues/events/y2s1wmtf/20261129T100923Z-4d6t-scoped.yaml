@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8KCFRMZBDPK1K0YBRYH4D6T
+subject: y2s1wmtf
+type: scoped
+at: 2026-11-29T10:09:23Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/adr/src/kind/**
+    - packages/adr/src/verify.ts
