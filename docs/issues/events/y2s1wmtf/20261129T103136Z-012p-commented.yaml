@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8KDRECV3X2SQEXSYSB6012P
+subject: y2s1wmtf
+type: commented
+at: 2026-11-29T10:31:36Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: 'A second case for the "drops globs the predecessor has" condition, from the same pull request: the first `adr scope f8nt1znv --add` passed ADR-0010''s `packages/ledger/src/log-index/**` unquoted, the shell expanded it, and the scoped event recorded the 21 files the glob matched that day instead of the glob. Every file ADR-0010 governed was still covered, but a file added under that directory later would have had no governing decision once f8nt1znv was accepted. So the check has to compare the proposal''s globs with the predecessor''s globs, not with the files they match today.'
