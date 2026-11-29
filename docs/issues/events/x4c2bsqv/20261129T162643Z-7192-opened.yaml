@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8M22NVNCGY0FBQ0M6M27192
+subject: x4c2bsqv
+type: opened
+at: 2026-11-29T16:26:43Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: issues new reports an empty required section as leftover guidance
+  template: bug
+  template_version: 1
