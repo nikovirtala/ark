@@ -1,15 +1,15 @@
 {
   "claude.hook.before-edit": {
-    "hash": "4e22914129a57c9557a87caff4a60945c1d5e59a8b060fdc6f896f4c772a0a8a"
+    "hash": "2fe0c363a7ced9d6d78a670acd879b6c3e1fb71e211e1f26ca8af9d749d35eeb"
   },
   "claude.hook.session-start": {
-    "hash": "6d8d5be8e54486edc484c3d736bca1ff7827a604736d8dc003b7c217aecaf41b"
+    "hash": "80c35c1fe24e279aaa9aed31a53d2d65d48c6e3531a0fa259826a86eb8113f2d"
   },
   "claude.mcp.adr": {
-    "hash": "3b2c4bc96f0380b458a58db16b8b26104b533f657d295cfa44d4c28670cb0530"
+    "hash": "3a63f3ec8a90b8320a5049a73c815df12715c1c2bbf445e8d8c453f9a8b250b6"
   },
   "claude.mcp.issues": {
-    "hash": "fdc1e249cd6b2833fd44ee0a5ad1e2843c212de777e66703fd7e1ca144482b8d"
+    "hash": "3abf6f957f043467efa60af93df04de94727395527b07eb0cb22a0820d0c2bc3"
   },
   "claude.settings": {
     "hash": "c18674f3ade342c72c2087db25e1863989e74d1f994de5049f71d685976bbb16"
@@ -21,7 +21,7 @@
     "hash": "f2628b60d40bf9523c4be36d5683ac3209c26aa8ce57285ae87026c530bf8335"
   },
   "kiro.hook.before-edit": {
-    "hash": "95456954a7e08461fe86e8e26e151d9318fa00dd2a11b2ae9ab897ddd477f3ad"
+    "hash": "af31111e14073c7be1297dc7b4f07e9c0858f73102dc243305e3f9b5cb059258"
   },
   "kiro.hook.before-edit.def": {
     "hash": "08dd5a67b8a42633cd1d800fab4b9ef1c7430554ae0bf61dd57a1333fd2c84ec"
@@ -33,16 +33,16 @@
     "hash": "a8fc30b1a3bfb97d25ea47fbc3f65cbf8094572b46cde9e9e3ea245c93cbf798"
   },
   "kiro.hook.session-start": {
-    "hash": "530971033aa1db5db2dbc55f39a7a9c6b70987adb095023e003008269129af11"
+    "hash": "efd87d5862da52ad231a8943e7e31e3a7855bd2e830a897c46a4b57e78395cc2"
   },
   "kiro.hook.session-start.def": {
     "hash": "4bfa9febbc9b8c7e7c46253f5d750fe4d56afd07091b0b4d00b4472cf13f652d"
   },
   "kiro.mcp.adr": {
-    "hash": "1a4f482f4022cb7f5e4a287c84bb1f4cc29ce89dfc193bcbe39afc187b3d3203"
+    "hash": "c13862328c75e5e973bd673100272bb7affeabe495b03c5f0f556dd186a97046"
   },
   "kiro.mcp.issues": {
-    "hash": "825a1aa0a059235e880c4c18f650817f58d3ad34d577f0d1a445d9a94a265cbb"
+    "hash": "395083019468a9a59900506f2904b1b45ef9d8465f2489b6e0031e6a403f1a6e"
   },
   "prepare": {
     "hash": "87eb4f45398e1fa30f9c459a5ac240f11e6959692bb5ee679767118949fdbf0c"
