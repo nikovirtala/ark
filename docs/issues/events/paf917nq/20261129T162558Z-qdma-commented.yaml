@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8M219G8J8T2E5KWCEE2QDMA
+subject: paf917nq
+type: commented
+at: 2026-11-29T16:25:58Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: 'Seen again in 0.10.0, rolling the setup out to six repositories (2026-11-29). kiro-remote has `.claude/` but no `.kiro/`, though Kiro makes most of its commits, so `init --setup` wrote only the Claude Code side, and from-mirror-to-map got only Kiro. The output did not say a harness was skipped, and there was no way to ask for the missing one: `--help` says `--harness <name>` skips a harness, while the adr README says detection is "narrowed with `--harness`". The workaround was `mkdir .kiro` (or `.claude`) and a rerun, which then duplicated the AGENTS.md lines (filed separately). Until this issue lands, the output naming the skipped harness and how to add it would have saved the round trip.'
