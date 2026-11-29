@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8M22B817NR18NRZGX8YEX80
+subject: yjbtpxx7
+type: labeled
+at: 2026-11-29T16:26:32Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - type:bug
