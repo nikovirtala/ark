@@ -1,6 +1,6 @@
 # Factory: Design Doc
 
-Nov 18, 2026 · drafted by Claude for @Niko Virtala · revised Nov 23, 2026 after a review against draft's model and the deployment package · revised Nov 28, 2026 after a review against Notion's and Kiro's factory guides ([record](reviews/2026-11-27-factory-v1.md))
+Nov 18, 2026 · drafted by Claude for @Niko Virtala · revised Nov 23, 2026 after a review against draft's model and the deployment package · revised Nov 28, 2026 after a review against Notion's and Kiro's factory guides ([record](reviews/2026-11-27-factory-v1.md)) · revised Nov 29, 2026 after a review against Claude Ship
 
 ## Context
 
@@ -398,7 +398,7 @@ The deployment package already has the four operations for AWS with CDK: deploy,
 
 ## Prior art
 
-The design leans on published practice from Anthropic and Amazon, and on the factory guides of Notion and Kiro; Strands Labs is experimental and informs only optional ideas. Reviewed on 18 November 2026; Notion and Kiro added on 28 November 2026.
+The design leans on published practice from Anthropic and Amazon, and on the factory guides of Notion and Kiro; Strands Labs is experimental and informs only optional ideas. Reviewed on 18 November 2026; Notion and Kiro added on 28 November 2026; Claude Ship on 29 November 2026.
 
 | Practice | Source | Where it lands here |
 | --- | --- | --- |
@@ -420,6 +420,7 @@ The design leans on published practice from Anthropic and Amazon, and on the fac
 | Human attention is the limit: settle choices an ordinary change can undo, escalate hard-to-undo ones, stop churning loops; each review comes with what changed, the alternatives and what was not run | [Kiro: Building a software factory around human attention](https://kiro.dev/blog/software-factory-human-attention/) | Paths to Niko; acceptance requests with options, whether they can be undone and a default; the health lane |
 | Autonomy earned per kind of change from evidence gathered in an edge build; a Learn step turns every correction into proposed skill changes | [Kiro: Building a software factory around human attention](https://kiro.dev/blog/software-factory-human-attention/) | The bet and its hedges: the ring on `next`, risk levels recorded, lanes opened one at a time; Learn in step 6 |
 | Access is the control and prompts only make a steered run less likely; each prompt lists where it stops for a person; risk levels recorded but not acted on; a janitor and a report page for factory health | [Kiro Factory Manual](https://github.com/kirodotdev-labs/sample-kiro-factory-manual) | Least privilege and frame paths before the reviewer; the Paths to Niko table; risk levels; the health lane |
+| The agent that keeps a pull request passing never approves or merges it; approval follows a policy file in the repository, read from the default branch; observe-only before branch protection requires it; each push says how to revert it | [Anthropic: Introducing Claude Ship](https://claude.com/resources/articles/introducing-claude-ship) | The reviewer App apart from the author session; the frame read from `main`; shadow review and the step 4 gate; how to revert in the Evidence. Ship replaces none of the line: it is only on Team and Enterprise plans, its approval leans on model classifiers where the factory puts paths and checks first, its Code Review is one vendor's model, and comments that steer PR Steward are a channel past the trust boundary |
 | Validate intent with executable post-conditions; small calibrated decision models | [Strands Labs](https://strandsagents.com/docs/labs/) | Checkable Done when; optional confidence-scored routing, kept out of the core |
 
 One finding needs no change: Kiro learns only from the feedback of the user who created the task ([Kiro: GitHub](https://kiro.dev/docs/web/github/)), so the reviewer App's comments cannot poison Kiro's memory.
