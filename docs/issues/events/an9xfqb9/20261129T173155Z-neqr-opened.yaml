@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8M5T1XA361Y5SGTNZ31NEQR
+subject: an9xfqb9
+type: opened
+at: 2026-11-29T17:31:55Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: Our git hooks never run where core.hooksPath points at the repository's own hooks
+  template: bug
+  template_version: 1
