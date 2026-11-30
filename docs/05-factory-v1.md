@@ -168,7 +168,7 @@ Only a reproduction crosses from a report into ark's work. Reports come from age
 
 **Triage, step by step.**
 
-1. **Reproduce.** Call the tool with the report's `version` and `arguments` in a clean sandbox and confirm the output differs from `expected`. No reproduction means no automatic fix: the report is parked for Niko. Friction reports skip this step and go to the eval set instead.
+1. **Reproduce.** Call the tool with the report's `version` and `arguments` in a clean sandbox and confirm the output differs from `expected`. No reproduction means no automatic fix: the report is parked for Niko. Friction reports skip this step and go to the eval set instead. A failed check from the breaker has no call to replay: triage re-runs that check against the same version in a clean sandbox, and a pass parks it for Niko as a flaky check.
 2. **Match.** Compare the reproduction with open issues. A match adds a hit to that issue; when unsure, open a new issue, because merging two is cheap and a hidden bug keeps spreading.
 3. **Write the issue** from the bug template: Steps to reproduce, Expected, Actual, Done when ("the reproduction passes on `latest`"). The reproduction itself is data, not prose: the call, the version and the expected output, attached to the issue. The text is triage's own; the reporter's `note` is summarised, never pasted.
 4. **Classify** the issue as routine or frame (see Fix and review). Frame issues get a label and wait for Niko. Triage also records a risk level, one of five from very low to very high, and review re-judges it on the change as built; a person's change to it is final. No rule acts on the level in v1, as in the Kiro Factory Manual: it builds the history that graduated autonomy per kind of change would need, a walk from each revert or breaker trip back to the level and kind of the change that caused it.
@@ -203,7 +203,7 @@ Papercuts and the backlog feed the same line: from dispatch onwards nothing depe
 
 **Queue.**
 
-1. Breaker issues.
+1. Issues a breaker trip names: those its reports matched, and those triage filed from its failed check.
 2. Papercuts, by hits.
 3. The backlog, by priority label, then age.
 
@@ -273,7 +273,7 @@ For everything else the reviewer judges, and when unsure it adds the frame label
 
 ## Paths to Niko
 
-Every way the line stops for a person, in one table, in the spirit of the Kiro Factory Manual's per-prompt `### Escalate` contract. A step that is not listed here does not stop for him; adding a row is a frame change. Each decision-lane row arrives as an acceptance request with its default; the defaults are starting values in `factory.toml`.
+Every way the line stops for a person, in one table, in the spirit of the Kiro Factory Manual's per-prompt `### Escalate` contract. A step that is not listed here does not stop for him; adding a row is a frame change. Each decision-lane row arrives as an acceptance request with its default; the defaults are starting values in `factory.toml`. Breaker open is the exception: it has no default and nothing to settle in draft, and closes from the unfreeze event.
 
 | Path | Lane | What it asks | Default the factory would take |
 | --- | --- | --- | --- |
@@ -286,7 +286,7 @@ Every way the line stops for a person, in one table, in the spirit of the Kiro F
 | Design proposed | Decision | Accept the visual examples | None: dependent work waits |
 | Plan approval that isn't the saved recipe | Decision | Allow this plan | Deny |
 | Skipping the bake; promoting a `ledger` release | Decision | Promote early or now | Finish the bake; wait until he is reachable |
-| Breaker open | Decision | Reset the line | Stay frozen |
+| Breaker open | Decision | Reset the line, with `deploy unfreeze` | None: the line stays frozen until Niko unfreezes it |
 | Person's check | Task | Do the written steps and say what he saw | Remind after 7 days; the issue stays open |
 | Reviewer without a verdict, bake that can't finish, abandoned dispatch, open end, release-state mismatch | Health | Nothing to decide; something to fix | Retry or hold, as the kind's timeout says |
 
@@ -330,11 +330,17 @@ The pipe that spreads a fix in hours spreads a bad release just as fast, so one 
 1. Moves `latest` back to the previous versions of the affected packages. New sessions get the old version at start.
 2. Freezes the line: dispatch stops, the App stops approving, and promotion stops. Merging by hand still works.
 3. Warns running sessions on the bad version through kiro-remote.
-4. Opens a frame-labelled issue with the evidence and notifies Niko.
+4. Records the trip with its causes, puts it on draft's decision lane (Breaker open in Paths to Niko) and notifies Niko.
+
+**It reports nothing.** Each trigger already reaches triage, or has nothing for triage to do, so the breaker needs no endpoint into the intake, no credential and no write access to ark:
+
+- A trip from reports (a reproducible report in the bake window, or the sweep's two sessions) names those reports as its causes. Triage already has them, so a second report would only add a false hit to Hits per papercut.
+- A failed check is in the deployment run's events: the check, the version and the failing case, as ids and names. Triage reads it from the deployment package's feed, which kiro-remote reads anyway because the dispatcher reads the freeze record, and files the fix issue from those fields with the frame label (see Triage, step 1).
+- Reviewer drift names the three reverted pull requests as its causes. There is no code to fix: the reviewer's rubric and passes are frame, so the trip is Niko's decision alone.
 
 **What it freezes.** Packages version on their own, so the breaker is per package: a bad `issues` release does not stop `adr` fixes. A `ledger` release trips the breaker for every tool.
 
-**Reset.** Only Niko resets it, by closing the breaker issue with a reason. The factory does not reset itself.
+**Reset.** Only Niko resets it, with `deploy unfreeze` and a reason; the command refuses agents. The freeze record is the one source for whether the line is frozen: the dispatcher, the App and the promote job read it and nothing else. Draft's decision lane shows the trip from the freeze record, and the item closes from the unfreeze event with its reason. It offers nothing to settle in draft, so nothing can mistake a settlement there for a reset: anything that turned one into `unfreeze` would be the agent the command refuses. The factory does not reset itself.
 
 **One notion of frozen.** The breaker is the deployment package's freeze with a wider trigger: the same flag semantics (a run stops at it, it fails closed, `deploy unfreeze` refuses agents) and the same run ledger, so ark's line and every project's pipeline mean the same thing by frozen. Moving `latest` back is the npm target's rollback.
 
@@ -509,7 +515,7 @@ Deferred, each with the failure that brings it in: canary strings (agent text tu
 | Dist-tags | Separate `promote.yml` with a dist-tag-only trusted publisher; `release.yml` keeps publish only | npm changes what a dist-tag-only trusted publisher may do |
 | npx cache | `npx -y --prefer-online …@latest`, plus a version self-check at server start (assumed: not answered) | A session runs an older version than `latest` after a promotion |
 | Unknown event types | Stop with a finding at an unknown event that moves a state; keep and skip one that only annotates, as its envelope says (revised 23 November 2026 to agree with draft); recorded in a ledger ADR | An old reader stops on an event that only annotates |
-| Intake | In kiro-remote, harvested from session transcripts; no credential in the sandbox, no new token issuer | Reports are lost, or kiro-remote stops seeing a session's transcript |
+| Intake | In kiro-remote, harvested from session transcripts; a breaker's failed check is read from the deployment package's feed instead; no credential in the sandbox, no new token issuer, no endpoint for the breaker | Reports are lost, kiro-remote stops seeing a session's transcript, or a failed check reaches no issue |
 | Reviewer models | Done when and drift on the strongest Claude model, a tier above the author; security on another vendor's model | Reviewer agreement with Niko falls below its baseline |
 | Local sessions | Deferred. When switched on: `report` queues locally; a session-end hook posts the queue to a new kiro-remote endpoint under Niko's OAuth | A papercut from a local session goes unreported, which switches it on; once on, a local session's queue isn't posted |
 | Plan approval | kiro-remote approves only the saved recipe from `main`, matched by name and content hash; anything else goes to Niko | Kiro changes how a workflow asks for approval |
@@ -519,15 +525,16 @@ Deferred, each with the failure that brings it in: canary strings (agent text tu
 | Workflow use | Workflows for code-changing work; single sessions for test-only and docs-only items | A workflow costs more than twice a single session per fixed issue |
 | Kind homes (settled 30 November 2026) | Each kind lives in the system that decides it and is published with a versioned contract its home owns; what a person settles stays in ark's ledgers (see Where each kind lives) | A reader decides from a copy of a kind instead of its home, or a home changes state without publishing the event |
 
-**Open decisions before the split into issues.** Every ADR this doc relies on is accepted. Three homes are not yet chosen:
+**Open decisions before the split into issues.** Every ADR this doc relies on is accepted. Three homes and one write path are not yet chosen:
 
 - Where the reviewer App's store runs, and so where its feed is served from. Needed before step 3, since shadow review publishes verdicts from the start. Recommended: next to kiro-remote, on the same AWS account and access rules, so draft reads both feeds the same way. Niko decides.
 - Where ark's run ledger and freeze record live, who can read the freeze record, and who can set it. Needed before step 5. Niko decides.
-  - **What [04-deployment](04-deployment-v1.md) lacks.** The npm dist-tag target, which it lists as later work. A freeze per package, so an `issues` breaker does not stop `adr` fixes while a `ledger` release freezes every package, which is close to its Q3 (several environments per project). A home: 04 keeps a project's freeze in one SSM parameter in that project's AWS account, and ark publishes to npm with no AWS account in its design.
+  - **What [04-deployment](04-deployment-v1.md) lacks.** The npm dist-tag target, which it lists as later work. A freeze per package, so an `issues` breaker does not stop `adr` fixes while a `ledger` release freezes every package, which is close to its Q3 (several environments per project). A home: 04 keeps a project's freeze in one SSM parameter in that project's AWS account, and ark publishes to npm with no AWS account in its design. Its run events must also name a failed check, the version and the failing case, so triage can file from them.
   - **Who reads it.** The dispatcher in kiro-remote, the reviewer App and `promote.yml`; `deploy unfreeze` on Niko's Mac needs credentials for it.
   - **Who sets it.** Only the failed check on `next` is decided by the deployment run itself. Each of the other triggers is decided elsewhere and needs permission to set the freeze, never to unfreeze it: a reproducible report in the bake window, decided by the watch window, which reads kiro-remote's feed and whose place the design does not name; the sweep, in kiro-remote; and reviewer drift, decided by whatever compares Niko's reverts with the App's feed, which the design does not name either.
   - **What a drift trip freezes.** Reviewer drift belongs to no package, while the freeze is per package: every package, or only the App's approvals.
   - **Proposed.** For where the record lives, the same answer as the App's store, next to kiro-remote, may serve. Who sets it, and what drift freezes, have no proposed answer.
+- How triage's issues reach `main`. Triage writes issues, and an issue in ark's log is a commit to ark, but the design does not name triage's credential or how its commit passes branch protection: a commit pushed straight to `main` skips review. Needed before step 2. Niko decides.
 - Where the Design kind lives. ark has no ledger for designs; until it has one, a design is a doc accepted by merging its pull request, as this one is, and the Design kind's reminder has nothing to read. One option: draft, whose model already has a design kind for candidate designs and whose accepted design is the committed `docs/design-system`, until ark has a design tool. Niko decides.
 
 **Still to verify in the pilot**
