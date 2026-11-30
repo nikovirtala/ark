@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWJ4HMY7W4WVBB6V24M648
+subject: s417cbzq
+type: opened
+at: 2026-11-30T18:48:01Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 5.5 Drive each MCP server with a scripted canary
+  template: task
+  template_version: 1
+  parent: 1drnpfwp

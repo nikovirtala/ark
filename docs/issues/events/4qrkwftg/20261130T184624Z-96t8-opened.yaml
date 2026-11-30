@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWF5C9FA5RBYNP7W9E96T8
+subject: 4qrkwftg
+type: opened
+at: 2026-11-30T18:46:24Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: "Phase 3: Shadow review"
+  template: task
+  template_version: 1
+  parent: j8tkmkhs

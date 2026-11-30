@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWK95Z7QG382B64DQE8C1Y
+subject: vpgqanxz
+type: opened
+at: 2026-11-30T18:48:39Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 6.1 Add the Learn kind
+  template: task
+  template_version: 1
+  parent: 1taarp6j

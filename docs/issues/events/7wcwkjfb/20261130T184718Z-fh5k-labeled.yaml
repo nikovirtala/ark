@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWGTG1XF2MYZ49FT3GFH5K
+subject: 7wcwkjfb
+type: labeled
+at: 2026-11-30T18:47:18Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - type:feature

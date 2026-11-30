@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWHB59Q2S774AN8AVMN652
+subject: k8k4e6dd
+type: opened
+at: 2026-11-30T18:47:35Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 4.2 Decide what a reviewer-drift trip freezes
+  template: task
+  template_version: 1
+  parent: zqvjtq0x
