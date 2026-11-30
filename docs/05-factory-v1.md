@@ -1,6 +1,6 @@
 # Factory: Design Doc
 
-Nov 18, 2026 · drafted by Claude for @Niko Virtala · revised Nov 23, 2026 after a review against draft's model and the deployment package · revised Nov 28, 2026 after a review against Notion's and Kiro's factory guides ([record](reviews/2026-11-27-factory-v1.md)) · revised Nov 29, 2026 after a review against Claude Ship
+Nov 18, 2026 · drafted by Claude for @Niko Virtala · revised Nov 23, 2026 after a review against draft's model and the deployment package · revised Nov 28, 2026 after a review against Notion's and Kiro's factory guides ([record](reviews/2026-11-27-factory-v1.md)) · revised Nov 29, 2026 after a review against Claude Ship · revised Nov 30, 2026 to place each kind in the system that decides it
 
 ## Context
 
@@ -76,7 +76,7 @@ Niko sits beside the chain, not in it: a frame label from triage or the queue, a
 
 ## The factory's state is data
 
-Every link of the line is a kind in ark's ledger: states, an actor who can close it, and a timeout that says what happens when nobody does. The factory keeps no state that only one reader can see (9t6n5jc6): nothing only in GitHub labels or `factory.toml`, and kiro-remote keeps its operational state, pull request links and waits, only because it publishes every change to them, and every wake with its reason, on its change feed. The dispatcher, the breaker and any dashboard read the same log, and draft's map draws the whole line from it ([draft: The map](https://github.com/nikovirtala/draft/blob/main/docs/model.md#the-map)).
+Every link of the line is a kind: states, an actor who can close it, a timeout that says what happens when nobody does, and a home, the system that decides it, which publishes every change with a versioned contract (9t6n5jc6). What a person settles lives in ark's ledgers; everything else lives where it is decided, so a dispatch or a review round never becomes a commit. The factory keeps no state that only one reader can see: nothing only in GitHub labels or `factory.toml`, and no home that changes its state without publishing the change in the same transaction. The dispatcher, the breaker and any dashboard read the same published logs, and draft's map draws the whole line from them ([draft: The map](https://github.com/nikovirtala/draft/blob/main/docs/model.md#the-map)).
 
 | Kind | States | Closed by | Timeout |
 | --- | --- | --- | --- |
@@ -88,6 +88,21 @@ Every link of the line is a kind in ark's ledger: states, an actor who can close
 | Design | proposed → accepted, or changes asked | Niko | 7 days: reminds him; work that depends on it waits |
 | Breaker | open → reset | Niko only | Daily: reminds Niko. It never resets itself, so it fails closed |
 | Learn (from step 6) | proposed → applied or declined | Niko | 7 days: reminds him; the factory runs on the old rules |
+
+**Where each kind lives.** A kind's home is the system that decides it, not the one that closes it. Niko resets the breaker, and four triggers in different systems can trip it, but the freeze record is where it is decided and enforced, so the breaker lives with it (see Circuit breaker and rollback). Placing Dispatch in kiro-remote also places the dispatcher: it runs in kiro-remote, next to the sessions it launches and the feed it publishes. A Report crosses into a ledger only when triage files it as an issue, which is also where the trust boundary is (see Triage and the trust boundary).
+
+| Kind | Home | Published as | Contract |
+| --- | --- | --- | --- |
+| Report | kiro-remote, which runs the intake | kiro-remote's change feed; a reproduced report becomes an issue in the ledger of the repository whose tool it reports (Generality, seam 2) | kiro-remote's feed schema |
+| Dispatch | kiro-remote | kiro-remote's change feed | kiro-remote's feed schema |
+| Review | The reviewer App's own store | The App's feed | The App's feed schema |
+| Release | The deployment package's run ledger, through its npm target, which [04-deployment](04-deployment-v1.md) leaves for later (see Open decisions) | Its run events | The deployment package's run event schema |
+| Breaker | The deployment package's freeze record, one per package (see Open decisions) | Its run events | The deployment package's run event schema |
+| Person's check | The repository's issues ledger: an issue whose last Done when is the check | Git history | Ledger event formats |
+| Design | An ark ledger for designs, which ark does not have yet (open, see Open decisions) | Git history | Ledger event formats |
+| Learn | ark's ledgers | Git history | Ledger event formats |
+
+**One place for the contracts, no shared dependency.** Each home owns its contract as a versioned schema in its own package and keeps it compatible by reading first and writing later (0j5y197e), checked by its own release gate as S6 checks ark's. Readers (ark's folds and draft's map) pin the versions they read and run contract tests against them, and a fold names the feed and cursor its view was built from. This table is the one place to look; nothing depends on it at run time (see Alternatives considered for one log in ark, and for one schema package).
 
 **The frame label is a projection.** The frame label this doc puts on issues and pull requests is written from a ledger fact (a Report or Review that reached frame, a frame path touched), so people see it where they work. No reader decides from the label; each reads the fact.
 
@@ -107,7 +122,7 @@ The numbers in the timeouts are starting values, kept in `factory.toml` with the
 
 **The person's questions about the line.** The measures below, and the questions a person asks about the line, are walks along causes across systems. What led to this rollback? Where did this papercut's fix wait on its way to `latest`? How many wakes were done by hand this week? Which decisions rest on an assumption that was contradicted this month? A papercut's chain runs from a report in kiro-remote's intake to an issue in ark's ledger, a dispatch, a session's pull request on GitHub, a review, a release on `next`, the promotion to `latest` and the next session's calls. No tool holds the chain; each publishes its part (9t6n5jc6).
 
-**No new system answers them.** The factory is not a product with its own runtime: its capabilities sit in the tools where they apply (see Generality). The tool that already reads every source of the line for the person, the ark ledgers, kiro-remote's change feed, pull requests, checks and deployments, is draft, and the person's lane is there. So draft keeps one graph of everything it reads, across the person's contexts, as an edges table in SQLite, and each measure is a named query over it (draft's tmgcgdj8). Anything that runs unattended (the dispatcher, the breaker, the promote gate) reads its own source and never this projection, as a reader folds a kind's history rather than trusting a copy.
+**No new system answers them.** The factory is not a product with its own runtime: its capabilities sit in the tools where they apply (see Generality). The tool that already reads every source of the line for the person, the ark ledgers, kiro-remote's change feed, the reviewer App's feed, pull requests, checks and deployments, is draft, and the person's lane is there. So draft keeps one graph of everything it reads, across the person's contexts, as an edges table in SQLite, and each measure is a named query over it (draft's tmgcgdj8). Anything that runs unattended (the dispatcher, the breaker, the promote gate) reads its own source and never this projection, as a reader folds a kind's history rather than trusting a copy.
 
 **Causes are recorded where things happen.** What the line lacks is not a store but causes. Every event in every published log names what caused it, as addresses of other events: ledger events gain an optional `causes` field in the envelope (6wh6egkw; an added field is already safe both ways, see Event format compatibility), kiro-remote's change feed already names a wake's cause and its pull request, a commit names the issue it closes by trailer, and a deployment names its commit. What a person or an agent does is a command with its actor, apart from the states it causes (draft's p6hx9jdv). No reader infers a cause from timing or similarity (draft's cqwg12zy): an event whose source records none says its cause is unknown, and the share of unknown causes is itself a measure of how well the line can explain itself.
 
@@ -211,6 +226,8 @@ A routine fix merges when deterministic required checks pass and an isolated rev
 **Drift, deterministic first.** Drift is the most valuable pass and the most exposed one: a model reading beyond the diff reads whatever the diff steered it to. So data chooses the candidates before a model judges them. AGENTS.md, the skills, the server instructions and the docs are imported as standing, each with a scope of globs ([draft: Importing an existing project](https://github.com/nikovirtala/draft/blob/main/docs/model.md#importing-an-existing-project)), the way `adr for <path>` already matches decisions to paths. A diff's paths select the standing whose scope they touch, and the pass judges only those and the docs that cite them. A drift finding is a fitness finding (*contradicted*, *stale*) recorded as a fact, and one that repeats climbs the ladder into a check. This makes the importer a prerequisite of the drift pass: until it has run, drift is read the old way, wider and weaker.
 
 "Request changes" goes back to the author session through the pull request link. After three rounds without approval, the pull request gets the frame label and waits for Niko, so a stuck loop cannot burn sessions quietly.
+
+**The App keeps its own state.** It decides from state GitHub does not hold: the round a pull request is in, the two-hour re-request timer, and whether a verdict is outstanding. So it keeps a store of its own and publishes every change to it, and every verdict with the pass that gave it, on a feed written in the same transaction (9t6n5jc6). GitHub's review objects show verdicts to people, and no reader decides from them: on 22 November 2026 a GitHub deployment status stayed wrong while the run ledger was right. Where the store runs is still open (see Open decisions).
 
 **The fix as a Kiro workflow.** Inside its session, the fix can run as a saved workflow recipe: implement, run the required checks, then the three review passes as a branch and join, each pass an independent agent on a different model than the author. A loop with `maxIterations` 3 sends findings back to the implement step, and a wait node watches the pull request's checks and review without spending model turns. Most rework then happens before the pull request exists. Two things stay outside the recipe:
 
@@ -433,6 +450,8 @@ One finding needs no change: Kiro learns only from the feedback of the user who 
 - **A per-pull request reviewer only, no drift check.** Simpler, but drift is global and is exactly what hand review caught.
 - **An LLM classifier for frame changes.** Rejected as the first line: a classifier can be talked into anything by the pull request it reads, and paths cannot. It stays as the second line.
 - **A person's review on `main` for every change, autonomy only in an edge build** (Kiro's choice). Safest, but it keeps Niko in the path of every routine fix, which is the limit the factory exists to remove. Rejected for routine lanes; its evidence-first idea stays as the ring, the risk history and the step 4 gate.
+- **One git-backed factory log in ark**, a `factory` package with a log of its own for every kind. It matches "every link is a kind in ark's ledger" read literally, and gives one log to fold. Rejected because it is what 9t6n5jc6 rules out: every dispatch, review round and bake step becomes a commit, and every writer (kiro-remote, the reviewer App, the promote job) needs write access to ark. kiro-remote holds report text from agents that read untrusted data, so that access is the S2 chain with a commit at its end.
+- **Every kind's schema in one ark package**, the data still where each home writes it. One place for the contracts and their compatibility rules. Rejected because it makes kiro-remote and the deployment package depend on ark, whose line depends on them: a change to kiro-remote's feed would wait for an ark release through the gate that reads that feed. 9t6n5jc6 already gives each home its contract, and 0j5y197e is the one compatibility rule; the kinds table is the one place to look.
 - **Self-reporting only, no sweep.** Cheaper, but blind to S1 and gives no measure of how much is missed.
 
 ## Pilot and decisions
@@ -452,7 +471,7 @@ The factory is switched on one link at a time, observing before automating, so e
 | --- | --- |
 | 1 Observe | `report`, the intake, the sweep, prompts files as frame paths |
 | 2 Triage | Reproduction as the only crossing, templated known-issue lines and warnings, risk levels recorded, triage's least privilege |
-| 3 Shadow review | The reviewer App and its passes, `CODEOWNERS`, required checks, the frame read from `main`, the reviewer eval set |
+| 3 Shadow review | The reviewer App, its passes, its store and feed, `CODEOWNERS`, required checks, the frame read from `main`, the reviewer eval set |
 | 4 Routine flow | Auto-merge per lane, the reviewer-drift breaker trigger |
 | 5 Channels | `next`, the ring, the promotion gate without friction evals, the breaker, rollback, the release-state reconciliation |
 | 6 Learn | The Learn kind |
@@ -498,8 +517,18 @@ Deferred, each with the failure that brings it in: canary strings (agent text tu
 | Known-issue lines (added 28 November 2026) | Templated from fields; a free-text workaround only from an issue a person accepted | A templated line misleads an agent into a worse call |
 | Prompt strings (added 28 November 2026) | Server instructions, tool and argument descriptions and the known-issue template in one prompts file per package, a frame path, with a check against strings outside it | Shadow review shows prompts-file changes are as safe as routine ones, or an injection arrives through a result text or error message |
 | Workflow use | Workflows for code-changing work; single sessions for test-only and docs-only items | A workflow costs more than twice a single session per fixed issue |
+| Kind homes (settled 30 November 2026) | Each kind lives in the system that decides it and is published with a versioned contract its home owns; what a person settles stays in ark's ledgers (see Where each kind lives) | A reader decides from a copy of a kind instead of its home, or a home changes state without publishing the event |
 
-**Open decisions before the split into issues.** None: every ADR this doc relies on is accepted.
+**Open decisions before the split into issues.** Every ADR this doc relies on is accepted. Three homes are not yet chosen:
+
+- Where the reviewer App's store runs, and so where its feed is served from. Needed before step 3, since shadow review publishes verdicts from the start. Recommended: next to kiro-remote, on the same AWS account and access rules, so draft reads both feeds the same way. Niko decides.
+- Where ark's run ledger and freeze record live, who can read the freeze record, and who can set it. Needed before step 5. Niko decides.
+  - **What [04-deployment](04-deployment-v1.md) lacks.** The npm dist-tag target, which it lists as later work. A freeze per package, so an `issues` breaker does not stop `adr` fixes while a `ledger` release freezes every package, which is close to its Q3 (several environments per project). A home: 04 keeps a project's freeze in one SSM parameter in that project's AWS account, and ark publishes to npm with no AWS account in its design.
+  - **Who reads it.** The dispatcher in kiro-remote, the reviewer App and `promote.yml`; `deploy unfreeze` on Niko's Mac needs credentials for it.
+  - **Who sets it.** Only the failed check on `next` is decided by the deployment run itself. Each of the other triggers is decided elsewhere and needs permission to set the freeze, never to unfreeze it: a reproducible report in the bake window, decided by the watch window, which reads kiro-remote's feed and whose place the design does not name; the sweep, in kiro-remote; and reviewer drift, decided by whatever compares Niko's reverts with the App's feed, which the design does not name either.
+  - **What a drift trip freezes.** Reviewer drift belongs to no package, while the freeze is per package: every package, or only the App's approvals.
+  - **Proposed.** For where the record lives, the same answer as the App's store, next to kiro-remote, may serve. Who sets it, and what drift freezes, have no proposed answer.
+- Where the Design kind lives. ark has no ledger for designs; until it has one, a design is a doc accepted by merging its pull request, as this one is, and the Design kind's reminder has nothing to read. One option: draft, whose model already has a design kind for candidate designs and whose accepted design is the committed `docs/design-system`, until ark has a design tool. Niko decides.
 
 **Still to verify in the pilot**
 
