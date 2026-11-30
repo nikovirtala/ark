@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWKB070YN94XZ6WWWQV1BN
+subject: gn6w496f
+type: opened
+at: 2026-11-30T18:48:41Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 6.2 Propose a frame change from each correction
+  template: task
+  template_version: 1
+  parent: 1taarp6j

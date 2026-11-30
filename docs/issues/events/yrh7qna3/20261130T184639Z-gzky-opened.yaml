@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWFM7V7SE0Y402V5NXGZKY
+subject: yrh7qna3
+type: opened
+at: 2026-11-30T18:46:39Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 0.4 Decide where the public known-issues list is published
+  template: task
+  template_version: 1
+  parent: 3633g17p

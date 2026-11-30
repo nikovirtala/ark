@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWK3HV9WDSAF24M82HXPMA
+subject: xevsy0k7
+type: scoped
+at: 2026-11-30T18:48:33Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - docs/03-setup-v1.md
+    - packages/ledger/src/surfaces/**

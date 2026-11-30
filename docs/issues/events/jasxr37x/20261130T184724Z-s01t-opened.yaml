@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWGZK0WY52W07W9GG9S01T
+subject: jasxr37x
+type: opened
+at: 2026-11-30T18:47:24Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 3.8 Read the frame from main in every check
+  template: task
+  template_version: 1
+  parent: 4qrkwftg

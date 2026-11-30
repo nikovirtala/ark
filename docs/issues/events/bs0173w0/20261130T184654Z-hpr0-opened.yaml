@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWG30BMW8Q7XHZ0TYBHPR0
+subject: bs0173w0
+type: opened
+at: 2026-11-30T18:46:54Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 2.3 Record a risk level on every triaged issue
+  template: task
+  template_version: 1
+  parent: kgqt42pf

@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWJS3MCCQE69WNH0997SWF
+subject: b13mqr4b
+type: opened
+at: 2026-11-30T18:48:22Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 5.12 Bake each release before and after promotion
+  template: task
+  template_version: 1
+  parent: 1drnpfwp

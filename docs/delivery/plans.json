@@ -1,0 +1,28 @@
+{
+ "title": "ark delivery",
+ "source": {
+  "repo": "nikovirtala/ark",
+  "commit": "7cfe4a3",
+  "builtAt": "2026-11-30T20:14:57.935Z",
+  "docsBase": "https://github.com/nikovirtala/ark/blob/7cfe4a3/"
+ },
+ "plans": [
+  {
+   "plan": "factory",
+   "title": "ark works its own issues",
+   "state": "active",
+   "finishedAt": null,
+   "intro": "ark works its own issues: a papercut an agent hits in any repository is fixed, reviewed, released and in use before a second agent hits it, the ready backlog drains in the capacity left over, and Niko reviews only changes to the frame.",
+   "designUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/05-factory-v1.md",
+   "tasks": 50,
+   "done": 0,
+   "gates": 7,
+   "gatesMet": 0,
+   "nextGate": {
+    "id": "0",
+    "text": "The design's status line reads Accepted on main; 0.2, 0.3 and 0.4 are accepted ADRs; every open decision left in the design names the task that closes it"
+   },
+   "openPrs": 0
+  }
+ ]
+}

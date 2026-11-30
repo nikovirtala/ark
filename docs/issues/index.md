@@ -39,7 +39,7 @@
 | ?82 | [Confirm Kiro's hook events and the approved-variable setting in a real session](items/5bxmyspv-confirm-kiros-hook-events-and-the-approved-variable-setting.md) |  |  | 2026-11-14 |
 | ?83 | [Record in a decision that an unexpanded placeholder in ARK\_ON\_BEHALF\_OF counts as unset](items/73arqfty-record-in-a-decision-that-an-unexpanded-placeholder-in-ark.md) |  |  | 2026-11-14 |
 | ?85 | [Tell the person to rebuild when ark's git hooks run a stale workspace build](items/vgpy8v9m-tell-the-person-to-rebuild-when-arks-git-hooks-run-a-stale.md) |  | type:bug | 2026-11-23 |
-| ?104 | [Move each MCP server's prompt strings into a prompts file](items/3pbmv61v-move-each-mcp-servers-prompt-strings-into-a-prompts-file.md) |  |  | 2026-11-28 |
+| ?104 | [1.2 Move each MCP server's prompt strings into a prompts file](items/3pbmv61v-move-each-mcp-servers-prompt-strings-into-a-prompts-file.md) |  |  | 2026-11-28 |
 | ?87 | [Run the R11 setup fixtures against issues too](items/8tyz4jed-run-the-r11-setup-fixtures-against-issues-too.md) |  | type:task | 2026-11-28 |
 | ?88 | [Name the shared agent-setup module for what it is](items/1b8j22n2-name-the-shared-agent-setup-module-for-what-it-is.md) |  | type:task | 2026-11-28 |
 | ?90 | [Steer issues to the problem, not a solution](items/8y1dbkqj-steer-issues-to-the-problem-not-a-solution.md) |  | type:task | 2026-11-28 |
@@ -56,6 +56,23 @@
 | ?101 | [A clone set up as CONTRIBUTING.md says has no git hooks](items/r6pmfd94-a-clone-set-up-as-contributing-md-says-has-no-git-hooks.md) |  | type:bug | 2026-11-29 |
 | ?102 | [AGENTS.md written by init doesn't say how to set up a clone](items/z6c5794b-agents-md-written-by-init-doesnt-say-how-to-set-up-a-clone.md) |  | type:task | 2026-11-29 |
 | ?103 | [Our git hooks never run where core.hooksPath points at the repository's own hooks](items/an9xfqb9-our-git-hooks-never-run-where-core-hookspath-points-at-the.md) |  | type:bug | 2026-11-29 |
+| ?113 | [0.1 Mark the factory design accepted](items/9qt98pd7-0-1-mark-the-factory-design-accepted.md) |  | needs-niko, type:task | 2026-11-30 |
+| ?114 | [0.2 Decide where the reviewer App's store runs](items/fnyf7y0h-0-2-decide-where-the-reviewer-apps-store-runs.md) |  | needs-niko, type:decision | 2026-11-30 |
+| ?115 | [0.3 Decide how triage's issues reach main](items/1d472fye-0-3-decide-how-triages-issues-reach-main.md) |  | needs-niko, type:decision | 2026-11-30 |
+| ?116 | [0.4 Decide where the public known-issues list is published](items/yrh7qna3-0-4-decide-where-the-public-known-issues-list-is-published.md) |  | needs-niko, type:decision | 2026-11-30 |
+| ?117 | [1.3 Record each ledger event's causes in its envelope](items/g0tv90wy-1-3-record-each-ledger-events-causes-in-its-envelope.md) |  | type:feature | 2026-11-30 |
+| ?120 | [2.2 Keep reproductions as data under repro/](items/tgfvqxyt-2-2-keep-reproductions-as-data-under-repro.md) |  | type:feature | 2026-11-30 |
+| ?121 | [2.3 Record a risk level on every triaged issue](items/bs0173w0-2-3-record-a-risk-level-on-every-triaged-issue.md) |  | type:task | 2026-11-30 |
+| ?126 | [3.2 Spike: list the model ids Kiro offers per workflow step](items/9dd65564-3-2-spike-list-the-model-ids-kiro-offers-per-workflow-step.md) |  | type:spike | 2026-11-30 |
+| ?127 | [3.3 Keep the factory's limits in factory.toml as standing](items/db21h1zt-3-3-keep-the-factorys-limits-in-factory-toml-as-standing.md) |  | type:feature | 2026-11-30 |
+| ?128 | [3.4 Name Niko for every frame path in CODEOWNERS](items/qsw3hyw9-3-4-name-niko-for-every-frame-path-in-codeowners.md) |  | needs-niko, type:task | 2026-11-30 |
+| ?136 | [3.14 Run rubric and model changes against the reviewer eval set](items/cj8ps2vv-3-14-run-rubric-and-model-changes-against-the-reviewer-eval.md) |  | type:feature | 2026-11-30 |
+| ?137 | [4.1 Decide where ark's run ledger and freeze record live](items/axf8aaqw-4-1-decide-where-arks-run-ledger-and-freeze-record-live.md) |  | needs-niko, type:decision | 2026-11-30 |
+| ?143 | [4.12 Decide where the Design kind lives](items/tjnqa1bs-4-12-decide-where-the-design-kind-lives.md) |  | deferred, needs-niko, type:decision | 2026-11-30 |
+| ?144 | [5.1 Spike: check that --prefer-online re-resolves latest locally](items/ekq318fz-5-1-spike-check-that-prefer-online-re-resolves-latest.md) |  | needs-niko, type:spike | 2026-11-30 |
+| ?145 | [5.2 Mark each event as a transition or an annotation](items/e4vnx95n-5-2-mark-each-event-as-a-transition-or-an-annotation.md) |  | type:feature | 2026-11-30 |
+| ?148 | [5.5 Drive each MCP server with a scripted canary](items/s417cbzq-5-5-drive-each-mcp-server-with-a-scripted-canary.md) |  | type:feature | 2026-11-30 |
+| ?160 | [6.1 Add the Learn kind](items/vpgqanxz-6-1-add-the-learn-kind.md) |  | type:feature | 2026-11-30 |
 
 ## Blocked
 
@@ -63,6 +80,51 @@
 | --- | --- | --- | --- | --- |
 | ?65 | [Import decisions made before the log with adr import](items/zw2a7vx4-import-decisions-made-before-the-log-with-adr-import.md) |  |  | 2026-11-14 |
 | ?76 | [Write the setup for GitHub Copilot](items/22qmqt5y-write-the-setup-for-github-copilot.md) |  |  | 2026-11-14 |
+| ?118 | [1.4 Add a report tool to ledger](items/6amw0avy-1-4-add-a-report-tool-to-ledger.md) |  | type:feature | 2026-11-30 |
+| ?119 | [1.5 Register the report tool in adr's and issues' servers](items/av4w9yh6-1-5-register-the-report-tool-in-adrs-and-issues-servers.md) |  | type:feature | 2026-11-30 |
+| ?122 | [2.4 Write the triage recipe](items/pxxdmdyx-2-4-write-the-triage-recipe.md) |  | type:feature | 2026-11-30 |
+| ?123 | [2.7 Publish the known-issues list](items/4jvpthdz-2-7-publish-the-known-issues-list.md) |  | type:feature | 2026-11-30 |
+| ?124 | [2.8 Add known-issue lines to matching tool responses](items/87jw6r7q-2-8-add-known-issue-lines-to-matching-tool-responses.md) |  | type:feature | 2026-11-30 |
+| ?125 | [2.11 Plant canary strings in triage's issues](items/znr6xcsp-2-11-plant-canary-strings-in-triages-issues.md) |  | deferred, type:feature | 2026-11-30 |
+| ?129 | [3.5 Check that reproductions and tests are never weakened](items/weyk0xj3-3-5-check-that-reproductions-and-tests-are-never-weakened.md) |  | type:feature | 2026-11-30 |
+| ?130 | [3.6 Check the papercut limits and what a fix may touch](items/7wcwkjfb-3-6-check-the-papercut-limits-and-what-a-fix-may-touch.md) |  | type:feature | 2026-11-30 |
+| ?131 | [3.7 Check each pull request's Evidence](items/8pr3veec-3-7-check-each-pull-requests-evidence.md) |  | type:feature | 2026-11-30 |
+| ?132 | [3.8 Read the frame from main in every check](items/jasxr37x-3-8-read-the-frame-from-main-in-every-check.md) |  | type:feature | 2026-11-30 |
+| ?133 | [3.9 Build the reviewer App with its own store and feed](items/rdjqsdr3-3-9-build-the-reviewer-app-with-its-own-store-and-feed.md) |  | needs-niko, type:feature | 2026-11-30 |
+| ?134 | [3.10 Write the reviewer's rubric and pass prompts](items/sgvkzttj-3-10-write-the-reviewers-rubric-and-pass-prompts.md) |  | needs-niko, type:feature | 2026-11-30 |
+| ?135 | [3.12 Choose drift candidates from standing by scope](items/57y5y9j9-3-12-choose-drift-candidates-from-standing-by-scope.md) |  | type:feature | 2026-11-30 |
+| ?138 | [4.2 Decide what a reviewer-drift trip freezes](items/k8k4e6dd-4-2-decide-what-a-reviewer-drift-trip-freezes.md) |  | needs-niko, type:decision | 2026-11-30 |
+| ?139 | [4.5 Write the fix recipe](items/k6pjpsak-4-5-write-the-fix-recipe.md) |  | type:feature | 2026-11-30 |
+| ?140 | [4.9 Let the App approve per lane](items/gpby2mv0-4-9-let-the-app-approve-per-lane.md) |  | type:feature | 2026-11-30 |
+| ?141 | [4.10 Turn on auto-merge for open lanes](items/3bdx38dk-4-10-turn-on-auto-merge-for-open-lanes.md) |  | needs-niko, type:task | 2026-11-30 |
+| ?142 | [4.11 Trip the breaker on reviewer drift](items/gyjaepnw-4-11-trip-the-breaker-on-reviewer-drift.md) |  | type:feature | 2026-11-30 |
+| ?146 | [5.3 Add an npm dist-tag target to the deployment package](items/9by4txj5-5-3-add-an-npm-dist-tag-target-to-the-deployment-package.md) |  | type:feature | 2026-11-30 |
+| ?147 | [5.4 Replay every reproduction against next](items/s83n3ajq-5-4-replay-every-reproduction-against-next.md) |  | type:feature | 2026-11-30 |
+| ?149 | [5.6 Check mixed versions on one scratch log](items/2rh5z1t0-5-6-check-mixed-versions-on-one-scratch-log.md) |  | type:feature | 2026-11-30 |
+| ?150 | [5.7 Check the two-release rule on schema changes](items/2tw5q1q3-5-7-check-the-two-release-rule-on-schema-changes.md) |  | type:feature | 2026-11-30 |
+| ?151 | [5.8 Publish releases to next](items/qjdptg1s-5-8-publish-releases-to-next.md) |  | type:task | 2026-11-30 |
+| ?152 | [5.9 Promote releases to latest from promote.yml](items/d2gmk4h0-5-9-promote-releases-to-latest-from-promote-yml.md) |  | needs-niko, type:feature | 2026-11-30 |
+| ?153 | [5.10 Reconcile the dist-tag with the Release history](items/y94agawe-5-10-reconcile-the-dist-tag-with-the-release-history.md) |  | type:feature | 2026-11-30 |
+| ?154 | [5.12 Bake each release before and after promotion](items/b13mqr4b-5-12-bake-each-release-before-and-after-promotion.md) |  | type:feature | 2026-11-30 |
+| ?155 | [5.13 Trip the breaker on failed checks and repeated failures](items/980p64n3-5-13-trip-the-breaker-on-failed-checks-and-repeated-failures.md) |  | type:feature | 2026-11-30 |
+| ?156 | [5.15 Close an issue when its fix is on latest](items/cq1v350n-5-15-close-an-issue-when-its-fix-is-on-latest.md) |  | type:feature | 2026-11-30 |
+| ?157 | [5.16 Write @latest MCP configs from init --setup](items/xevsy0k7-5-16-write-latest-mcp-configs-from-init-setup.md) |  | type:feature | 2026-11-30 |
+| ?158 | [5.18 Drill a bad release through the breaker](items/vg3ajzr5-5-18-drill-a-bad-release-through-the-breaker.md) |  | needs-niko, type:task | 2026-11-30 |
+| ?159 | [5.19 Gate friction fixes on evals in promotion](items/6w8ftbn6-5-19-gate-friction-fixes-on-evals-in-promotion.md) |  | deferred, type:feature | 2026-11-30 |
+| ?161 | [6.2 Propose a frame change from each correction](items/gn6w496f-6-2-propose-a-frame-change-from-each-correction.md) |  | type:feature | 2026-11-30 |
+
+## Open
+
+| Issue | Title | Assignees | Labels | Since |
+| --- | --- | --- | --- | --- |
+| ?105 | [Plan: factory — ark works its own issues](items/j8tkmkhs-plan-factory-ark-works-its-own-issues.md) |  |  | 2026-11-30 |
+| ?106 | [Phase 0: Decide](items/3633g17p-phase-0-decide.md) |  |  | 2026-11-30 |
+| ?107 | [Phase 1: Observe](items/p514vn2g-phase-1-observe.md) |  |  | 2026-11-30 |
+| ?108 | [Phase 2: Triage](items/kgqt42pf-phase-2-triage.md) |  |  | 2026-11-30 |
+| ?109 | [Phase 3: Shadow review](items/4qrkwftg-phase-3-shadow-review.md) |  | parallel | 2026-11-30 |
+| ?110 | [Phase 4: Routine flow](items/zqvjtq0x-phase-4-routine-flow.md) |  |  | 2026-11-30 |
+| ?111 | [Phase 5: Channels](items/1drnpfwp-phase-5-channels.md) |  | cutover | 2026-11-30 |
+| ?112 | [Phase 6: Learn](items/1taarp6j-phase-6-learn.md) |  |  | 2026-11-30 |
 
 ## Recently closed
 
@@ -89,4 +151,4 @@
 | ?44 | [Share the for-path lookup and the template listing in ledger](items/bstz5kyj-share-the-for-path-lookup-and-the-template-listing-in-ledger.md) | nikovirtala@users.noreply.github.com |  | 2026-10-31 |
 | ?38 | [Commit the index of the tree issues init commits](items/7zzt1n0x-commit-the-index-of-the-tree-issues-init-commits.md) | nikovirtala@users.noreply.github.com | type:bug | 2026-10-31 |
 
-<!-- ledger-index/v1 numbers: 65qt4pp3=1 pcmzc2dz=2 1w06qws8=3 6930v8w9=4 f4f25st2=5 jdpc6bn7=6 m5xh8bkd=7 cqpzxvcs=8 984qb8rg=9 wy4r966a=10 vpq5v23q=11 3gyr85xq=12 0megpv2e=13 qy2ch92c=14 516asy8r=15 s3v2jada=16 f3my0702=17 1fgqfkf3=18 exnj9tym=19 wedm13pe=20 7n5e4nkf=21 bd0nsd5s=22 j897bps4=23 688fexss=24 na46n52h=25 def9qp6q=26 0vckaxpf=27 9v1rd2xt=28 mvz52a5s=29 c181sywx=30 vg2acrhm=31 66c2zs20=32 5z5rsn65=33 tcwy0e79=34 g84z3z2t=35 r2nj95bs=36 838e32bj=37 7zzt1n0x=38 bdxj8s17=39 g4nkb621=40 hw8h6qt0=41 g0qddk0t=42 nb1rxznb=43 bstz5kyj=44 f0eskrvw=45 4134kcnt=46 1e6ygf2s=47 1dxqyzxt=48 am7ghfmb=49 b3ny9n1w=50 vw51h1jx=51 86tbn2ym=52 6h2mvcse=53 489m7ag1=54 ww9n0z55=55 ja27z1g7=56 rhb2vwnt=57 8706c0vk=58 cxas6afn=59 ram953kt=60 t9vg1qty=61 m1wr4sj5=62 enawzck5=63 8sts9vt4=64 zw2a7vx4=65 rkk6e8ez=66 g16n0509=67 v61hnnfb=68 1ekmrqax=69 2bewx0nv=70 wg6ga7sd=71 gb0dft28=72 95yvfzr2=73 d37cvwm7=74 paf917nq=75 22qmqt5y=76 kwcjqe6c=77 qpcdxp42=78 gx4hdsde=79 690hzw0j=80 31n4csh4=81 5bxmyspv=82 73arqfty=83 acc99x0k=84 vgpy8v9m=85 az32q93t=86 8tyz4jed=87 1b8j22n2=88 yzeb0ghr=89 8y1dbkqj=90 23ddcbh8=91 y7705wtm=92 2hsytc9g=93 y2s1wmtf=94 22v6zrpw=95 m4n2267e=96 yjbtpxx7=97 gbkg87xg=98 01kv9s2r=99 x4c2bsqv=100 r6pmfd94=101 z6c5794b=102 an9xfqb9=103 3pbmv61v=104 -->
+<!-- ledger-index/v1 numbers: 65qt4pp3=1 pcmzc2dz=2 1w06qws8=3 6930v8w9=4 f4f25st2=5 jdpc6bn7=6 m5xh8bkd=7 cqpzxvcs=8 984qb8rg=9 wy4r966a=10 vpq5v23q=11 3gyr85xq=12 0megpv2e=13 qy2ch92c=14 516asy8r=15 s3v2jada=16 f3my0702=17 1fgqfkf3=18 exnj9tym=19 wedm13pe=20 7n5e4nkf=21 bd0nsd5s=22 j897bps4=23 688fexss=24 na46n52h=25 def9qp6q=26 0vckaxpf=27 9v1rd2xt=28 mvz52a5s=29 c181sywx=30 vg2acrhm=31 66c2zs20=32 5z5rsn65=33 tcwy0e79=34 g84z3z2t=35 r2nj95bs=36 838e32bj=37 7zzt1n0x=38 bdxj8s17=39 g4nkb621=40 hw8h6qt0=41 g0qddk0t=42 nb1rxznb=43 bstz5kyj=44 f0eskrvw=45 4134kcnt=46 1e6ygf2s=47 1dxqyzxt=48 am7ghfmb=49 b3ny9n1w=50 vw51h1jx=51 86tbn2ym=52 6h2mvcse=53 489m7ag1=54 ww9n0z55=55 ja27z1g7=56 rhb2vwnt=57 8706c0vk=58 cxas6afn=59 ram953kt=60 t9vg1qty=61 m1wr4sj5=62 enawzck5=63 8sts9vt4=64 zw2a7vx4=65 rkk6e8ez=66 g16n0509=67 v61hnnfb=68 1ekmrqax=69 2bewx0nv=70 wg6ga7sd=71 gb0dft28=72 95yvfzr2=73 d37cvwm7=74 paf917nq=75 22qmqt5y=76 kwcjqe6c=77 qpcdxp42=78 gx4hdsde=79 690hzw0j=80 31n4csh4=81 5bxmyspv=82 73arqfty=83 acc99x0k=84 vgpy8v9m=85 az32q93t=86 8tyz4jed=87 1b8j22n2=88 yzeb0ghr=89 8y1dbkqj=90 23ddcbh8=91 y7705wtm=92 2hsytc9g=93 y2s1wmtf=94 22v6zrpw=95 m4n2267e=96 yjbtpxx7=97 gbkg87xg=98 01kv9s2r=99 x4c2bsqv=100 r6pmfd94=101 z6c5794b=102 an9xfqb9=103 3pbmv61v=104 j8tkmkhs=105 3633g17p=106 p514vn2g=107 kgqt42pf=108 4qrkwftg=109 zqvjtq0x=110 1drnpfwp=111 1taarp6j=112 9qt98pd7=113 fnyf7y0h=114 1d472fye=115 yrh7qna3=116 g0tv90wy=117 6amw0avy=118 av4w9yh6=119 tgfvqxyt=120 bs0173w0=121 pxxdmdyx=122 4jvpthdz=123 87jw6r7q=124 znr6xcsp=125 9dd65564=126 db21h1zt=127 qsw3hyw9=128 weyk0xj3=129 7wcwkjfb=130 8pr3veec=131 jasxr37x=132 rdjqsdr3=133 sgvkzttj=134 57y5y9j9=135 cj8ps2vv=136 axf8aaqw=137 k8k4e6dd=138 k6pjpsak=139 gpby2mv0=140 3bdx38dk=141 gyjaepnw=142 tjnqa1bs=143 ekq318fz=144 e4vnx95n=145 9by4txj5=146 s83n3ajq=147 s417cbzq=148 2rh5z1t0=149 2tw5q1q3=150 qjdptg1s=151 d2gmk4h0=152 y94agawe=153 b13mqr4b=154 980p64n3=155 cq1v350n=156 xevsy0k7=157 vg3ajzr5=158 6w8ftbn6=159 vpgqanxz=160 gn6w496f=161 -->

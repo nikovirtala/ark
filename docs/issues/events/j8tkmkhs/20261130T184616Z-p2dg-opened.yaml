@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWEXV6ZQ0GXJJZNJ51P2DG
+subject: j8tkmkhs
+type: opened
+at: 2026-11-30T18:46:16Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: "Plan: factory — ark works its own issues"
+  template: task
+  template_version: 1

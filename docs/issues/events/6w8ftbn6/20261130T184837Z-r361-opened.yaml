@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M8PWK7DKM107E6KTCPDVR361
+subject: 6w8ftbn6
+type: opened
+at: 2026-11-30T18:48:37Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 5.19 Gate friction fixes on evals in promotion
+  template: task
+  template_version: 1
+  parent: 1drnpfwp

@@ -96,6 +96,10 @@ ark tracks its open work in `docs/issues/` with its own `issues` tool (`node pac
 - List the filed issues in the PR description under "Filed for later".
 - Design reviews don't file issues. Their low findings are fixed in the design.
 
+## Delivery board
+
+The delivery board in `docs/delivery/` is never served: rebuild its data with `pnpm board` after opening or closing a plan's issues, commit it with them, and open it locally with any static server (`npx serve docs/delivery`, then `/?plan=<name>`).
+
 ## Generic skills
 
 These skills are read where they live, in [nikovirtala/skills](https://github.com/nikovirtala/skills), not copied here. Read the skill's `SKILL.md` before the work it covers, and follow it.

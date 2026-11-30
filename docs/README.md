@@ -13,6 +13,13 @@ Follow this path from the top. Each step builds on the one before it.
 5. [The deployment member](04-deployment-v1.md) (explanation). How a project's pipeline deploys, checks, runs its one-off tasks and freezes itself on a failure, and what agents may do with it.
 6. [Factory](05-factory-v1.md) (explanation). How ark works its own issues: papercuts agents hit are fixed and in use before a second agent hits them, the ready backlog drains in between, and Niko reviews only changes to the frame.
 
+## Follow the work
+
+A plan splits a design into phases, gates and tasks; the tasks are issues, and their state is read from the logs, never written into the plan.
+
+- [Factory plan](05-factory-v1-plan.md) (plan). The phases and gates that build the [factory](05-factory-v1.md), the ground rules every task follows, and how tasks are handed over.
+- [Delivery board](delivery/) (generated). Each plan's progress, next gate and tasks, built from the issue log and the pull requests with `pnpm board` and committed with them. It is never served: open it with any local static server (`npx serve docs/delivery`, then `/?plan=factory`).
+
 ## Use the tools
 
 Each package README is the usage reference for its tool. Reach for these when you want commands, flags and configuration rather than rationale.

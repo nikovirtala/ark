@@ -1,0 +1,772 @@
+{
+ "title": "ark works its own issues",
+ "plan": "factory",
+ "state": "active",
+ "intro": "ark works its own issues: a papercut an agent hits in any repository is fixed, reviewed, released and in use before a second agent hits it, the ready backlog drains in the capacity left over, and Niko reviews only changes to the frame.",
+ "issue": "j8tkmkhs",
+ "source": {
+  "repo": "nikovirtala/ark",
+  "commit": "7cfe4a3",
+  "builtAt": "2026-11-30T20:14:57.935Z",
+  "docsBase": "https://github.com/nikovirtala/ark/blob/7cfe4a3/",
+  "designUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/05-factory-v1.md"
+ },
+ "openPrs": [],
+ "phases": [
+  {
+   "id": "0",
+   "name": "Decide",
+   "short": "Decide",
+   "intro": "The design is accepted, and the homes the first phases build on are chosen. Decisions needed later sit at the start of the phase that needs them (4.1, 4.2, 4.12).",
+   "notes": [],
+   "note": null,
+   "cutover": false,
+   "parallel": false,
+   "tasks": [
+    {
+     "id": "0.1",
+     "text": "**Mark the factory design accepted.** Set docs/05-factory-v1.md's status line to Accepted and say so in docs/README.md's entry for it.",
+     "doneWhen": "- docs/05-factory-v1.md starts with `> **Status:** Accepted` on main. - docs/README.md's Factory entry says it is accepted and links the plan.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "9qt98pd7",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/9qt98pd7-0-1-mark-the-factory-design-accepted.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "0.2",
+     "text": "**Decide where the reviewer App's store runs.** Choose where the reviewer App's store runs and its feed is served from, and the repository its code lives in.",
+     "doneWhen": "- An accepted ADR names the account, the store, the feed's access rules and the repository of the App's code. - Tasks recorded in ark for the App (3.9, 3.12, 3.14, 4.9, 6.2) are kept, or closed as obsolete with a relates-to link to their replacement in that repository.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "fnyf7y0h",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/fnyf7y0h-0-2-decide-where-the-reviewer-apps-store-runs.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "0.3",
+     "text": "**Decide how triage's issues reach main.** Choose triage's credential and how its commits pass branch protection on main.",
+     "doneWhen": "- An accepted ADR names the credential, its scope, the path to main, and what happens to a triage commit that fails issues verify.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "1d472fye",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/1d472fye-0-3-decide-how-triages-issues-reach-main.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "0.4",
+     "text": "**Decide where the public known-issues list is published.** Choose where triage publishes the known-issues list per package and version, so each MCP server reads it at start with no credential.",
+     "doneWhen": "- An accepted ADR names the location, its single writer and the list's format version. - The design's Open decisions or Known issues section cites it.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "yrh7qna3",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/yrh7qna3-0-4-decide-where-the-public-known-issues-list-is-published.md",
+     "prs": [],
+     "reqs": []
+    }
+   ],
+   "gate": {
+    "id": "0",
+    "met": false,
+    "metNote": null,
+    "text": "The design's status line reads Accepted on main; 0.2, 0.3 and 0.4 are accepted ADRs; every open decision left in the design names the task that closes it.",
+    "short": "The design's status line reads Accepted on main; 0.2, 0.3 and 0.4 are accepted ADRs; every open decision left in the design names the task that closes it"
+   }
+  },
+  {
+   "id": "1",
+   "name": "Observe",
+   "short": "Observe",
+   "intro": "Agents report papercuts and a sweep finds the ones they worked around, with no automation acting on them. Causes start being recorded, and draft shows the first measures.",
+   "notes": [],
+   "note": null,
+   "cutover": false,
+   "parallel": false,
+   "tasks": [
+    {
+     "id": "1.2",
+     "text": "**Move each MCP server's prompt strings into a prompts file.** Each package's server instructions, every tool and argument description and the known-issue line template live in one file, `packages/<p>/src/mcp/prompts.ts`, so the frame path in `CODEOWNERS` gates every change to text consuming agents read as a prompt (docs/05-factory-v1.md, Frame routing).",
+     "doneWhen": "- adr, issues and ledger each have `src/mcp/prompts.ts` holding their server instructions and every tool and argument description; the strings are byte for byte the same as before. - `.github/CODEOWNERS` names Niko for `/packages/*/src/mcp/prompts.ts`. - A lint rule run by `check` fails on an `instructions` or `description` string literal passed to an MCP tool or server outside a prompts file, and a test shows it failing on such a literal. - `pnpm test` passes on the branch tip.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "?104",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/3pbmv61v-move-each-mcp-servers-prompt-strings-into-a-prompts-file.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "1.3",
+     "text": "**Record each ledger event's causes in its envelope.** Ledger's envelope gains the optional causes field: addresses of the events that led to this one. Writers accept causes, and verify checks each address is well-formed and that a ledger address exists.",
+     "doneWhen": "- A test round-trips an event with causes through write, read and fold. - verify reports a malformed address and an unknown ledger address as findings. - Events written before the change read unchanged.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "g0tv90wy",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/g0tv90wy-1-3-record-each-ledger-events-causes-in-its-envelope.md",
+     "prs": [],
+     "reqs": [
+      "adr:6wh6egkw"
+     ]
+    },
+    {
+     "id": "1.4",
+     "text": "**Add a report tool to ledger.** @nikovirtala/ledger/report: an MCP tool that validates a report (tool, version, arguments, output, expected, workaround, note) against its schema and returns, with no network call. When to call it lives in ledger's prompts file.",
+     "doneWhen": "- A valid report returns; an invalid one is refused naming the field. - A test fails if the tool opens a connection or writes a file. - The schema is exported for the intake to pin.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "6amw0avy",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/6amw0avy-1-4-add-a-report-tool-to-ledger.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "1.5",
+     "text": "**Register the report tool in adr's and issues' servers.** adr and issues MCP servers list report, and their instructions say when to call it.",
+     "doneWhen": "- Each server's tools/list includes report, and an MCP test calls it. - Each server's instructions say when to call it, from its prompts file.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "av4w9yh6",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/av4w9yh6-1-5-register-the-report-tool-in-adrs-and-issues-servers.md",
+     "prs": [],
+     "reqs": []
+    }
+   ],
+   "gate": {
+    "id": "1",
+    "met": false,
+    "metNote": null,
+    "text": "Reports from at least two repositories' kiro-remote sessions reach the intake, each with the session it was harvested from, and draft shows hits per papercut, sweep findings not self-reported, and tool error and retry rates over at least 7 days of sessions.",
+    "short": "Reports from at least two repositories' kiro-remote sessions reach the intake, each with the session it was harvested from, and draft shows hits per papercut, sweep findings not self-reported, and tool error and retry rates over at least 7 days of sessions"
+   }
+  },
+  {
+   "id": "2",
+   "name": "Triage",
+   "short": "Triage",
+   "intro": "A reproduction becomes the only thing that crosses from a report into ark's work. Niko still dispatches and merges.",
+   "notes": [],
+   "note": null,
+   "cutover": false,
+   "parallel": false,
+   "tasks": [
+    {
+     "id": "2.2",
+     "text": "**Keep reproductions as data under repro/.** A schema for repro/<issue>.json: the call, the version and the expected output, or for a breaker trip the check and its failing case. The bug template links it, and issues verify checks it.",
+     "doneWhen": "- The schema validates a fixture call reproduction and a fixture check reproduction. - issues verify reports a bug issue labelled as triaged that has no valid reproduction.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "tgfvqxyt",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/tgfvqxyt-2-2-keep-reproductions-as-data-under-repro.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "2.3",
+     "text": "**Record a risk level on every triaged issue.** Five risk levels, very low to very high, as an exclusive label family in docs/issues/issues.toml, set by triage and re-judged by review.",
+     "doneWhen": "- issues verify refuses two risk labels on one issue. - The bug template says triage sets it and a person's change is final.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "bs0173w0",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/bs0173w0-2-3-record-a-risk-level-on-every-triaged-issue.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "2.4",
+     "text": "**Write the triage recipe.** A saved Kiro workflow in .kiro/workflows/: reproduce, match, write, classify. Only the reproduce step reads the raw report; later steps see only the reproduction, validated against 2.2's schema; each step's tools list is narrowed.",
+     "doneWhen": "- A dry run on three fixture reports (a real bug, an agent's own mistake, an injection attempt in note) gives one issue and two parked reports. - The injected text appears in no step's output after reproduce; a test reads every handoff.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "pxxdmdyx",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/pxxdmdyx-2-4-write-the-triage-recipe.md",
+     "prs": [],
+     "reqs": [
+      "adr:teyqf2j9"
+     ]
+    },
+    {
+     "id": "2.7",
+     "text": "**Publish the known-issues list.** Publish the known-issues list per package and version from triage's issues, where 0.4 decides, with only templated fields.",
+     "doneWhen": "- The list for a fixture issue is readable with no credential. - A field that isn't in the template is refused.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "4jvpthdz",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/4jvpthdz-2-7-publish-the-known-issues-list.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "2.8",
+     "text": "**Add known-issue lines to matching tool responses.** Each ark MCP server reads the known-issues list at start and adds the templated line, from its prompts file, to tool responses that match the issue's tool and argument shape.",
+     "doneWhen": "- An MCP test: a matching call carries the line; a non-matching call doesn't. - With the list unreachable, servers start, add no line and say nothing fails.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "87jw6r7q",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/87jw6r7q-2-8-add-known-issue-lines-to-matching-tool-responses.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "2.11",
+     "text": "**Plant canary strings in triage's issues.** Triage plants a unique marker in each issue it writes; a required check and the sweep flag any marker outside its own issue.",
+     "doneWhen": "- A fixture pull request carrying another issue's marker fails the check.",
+     "status": "deferred",
+     "statusNote": null,
+     "date": null,
+     "issue": "znr6xcsp",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/znr6xcsp-2-11-plant-canary-strings-in-triages-issues.md",
+     "prs": [],
+     "reqs": []
+    }
+   ],
+   "gate": {
+    "id": "2",
+    "met": false,
+    "metNote": null,
+    "text": "The first 10 reports are triaged: each reproduced one is an issue with its reproduction under repro/ and no reporter text in it, checked by a test over the issues; each unreproduced one is parked for Niko; and a later session sees a templated known-issue line before it calls the tool.",
+    "short": "The first 10 reports are triaged: each reproduced one is an issue with its reproduction under repro/ and no reporter text in it, checked by a test over the issues; each unreproduced one is parked for Niko; and a later session sees a templated known-issue line before it calls the tool"
+   }
+  },
+  {
+   "id": "3",
+   "name": "Shadow review",
+   "short": "Shadow review",
+   "intro": "The reviewer App reviews every pull request and decides nothing; Niko still merges, and draft compares the App's verdict with his settlement. Runs beside Phase 1 from the start (design, Pilot step 3).",
+   "notes": [],
+   "note": null,
+   "cutover": false,
+   "parallel": true,
+   "tasks": [
+    {
+     "id": "3.2",
+     "text": "**Spike: list the model ids Kiro offers per workflow step.** Find which model ids Kiro offers per workflow step for the three review passes.",
+     "doneWhen": "- A report in the issue lists the ids, with the date and Kiro version checked, and which can run each pass.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "9dd65564",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/9dd65564-3-2-spike-list-the-model-ids-kiro-offers-per-workflow-step.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "3.3",
+     "text": "**Keep the factory's limits in factory.toml as standing.** factory.toml at ark's root holds every limit the checks, queue and bake read, each value with its decision, tripwire, scope and rung, and a reader the checks use. Two fitness checks: a value nothing reads is unread, a check that never fires is silent.",
+     "doneWhen": "- Tests: a value without its decision fails; a value no check reads is reported unread. - factory.toml holds the Decisions table's numbers.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "db21h1zt",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/db21h1zt-3-3-keep-the-factorys-limits-in-factory-toml-as-standing.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "3.4",
+     "text": "**Name Niko for every frame path in CODEOWNERS.** .github/CODEOWNERS names Niko for every frame path in the design, and branch protection requires a code owner's review.",
+     "doneWhen": "- CODEOWNERS covers docs/adr/, AGENTS.md, the design docs, .github/, .kiro/, .claude/, factory.toml, the rubric, the factory's code, each kind's event schema, ledger's envelope and packages/*/src/mcp/prompts.ts. - A screenshot of main's protection requiring a code owner's review.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "qsw3hyw9",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/qsw3hyw9-3-4-name-niko-for-every-frame-path-in-codeowners.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "3.5",
+     "text": "**Check that reproductions and tests are never weakened.** Invariant checks in check: the reproduction under repro/ matches the issue's byte for byte and no pull request changes or deletes a file there; the test count per package doesn't fall and no skip is added.",
+     "doneWhen": "- A test pull request for each condition fails with the check's message. - A failed invariant check is reported as one, apart from author checks.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "weyk0xj3",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/weyk0xj3-3-5-check-that-reproductions-and-tests-are-never-weakened.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "3.6",
+     "text": "**Check the papercut limits and what a fix may touch.** Invariant checks: the diff stays within the papercut limits from factory.toml; no new dependency, install script, or network or filesystem access; no change to the report tool, the intake, triage, the reviewer or the checks.",
+     "doneWhen": "- A test pull request for each condition fails with the check's message, and one within every limit passes.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "7wcwkjfb",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/7wcwkjfb-3-6-check-the-papercut-limits-and-what-a-fix-may-touch.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "3.7",
+     "text": "**Check each pull request's Evidence.** Author checks: every test, file and command the Evidence names exists and ran in this commit's CI; every item left for a person says why; a revert entry for the head commit; screenshots link a commit on the head. The pull request template gains the Evidence section.",
+     "doneWhen": "- A test pull request for each condition fails with what to fix, and counts as a review round.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "8pr3veec",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/8pr3veec-3-7-check-each-pull-requests-evidence.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "3.8",
+     "text": "**Read the frame from main in every check.** Every check reads factory.toml, the rubric, the recipes and the prompts files from origin/main, never from the pull request's head.",
+     "doneWhen": "- A pull request that raises its own limit in factory.toml still fails at the old one.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "jasxr37x",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/jasxr37x-3-8-read-the-frame-from-main-in-every-check.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "3.9",
+     "text": "**Build the reviewer App with its own store and feed.** A GitHub App with its own identity, a store for rounds, the two-hour re-request and outstanding verdicts, and a feed written in the same transaction with causes. Shadow mode: it comments and never approves.",
+     "doneWhen": "- Feed contract tests a reader can pin. - A fixture pull request walks requested, changes requested, approved in the store and on the feed. - In shadow mode, a test shows the App never submits an approving review.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "rdjqsdr3",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/rdjqsdr3-3-9-build-the-reviewer-app-with-its-own-store-and-feed.md",
+     "prs": [],
+     "reqs": [
+      "adr:9t6n5jc6"
+     ]
+    },
+    {
+     "id": "3.10",
+     "text": "**Write the reviewer's rubric and pass prompts.** The Done when, drift and security passes: their prompts, the rubric, and models per pass from factory.toml.",
+     "doneWhen": "- A dry run on five merged pull requests gives a verdict per pass, recorded on the App's feed.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "sgvkzttj",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/sgvkzttj-3-10-write-the-reviewers-rubric-and-pass-prompts.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "3.12",
+     "text": "**Choose drift candidates from standing by scope.** The drift pass judges only the standing whose scope globs the diff touches and the docs that cite them, and records each finding as a contradicted or stale fact.",
+     "doneWhen": "- A fixture diff selects the two docs whose scope it touches and no other. - A finding is a fact with the standing's address as its cause.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "57y5y9j9",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/57y5y9j9-3-12-choose-drift-candidates-from-standing-by-scope.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "3.14",
+     "text": "**Run rubric and model changes against the reviewer eval set.** Each reviewed pull request and its settlement becomes a case; a change to the rubric, a pass's prompt or its model runs against the set before it is used.",
+     "doneWhen": "- A rubric change in a test run against the set reports its agreement before use.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "cj8ps2vv",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/cj8ps2vv-3-14-run-rubric-and-model-changes-against-the-reviewer-eval.md",
+     "prs": [],
+     "reqs": []
+    }
+   ],
+   "gate": {
+    "id": "3",
+    "met": false,
+    "metNote": null,
+    "text": "The App has reviewed every ark pull request for 14 days in shadow, each verdict is on its feed, draft shows reviewer agreement with Niko per lane with unsafe disagreements apart, and every reviewed pull request is a case in the eval set.",
+    "short": "The App has reviewed every ark pull request for 14 days in shadow, each verdict is on its feed, draft shows reviewer agreement with Niko per lane with unsafe disagreements apart, and every reviewed pull request is a case in the eval set"
+   }
+  },
+  {
+   "id": "4",
+   "name": "Routine flow",
+   "short": "Routine flow",
+   "intro": "The dispatcher works the queue and the App's approval merges routine changes, one lane at a time.",
+   "notes": [],
+   "note": null,
+   "cutover": false,
+   "parallel": false,
+   "tasks": [
+    {
+     "id": "4.1",
+     "text": "**Decide where ark's run ledger and freeze record live.** Choose where ark's run ledger and freeze record live, who reads the freeze record and who may set it.",
+     "doneWhen": "- An accepted ADR names the home, the readers, every setter (each may set and none may unfreeze) and the credentials deploy unfreeze uses on Niko's Mac. - The design's Open decisions names Phase 4 for it.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "axf8aaqw",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/axf8aaqw-4-1-decide-where-arks-run-ledger-and-freeze-record-live.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "4.2",
+     "text": "**Decide what a reviewer-drift trip freezes.** Choose what a reviewer-drift trip freezes, since drift belongs to no package and the freeze is per package.",
+     "doneWhen": "- The design's Decisions table has the row with its tripwire, and both open points answered.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "k8k4e6dd",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/k8k4e6dd-4-2-decide-what-a-reviewer-drift-trip-freezes.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "4.5",
+     "text": "**Write the fix recipe.** A saved Kiro workflow in .kiro/workflows/: implement, run the required checks, the three passes as a branch and join, a loop of at most 3 back to implement, and a wait node on the pull request's checks and review.",
+     "doneWhen": "- A dry run on a fixture papercut ends with a pull request whose Evidence passes 3.7's checks.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "k6pjpsak",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/k6pjpsak-4-5-write-the-fix-recipe.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "4.9",
+     "text": "**Let the App approve per lane.** App approvals turn on per lane from factory.toml; three rounds without approval add the frame label; reviewer-filed issues are capped at 5 open per package.",
+     "doneWhen": "- Tests for a closed lane (comments only), an open lane (approves), the third round and the cap.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "gpby2mv0",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/gpby2mv0-4-9-let-the-app-approve-per-lane.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "4.10",
+     "text": "**Turn on auto-merge for open lanes.** Branch protection requires the App's approval and the required checks; auto-merge with Rebase and merge runs for pull requests in an open lane.",
+     "doneWhen": "- A screenshot of the settings. - A routine fixture pull request in an open lane merges with no click.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "3bdx38dk",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/3bdx38dk-4-10-turn-on-auto-merge-for-open-lanes.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "4.11",
+     "text": "**Trip the breaker on reviewer drift.** Three App-approved pull requests that Niko reverts set the freeze as 4.2 decides, naming the three reverts as its causes.",
+     "doneWhen": "- A fixture of three reverts sets the freeze with the reverts as causes; two don't.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "gyjaepnw",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/gyjaepnw-4-11-trip-the-breaker-on-reviewer-drift.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "4.12",
+     "text": "**Decide where the Design kind lives.** Choose the Design kind's home, since ark has no ledger for designs.",
+     "doneWhen": "- An accepted ADR, or a row in the design's Decisions table, names the home.",
+     "status": "deferred",
+     "statusNote": null,
+     "date": null,
+     "issue": "tjnqa1bs",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/tjnqa1bs-4-12-decide-where-the-design-kind-lives.md",
+     "prs": [],
+     "reqs": []
+    }
+   ],
+   "gate": {
+    "id": "4",
+    "met": false,
+    "metNote": null,
+    "text": "The routine papercut lane meets the step 4 gate (at least 30 reviewed pull requests over at least 14 days, at least 10 in the lane, agreement with Niko of at least 90%, no unsafe disagreement in the last 20), is open, and 5 papercuts have merged in it with no human click.",
+    "short": "The routine papercut lane meets the step 4 gate (at least 30 reviewed pull requests over at least 14 days, at least 10 in the lane, agreement with Niko of at least 90%, no unsafe disagreement in the last 20), is open, and 5 papercuts have merged in it with no human click"
+   }
+  },
+  {
+   "id": "5",
+   "name": "Channels",
+   "short": "Channels",
+   "intro": "Fixes publish to next, prove themselves there and on the ring, and promotion moves latest. Consumers move from exact pins to @latest: the only phase that changes what other repositories' agents run.",
+   "notes": [],
+   "note": null,
+   "cutover": true,
+   "parallel": false,
+   "tasks": [
+    {
+     "id": "5.1",
+     "text": "**Spike: check that --prefer-online re-resolves latest locally.** Check on Niko's Mac that npx -y --prefer-online re-resolves latest in a local Claude Code session after the tag moves.",
+     "doneWhen": "- A transcript: a test package's latest moved, and the next local session ran the new version.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "ekq318fz",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/ekq318fz-5-1-spike-check-that-prefer-online-re-resolves-latest.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "5.2",
+     "text": "**Mark each event as a transition or an annotation.** The envelope marks an event as a transition or an annotation; the fold stops with a finding at an unknown transition and keeps and skips an unknown annotation; an unmarked event is a transition.",
+     "doneWhen": "- Fold tests for an unknown transition, an unknown annotation and an unmarked unknown event.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "e4vnx95n",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/e4vnx95n-5-2-mark-each-event-as-a-transition-or-an-annotation.md",
+     "prs": [],
+     "reqs": [
+      "adr:rkxw7ynh"
+     ]
+    },
+    {
+     "id": "5.3",
+     "text": "**Add an npm dist-tag target to the deployment package.** The deployment package's npm target: publish to next, promote, roll back and signals, with a freeze per package where a ledger freeze covers every package, and run events that name a failed check, the version and the failing case.",
+     "doneWhen": "- Target tests against a fake registry for each operation. - Property tests: an issues freeze doesn't stop adr; a ledger freeze stops all. - A failed check's run event carries the check, version and case as ids and names.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "9by4txj5",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/9by4txj5-5-3-add-an-npm-dist-tag-target-to-the-deployment-package.md",
+     "prs": [],
+     "reqs": [
+      "adr:9t6n5jc6"
+     ]
+    },
+    {
+     "id": "5.4",
+     "text": "**Replay every reproduction against next.** A replay step runs every reproduction under repro/ against the exact versions on next.",
+     "doneWhen": "- The corpus passes at 100% on the current release. - A broken fixture reproduction fails the replay with its issue named.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "s83n3ajq",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/s83n3ajq-5-4-replay-every-reproduction-against-next.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "5.5",
+     "text": "**Drive each MCP server with a scripted canary.** A contract suite: a scripted canary drives each server (init, list, write, verify, issues ready) against a temporary repository, three times, and a flaky pass is a fail.",
+     "doneWhen": "- Three passes on main. - An injected failure in one of three runs fails the suite.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "s417cbzq",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/s417cbzq-5-5-drive-each-mcp-server-with-a-scripted-canary.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "5.6",
+     "text": "**Check mixed versions on one scratch log.** The previous latest and the new version write one scratch log side by side, then the new version alone, then the old alone; each stage folds and verifies clean.",
+     "doneWhen": "- Passes on the current release. - A fixture version that writes a type its predecessor can't read fails it.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "2rh5z1t0",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/2rh5z1t0-5-6-check-mixed-versions-on-one-scratch-log.md",
+     "prs": [],
+     "reqs": [
+      "adr:0j5y197e"
+     ]
+    },
+    {
+     "id": "5.7",
+     "text": "**Check the two-release rule on schema changes.** The reviewer checks the read first, write later rule mechanically against the schema diff, with the wait from factory.toml between the two releases.",
+     "doneWhen": "- A pull request that writes a new event type its previous release can't read fails. - One that writes it 7 days after the reading release reached latest passes.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "2tw5q1q3",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/2tw5q1q3-5-7-check-the-two-release-rule-on-schema-changes.md",
+     "prs": [],
+     "reqs": [
+      "adr:0j5y197e"
+     ]
+    },
+    {
+     "id": "5.8",
+     "text": "**Publish releases to next.** release.yml publishes with --tag next, so a merge no longer moves latest. ark's self-update keeps bumping its own exact pins.",
+     "doneWhen": "- A release lands on next while latest doesn't move. - self-update still opens its pin bump.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "qjdptg1s",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/qjdptg1s-5-8-publish-releases-to-next.md",
+     "prs": [],
+     "reqs": [
+      "adr:va08e4c3"
+     ]
+    },
+    {
+     "id": "5.9",
+     "text": "**Promote releases to latest from promote.yml.** promote.yml moves latest per package with its own dist-tag-only trusted publisher, and is blocked while a freeze is open. It runs by hand until the bake (5.12) gates it.",
+     "doneWhen": "- A promotion moves one package's latest. - A test shows the workflow can't publish, and refuses while a freeze is open.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "d2gmk4h0",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/d2gmk4h0-5-9-promote-releases-to-latest-from-promote-yml.md",
+     "prs": [],
+     "reqs": [
+      "adr:va08e4c3"
+     ]
+    },
+    {
+     "id": "5.10",
+     "text": "**Reconcile the dist-tag with the Release history.** The Release kind in the run ledger, and a check that compares npm's dist-tag with it after every promotion and rollback and daily; a mismatch blocks promotion and is a health signal.",
+     "doneWhen": "- A fixture mismatch blocks promotion and appears as a health signal.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "y94agawe",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/y94agawe-5-10-reconcile-the-dist-tag-with-the-release-history.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "5.12",
+     "text": "**Bake each release before and after promotion.** Before promotion: three clean canary runs and no reproducible report from the ring. After it: a watch over the first 20 real calls of the changed tools or 24 hours, whichever ends later, in which a reproducible report sets the freeze.",
+     "doneWhen": "- Fake-clock tests for each end of the watch. - A reproducible report in the window sets the freeze and moves latest back.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "b13mqr4b",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/b13mqr4b-5-12-bake-each-release-before-and-after-promotion.md",
+     "prs": [],
+     "reqs": [
+      "adr:wf97wpac"
+     ]
+    },
+    {
+     "id": "5.13",
+     "text": "**Trip the breaker on failed checks and repeated failures.** A failed replay, contract or compatibility check, or the sweep finding one tool failing in two sessions, sets the freeze; the freeze stops dispatch, approvals and promotion, and running sessions on the bad version are warned.",
+     "doneWhen": "- A test per trigger sets the freeze with its causes. - A frozen line dispatches nothing, approves nothing and promotes nothing.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "980p64n3",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/980p64n3-5-13-trip-the-breaker-on-failed-checks-and-repeated-failures.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "5.15",
+     "text": "**Close an issue when its fix is on latest.** An issue that ships code closes when the release carrying its fix reaches latest, with that promotion as its cause; test-only and internal changes close at merge.",
+     "doneWhen": "- A fixture promotion closes its issue with the release as its cause. - A test-only change closes at merge.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "cq1v350n",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/cq1v350n-5-15-close-an-issue-when-its-fix-is-on-latest.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "5.16",
+     "text": "**Write @latest MCP configs from init --setup.** init --setup writes npx -y --prefer-online @nikovirtala/<tool>@latest mcp; 03-setup's R4 changes; each server compares its version with latest at start and says so in its responses when it is behind. The cut-over.",
+     "doneWhen": "- Setup fixtures write the @latest configs. - A server behind latest says so in its tool responses. - docs/03-setup-v1.md's R4 says what va08e4c3 decided.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "xevsy0k7",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/xevsy0k7-5-16-write-latest-mcp-configs-from-init-setup.md",
+     "prs": [],
+     "reqs": [
+      "adr:va08e4c3"
+     ]
+    },
+    {
+     "id": "5.18",
+     "text": "**Drill a bad release through the breaker.** A deliberately bad release on next trips the breaker, latest moves back by itself, and the line stays frozen until Niko runs deploy unfreeze.",
+     "doneWhen": "- The drill's run events show the trip, the rollback and the unfreeze, and draft's decision lane showed the trip until the unfreeze.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "vg3ajzr5",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/vg3ajzr5-5-18-drill-a-bad-release-through-the-breaker.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "5.19",
+     "text": "**Gate friction fixes on evals in promotion.** For a friction fix, each eval task built from the transcripts behind the issue runs five times against next and five against the old version; fixed means errors and retries per task fall by half and success doesn't fall.",
+     "doneWhen": "- A fixture friction fix that halves the errors passes; one that doesn't fails.",
+     "status": "deferred",
+     "statusNote": null,
+     "date": null,
+     "issue": "6w8ftbn6",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/6w8ftbn6-5-19-gate-friction-fixes-on-evals-in-promotion.md",
+     "prs": [],
+     "reqs": []
+    }
+   ],
+   "gate": {
+    "id": "5",
+    "met": false,
+    "metNote": null,
+    "text": "A papercut fix reached latest through replay, contract, compatibility and bake with no human click, a new session picked it up, and its issue closed from the promotion; and in a drill a deliberately bad release on next tripped the breaker, latest moved back by itself, and the line stayed frozen until Niko ran deploy unfreeze.",
+    "short": "A papercut fix reached latest through replay, contract, compatibility and bake with no human click, a new session picked it up, and its issue closed from the promotion; and in a drill a deliberately bad release on next tripped the breaker, latest moved back by itself, and the line stayed frozen until Niko ran deploy unfreeze"
+   }
+  },
+  {
+   "id": "6",
+   "name": "Learn",
+   "short": "Learn",
+   "intro": "A correction becomes a proposed change to the rubric, a recipe or a prompts file that Niko reads before it applies.",
+   "notes": [],
+   "note": null,
+   "cutover": false,
+   "parallel": false,
+   "tasks": [
+    {
+     "id": "6.1",
+     "text": "**Add the Learn kind.** A Learn kind in ark's ledgers: proposed, applied or declined, with a 7-day reminder.",
+     "doneWhen": "- Kind tests for every transition and the reminder.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "vpgqanxz",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/vpgqanxz-6-1-add-the-learn-kind.md",
+     "prs": [],
+     "reqs": []
+    },
+    {
+     "id": "6.2",
+     "text": "**Propose a frame change from each correction.** From a revert, a frame-lane edit or a reviewer disagreement, walk causes back to the review, recipe and standing that let it through, and open a frame-labelled pull request to the rubric, a recipe or a prompts file. It reads only reproductions and accepted text.",
+     "doneWhen": "- A fixture revert yields one proposal. - The eval set runs against the proposal before it is offered.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "gn6w496f",
+     "issueUrl": "https://github.com/nikovirtala/ark/blob/7cfe4a3/docs/issues/items/gn6w496f-6-2-propose-a-frame-change-from-each-correction.md",
+     "prs": [],
+     "reqs": []
+    }
+   ],
+   "gate": {
+    "id": "6",
+    "met": false,
+    "metNote": null,
+    "text": "A Learn proposal built from a real correction was settled by Niko, and the reviewer eval set ran against it first.",
+    "short": "A Learn proposal built from a real correction was settled by Niko, and the reviewer eval set ran against it first"
+   }
+  }
+ ]
+}

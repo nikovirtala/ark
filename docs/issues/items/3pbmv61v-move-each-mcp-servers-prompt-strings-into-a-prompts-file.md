@@ -1,4 +1,4 @@
-# Move each MCP server's prompt strings into a prompts file
+# 1.2 Move each MCP server's prompt strings into a prompts file
 
 ## Goal
 Each package's server instructions, every tool and argument description and the known-issue line template live in one file, `packages/<p>/src/mcp/prompts.ts`, so the frame path in `CODEOWNERS` gates every change to text consuming agents read as a prompt (docs/05-factory-v1.md, Frame routing).
