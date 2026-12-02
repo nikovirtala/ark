@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 /** The R9 comparison (`scripts/check-agent-setup.mjs`): bytes and git mode (?77). */
-const { diffSetup } = (await import(
+const { diffSetup, withoutPrepare } = (await import(
   new URL("../../../../scripts/check-agent-setup.mjs", import.meta.url).href
 )) as {
+  withoutPrepare(text: string): string;
   diffSetup(
     want: Record<string, { text: string; mode: string | null }>,
     got: Record<string, { text: string; mode: string | null } | null>,
@@ -43,5 +44,17 @@ describe("R9 compares modes as well as bytes", () => {
     expect(diffSetup(want, { "a.sh": file("x", "100755/100644") })).toEqual([
       "a.sh (mode 100755/100644, committed 100755)",
     ]);
+  });
+});
+describe("R9 starts from the committed package.json without prepare", () => {
+  const json = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`;
+  it("drops only scripts.prepare, keeping every other key and its order", () => {
+    const pkg = { name: "x", scripts: { prepare: "p", build: "b" }, devDependencies: { a: "1" } };
+    expect(withoutPrepare(json(pkg))).toBe(
+      json({ name: "x", scripts: { build: "b" }, devDependencies: { a: "1" } }),
+    );
+  });
+  it("keeps a package.json without scripts as it is", () => {
+    expect(withoutPrepare(json({ name: "x" }))).toBe(json({ name: "x" }));
   });
 });

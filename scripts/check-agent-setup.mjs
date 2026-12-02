@@ -65,6 +65,16 @@ export function withoutPointers(text) {
   return `${kept.join("\n").trimEnd()}\n`;
 }
 
+/**
+ * The text of package.json without `scripts.prepare`, the one key init writes there (with ark's
+ * `[setup] prepare`), so init writes it again. Every other key stays as committed.
+ */
+export function withoutPrepare(text) {
+  const pkg = JSON.parse(text);
+  if (pkg.scripts !== undefined) delete pkg.scripts.prepare;
+  return `${JSON.stringify(pkg, null, 2)}\n`;
+}
+
 const git = (cwd, args) =>
   execFileSync("git", args, { cwd, stdio: ["ignore", "pipe", "pipe"] }).toString("utf8");
 
@@ -84,14 +94,13 @@ async function main() {
     git(dir, ["config", "user.email", "r9@example.com"]);
     git(dir, ["config", "user.name", "R9"]);
     // Pre-setup AGENTS.md and package.json, so the pointer lines and prepare are written fresh.
-    // AGENTS.md is the committed one without the pointer lines init appends, so editing its text
-    // doesn't fail this check; package.json is the one before the last commit that touched .mcp.json.
-    const base = git(root, ["rev-list", "-1", "HEAD", "--", ".mcp.json"]).trim();
+    // Each is the committed file without what init writes into it, so editing the rest of either
+    // (a dependency update in package.json, say) doesn't fail this check.
     const { writeFile } = await import("node:fs/promises");
     await writeFile(join(dir, "AGENTS.md"), withoutPointers(git(root, ["show", "HEAD:AGENTS.md"])));
     await writeFile(
       join(dir, "package.json"),
-      execFileSync("git", ["show", `${base}^:package.json`], { cwd: root }),
+      withoutPrepare(git(root, ["show", "HEAD:package.json"])),
     );
     for (const f of SETUP_FILES) {
       if (f === "AGENTS.md" || f === "package.json" || f === "ark-setup.lock") continue;
