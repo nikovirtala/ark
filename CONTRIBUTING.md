@@ -21,7 +21,7 @@ pnpm build
 pnpm test
 ```
 
-The repository pins its toolchain with [mise](https://mise.jdx.dev/), so `mise install` gives you the expected Node and pnpm versions. If you manage Node yourself, use Node 24 and let [corepack](https://nodejs.org/api/corepack.html) activate the pinned pnpm from `package.json`.
+The repository pins its toolchain with [mise](https://mise.jdx.dev/), so `mise install` gives you the expected Node and pnpm versions. If you manage Node yourself, use Node 26 and let [corepack](https://nodejs.org/api/corepack.html) activate the pinned pnpm from `package.json`.
 
 ## Understand a change
 

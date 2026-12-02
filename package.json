@@ -2,7 +2,7 @@
   "name": "ark",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.15.0",
+  "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": ">=24"
   },
@@ -21,16 +21,16 @@
     "git-hooks": "node scripts/git-hooks.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.2",
-    "@changesets/cli": "3.0.3",
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
+    "@biomejs/biome": "2.6.9",
+    "@changesets/cli": "3.1.0",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@nikovirtala/adr": "workspace:*",
     "@nikovirtala/issues": "workspace:*",
-    "@types/node": "24.19.2",
-    "fast-check": "4.10.2",
-    "tsdown": "0.23.1",
+    "@types/node": "24.19.4",
+    "fast-check": "4.11.0",
+    "tsdown": "0.23.7",
     "typescript": "7.0.2",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   }
 }
