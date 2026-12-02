@@ -226,9 +226,12 @@ describe("adr init", { timeout: 60_000 }, () => {
     expect(out.status, out.stderr).toBe(0);
     const d = doc(out.stdout);
     expect(d.commit).not.toBeNull();
-    expect(d.notes).toContain(
-      "docs/adr/index.md may be stale: EISDIR: illegal operation on a directory, read; run adr index",
-    );
+    // Node 26 appends the path to the read error's message; Node 24 does not.
+    expect(d.notes).toEqual([
+      expect.stringMatching(
+        /^docs\/adr\/index\.md may be stale: EISDIR: illegal operation on a directory, read( '[^']+')?; run adr index$/,
+      ),
+    ]);
   });
 
   it("exits 2 for an unknown template and for --ref, writing nothing", async () => {
