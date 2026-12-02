@@ -289,9 +289,12 @@ describe("initIssueLog with a committed index (?38)", () => {
     await postCommit(r, `rm ${INDEX} && mkdir ${INDEX}`);
     const doc = await initIssueLog(await open(r), { commit: true });
     expect(doc.commit).not.toBeNull();
-    expect(doc.notes).toContain(
-      "docs/issues/index.md may be stale: EISDIR: illegal operation on a directory, read; run issues index",
-    );
+    // Node 26 appends the path to the read error's message; Node 24 does not.
+    expect(doc.notes).toEqual([
+      expect.stringMatching(
+        /^docs\/issues\/index\.md may be stale: EISDIR: illegal operation on a directory, read( '[^']+')?; run issues index$/,
+      ),
+    ]);
   });
 });
 
