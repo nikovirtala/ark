@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M93RR8CDMKPRDKJ7WS9Z13AN
+subject: t9bq27j9
+type: opened
+at: 2026-12-05T18:51:35Z
+actor:
+  kind: agent
+  name: Claude
+  email: null
+  agent: Claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Let adr accept, reject, withdraw and deprecate take several decisions
+  template: feature
+  template_version: 1
