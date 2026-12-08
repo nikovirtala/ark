@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9B61MN48VVGAKS488EP38PY
+subject: zfsvytyf
+type: opened
+at: 2026-12-08T15:58:35Z
+actor:
+  kind: human
+  name: Niko Virtala
+  email: niko.virtala@hey.com
+  agent: null
+  on_behalf_of: null
+data:
+  title: The git hooks fail where the tools run only through npx
+  template: bug
+  template_version: 1

@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9B61MN5N7GA0YVWK5BQXYPG
+subject: zfsvytyf
+type: labeled
+at: 2026-12-08T15:58:35Z
+actor:
+  kind: human
+  name: Niko Virtala
+  email: niko.virtala@hey.com
+  agent: null
+  on_behalf_of: null
+data:
+  set:
+    - type:bug
