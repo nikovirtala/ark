@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9D1KM5NXH9DEYT2GJS8ZFKR
+subject: r3gkqnvs
+type: commented
+at: 2026-12-09T09:19:30Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: "A sixth question for the design: provenance. Without knowing what produced a prompt, the learning loop can't tell whether a change to a prompt-writing skill reduced the follow-ups. A record should carry, as metadata separate from the verbatim body: the skill or skills the sender used and their exact version (skills in nikovirtala/skills have no release numbers, so the SKILL.md's git blob hash, e.g. coding-agent-feature-prompts/SKILL.md at 7b79b8e, is the exact identity), the sender (person, agent, model) and the harness it came through. The receiving agent can't know these on its own, so the sender has to state them in the prompt, in a form the recorder can parse and check: the prompt-writing skills would emit that header, and a served skill (?106) would carry its server's version for free."
