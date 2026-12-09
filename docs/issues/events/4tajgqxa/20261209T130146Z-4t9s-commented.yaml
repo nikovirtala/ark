@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9DEAK1PHFY1AB9HRTQR4T9S
+subject: 4tajgqxa
+type: commented
+at: 2026-12-09T13:01:46Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko@example.invalid
+data:
+  text: "Pull request #153 meets: the served skill (adr mcp and issues mcp serve it through the Skills extension from the text init writes; adr and issues mcp-e2e.skills.test.ts and mcp/skills.test.ts keep it equal to what init --skill writes), the pointer in the servers' instructions with init --setup still writing the files, doctor's skill-differs gap, and the READMEs and docs/03-setup-v1.md. Left: the ADR afxyze6v is proposed and gets accepted on the branch before merge (Done when 1), and no test can show that Claude Code lists the skills from the servers at the pinned version with no SKILL.md in the repository (Done when 2); that check belongs to this issue and needs a release that carries #153. Stopping the files for harnesses that load served skills is 3kfm031h; the move to SDK 2.5.0 is w2ebbkcy. This issue stays started."
