@@ -10,6 +10,13 @@ import { InvalidArgumentError, type JsonValue, LedgerError, UsageError } from ".
 import { invalidateGitOperation, withNewGitOperation } from "../git/operation.js";
 import { renderStateHeader } from "../surfaces/header.js";
 import { errorResult, toolResult } from "./results.js";
+import {
+  checkSkills,
+  skillCatalog,
+  skillInstructions,
+  skillResources,
+  skillUri,
+} from "./skills.js";
 import type {
   McpContext,
   McpPrompt,
@@ -38,6 +45,7 @@ function checkSpec(spec: McpServerSpec): {
   if (!SERVER_NAME.test(spec.name)) {
     throw new InvalidArgumentError(`MCP server name ${JSON.stringify(spec.name)} is invalid`);
   }
+  checkSkills(spec.name, spec.skills ?? []);
   const pattern = namePattern(spec.name);
   const names = new Set<string>();
   const claim = (what: string, name: string) => {
@@ -67,6 +75,7 @@ function checkSpec(spec: McpServerSpec): {
   const uris = new Set<string>();
   for (const uri of [
     ...(spec.resources ?? []).map((r) => r.uri),
+    ...(spec.skills ?? []).map((s) => skillUri(s.name)),
     ...(spec.resourceTemplates ?? []).map((r) => r.uriTemplate),
   ]) {
     if (uris.has(uri))
@@ -168,9 +177,19 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
   const tools = new Map(spec.tools.map((t) => [t.name, t]));
   const unavailable = spec.unavailable ?? {};
   const queue = serialQueue();
+  const skills = spec.skills ?? [];
+  // Ours are the only resource handlers (the SDK's give way to them), so the SKILL.md files are
+  // read here too, as ordinary resources, from the text the catalog was built from. They stay
+  // out of resources/list: a client that ignores the extension sees the resources it saw before.
+  const catalog = skills.length === 0 ? null : await skillCatalog(skills);
   const resources = spec.resources ?? [];
+  const skillFiles = catalog === null ? [] : skillResources(skills, catalog);
   const resourceTemplates = spec.resourceTemplates ?? [];
   const prompts = spec.prompts ?? [];
+  const instructions =
+    skills.length === 0
+      ? spec.instructions
+      : [spec.instructions, skillInstructions(skills)].filter((t) => t !== undefined).join(" ");
   const fail = { server: spec.name, stderr };
 
   const mcp = new McpServer(
@@ -179,15 +198,16 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
       // No server here pushes list changes, and the SDK would otherwise say it does.
       capabilities: {
         tools: { listChanged: false },
-        ...(resources.length > 0 || resourceTemplates.length > 0
+        ...(resources.length > 0 || resourceTemplates.length > 0 || skills.length > 0
           ? { resources: { listChanged: false } }
           : {}),
         ...(prompts.length > 0 ? { prompts: { listChanged: false } } : {}),
       },
-      ...(spec.instructions === undefined ? {} : { instructions: spec.instructions }),
+      ...(instructions === undefined ? {} : { instructions }),
     },
   );
   const server = mcp.server;
+  catalog?.attach(mcp);
   const context = (): McpContext => {
     const client = server.getClientVersion();
     return {
@@ -226,7 +246,7 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
     ),
   );
 
-  if (resources.length > 0 || resourceTemplates.length > 0) {
+  if (resources.length > 0 || resourceTemplates.length > 0 || skills.length > 0) {
     server.setRequestHandler("resources/list", async () => ({
       resources: resources.map((r) => ({
         uri: r.uri,
@@ -254,7 +274,7 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
           let content: McpResourceContent | null = null;
           let mimeType = "";
           try {
-            const exact = resources.find((r) => r.uri === uri);
+            const exact = [...resources, ...skillFiles].find((r) => r.uri === uri);
             if (exact !== undefined) {
               mimeType = exact.mimeType;
               content = await exact.read(context());
