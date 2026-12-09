@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9D1T37Y21T4A6TJ6WM10GX0
+subject: zfsvytyf
+type: closed
+at: 2026-12-09T09:23:03Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: 244629292+kiro-agent@users.noreply.github.com
+reason: "1) git commit and git push run every registered step with no node_modules and nothing on the PATH: arkRunLines now runs the pinned version through npx after node_modules/.bin and the PATH; packages/ledger/src/hooks/e2e-npx.test.ts runs a commit, a push and a fast-forward merge in such a repository and checks every step ran at the pinned version, and a run with the published issues 0.10.0 through npx in a repository without package.json did the same. 2) Reinstalling keeps it working: hooks install writes the version into each registration and a second install leaves the shims unchanged (tested in e2e-npx.test.ts, tool-hooks.test.ts and doctor.test.ts). 3) The test covers a repository whose only way to run the tool is the version the setup pinned: e2e-npx.test.ts serves the packed tool from a loopback registry that has no other version."
+data:
+  resolution: done
