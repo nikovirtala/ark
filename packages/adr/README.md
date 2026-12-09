@@ -220,6 +220,17 @@ Agents with an MCP client use `adr mcp` instead (below), and `adr init --skill` 
 
 Set `ARK_ON_BEHALF_OF` in that `env`: stdio clients pass only a few environment variables (`HOME`, `PATH` and the like) to the server, so a value exported in your shell doesn't reach it. Writes are recorded as an agent named by the MCP client (`actor.agent`), on behalf of `ARK_ON_BEHALF_OF`, or of the git user, with a note. An invalid `ARK_ON_BEHALF_OF` makes `adr mcp` exit 2 before serving.
 
+### Served skill
+
+`adr mcp` also serves its agent skill through the MCP Skills extension (`io.modelcontextprotocol/skills`, SEP-2640). A client that supports the extension lists the skill `adr` (`skill://adr/SKILL.md`) from the server it started, at that server's version (`serverInfo.version`), with no SKILL.md in the repository. The text is the string `adr init --skill` writes, so the two can't differ. The server's instructions name the skill and its URI, and a client without the extension can read `skill://adr/SKILL.md` with `resources/read`.
+
+| Client | Served skill | What to do |
+| --- | --- | --- |
+| Claude Code (since 2.1.331, public beta) | Lists it as `/adr:adr`, with approval per version | Nothing: the files are optional |
+| Kiro, Claude Desktop | Not listed as supporting the extension | Keep the files `adr init --skill` and `adr init --setup` write |
+
+Support as listed in the [MCP Skills extension's implementations](https://github.com/modelcontextprotocol/ext-skills/blob/main/docs/implementations.md) and the [extension client matrix](https://modelcontextprotocol.io/extensions/client-matrix), read on 9 December 2026. `init` still writes the file for every harness, so nothing breaks for a client without the extension; a harness that loads served skills may stop getting one once harness detection records it. `adr doctor` reports an installed SKILL.md that differs from the one the installed version serves (`skill-differs`) and says to delete it and run `adr init --setup`.
+
 ### Setting `ARK_ON_BEHALF_OF` in each harness
 
 `adr init --setup` writes MCP configs that pass `ARK_ON_BEHALF_OF` through from your environment and never hold its value. Set it where the harness can pass it on:

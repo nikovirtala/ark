@@ -116,9 +116,21 @@ So a repository that runs the tools only through `npx @nikovirtala/<tool>@<pin>`
 
 **Git hooks** cannot be committed. The session-start hook installs them if they are missing (below), and `doctor` reports them. `init --setup --prepare` also adds `"prepare": "npx -y @nikovirtala/<tool>@<version> hooks install || true"` to the `package.json` of a JavaScript repository, so installing dependencies installs the hooks; it is never written unasked, and an existing `scripts.prepare` is kept (R10).
 
+### Served skills
+
+`adr mcp` and `issues mcp` also serve their skill through the MCP Skills extension (`io.modelcontextprotocol/skills`, SEP-2640), from the same string `init` writes, so a client that supports the extension gets the skill of exactly the version it started, with no SKILL.md to keep in step (ADR afxyze6v, ?106). The skill's version is its server's version. The server's instructions name the skill and its URI (`skill://adr/SKILL.md`), which a client without the extension can read with `resources/read`.
+
+| Client | Served skills (9 December 2026) | Files |
+| --- | --- | --- |
+| Claude Code | Yes, since 2.1.331 (public beta): `/<server>:<skill>`, approved per version | Optional |
+| Kiro | Not listed as supporting the extension | Needed |
+| Claude Desktop | Not listed as supporting the extension | Needed |
+
+Sources: the [implementations list](https://github.com/modelcontextprotocol/ext-skills/blob/main/docs/implementations.md) of the extension's repository and the [extension client matrix](https://modelcontextprotocol.io/extensions/client-matrix). `init --skill` and `init --setup` write the SKILL.md for every harness, as before: stopping the file for a harness that loads served skills waits for harness detection (?75) and for client support that can be cited. Which harnesses get a file is one function in ledger (`skillFileHarnesses`), so that change is one edit.
+
 ### doctor
 
-`doctor` checks every piece in the table above against what the installed tool would write, and reports each gap with the command that fixes it: missing, outdated (written by an older version), changed by someone, or pointing at a version other than the one installed. It exits 1 when something is missing. `--fix-clone` also installs what is per clone, the git hooks and the index's merge driver, because that can never be wrong to install. A missing or out-of-date driver is a `clone-merge-driver` gap beside `clone-hooks`; neither makes doctor exit 1. It runs in the session-start hook and in CI as a warning.
+`doctor` checks every piece in the table above against what the installed tool would write, and reports each gap with the command that fixes it: missing, outdated (written by an older version), changed by someone, or pointing at a version other than the one installed. It also compares each installed SKILL.md (`.claude/skills/<tool>`, `.kiro/skills/<tool>`) with the one the installed version serves and writes, and reports a copy that differs as a `skill-differs` gap, with the fix (delete it and run `<tool> init --setup`); it never exits 1 for it, and a repository with no copy has no gap. It exits 1 when something is missing. `--fix-clone` also installs what is per clone, the git hooks and the index's merge driver, because that can never be wrong to install. A missing or out-of-date driver is a `clone-merge-driver` gap beside `clone-hooks`; neither makes doctor exit 1. It runs in the session-start hook and in CI as a warning.
 
 Both tools expose it as `<tool> doctor [--fix-clone]`, sharing one implementation in ledger that reuses the setup table (the same pieces `init` writes) and the ownership hashes in `ark-setup.lock`. A missing piece is the only gap that makes the exit code 1 (R5); an outdated, changed or wrong-version piece is reported with its fixing command but does not fail. `--fix-clone` reuses the git-hook install step (`hooks install`), so a session that starts without the clone's hooks installs them, or says why it cannot when another tool owns the hooks path (R6).
 
