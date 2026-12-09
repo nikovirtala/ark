@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9DD98S0TTXXPEMBYC89QG4N
+subject: 4tajgqxa
+type: linked
+at: 2026-12-09T12:43:34Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko@example.invalid
+data:
+  to: adr:afxyze6v
+  rel: implements
