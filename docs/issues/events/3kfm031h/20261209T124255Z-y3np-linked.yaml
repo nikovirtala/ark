@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9DD82JWAFQN2F1GZEP4Y3NP
+subject: 3kfm031h
+type: linked
+at: 2026-12-09T12:42:55Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko@example.invalid
+data:
+  to: 4tajgqxa
+  rel: relates-to

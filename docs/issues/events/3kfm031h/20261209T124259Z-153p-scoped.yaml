@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9DD86MMNBJPBFD86BNC153P
+subject: 3kfm031h
+type: scoped
+at: 2026-12-09T12:42:59Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko@example.invalid
+data:
+  set:
+    - packages/ledger/src/surfaces/setup-claude.ts
