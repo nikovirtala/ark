@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?89 | [Resolve conflicts in a generated index.md without a person](items/yzeb0ghr-resolve-conflicts-in-a-generated-index-md-without-a-person.md) | nikovirtala@users.noreply.github.com |  | 2026-11-28 |
+| ?107 | [The git hooks fail where the tools run only through npx](items/zfsvytyf-the-git-hooks-fail-where-the-tools-run-only-through-npx.md) | 244629292+kiro-agent@users.noreply.github.com | type:bug | 2026-12-09 |
 
 ## Ready
 
@@ -57,7 +58,6 @@
 | ?102 | [AGENTS.md written by init doesn't say how to set up a clone](items/z6c5794b-agents-md-written-by-init-doesnt-say-how-to-set-up-a-clone.md) |  | type:task | 2026-11-29 |
 | ?103 | [Our git hooks never run where core.hooksPath points at the repository's own hooks](items/an9xfqb9-our-git-hooks-never-run-where-core-hookspath-points-at-the.md) |  | type:bug | 2026-11-29 |
 | ?105 | [Let adr accept, reject, withdraw and deprecate take several decisions](items/t9bq27j9-let-adr-accept-reject-withdraw-and-deprecate-take-several.md) |  | type:feature | 2026-12-05 |
-| ?107 | [The git hooks fail where the tools run only through npx](items/zfsvytyf-the-git-hooks-fail-where-the-tools-run-only-through-npx.md) |  | type:bug | 2026-12-08 |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) |  |  | 2026-12-09 |
 
 ## Blocked
