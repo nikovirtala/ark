@@ -1,6 +1,7 @@
 import { parseOnBehalfOf } from "@nikovirtala/ledger";
 import { type McpServeOptions, serveMcp } from "@nikovirtala/ledger/mcp";
 import { openDecisionLog } from "../log.js";
+import { SKILL_MD } from "../skill.js";
 import { DECISION_TOOLS, decisionToolsAvailable } from "./policy.js";
 import { draftPrompt } from "./prompt.js";
 import { decisionResource, indexResource } from "./resources.js";
@@ -49,6 +50,7 @@ export async function serveAdrMcp(o: {
       resources: [indexResource(e)],
       resourceTemplates: [decisionResource(e)],
       prompts: [draftPrompt(e)],
+      skills: [{ name: "adr", text: SKILL_MD }],
     },
     {
       env: o.env,
