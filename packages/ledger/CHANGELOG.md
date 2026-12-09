@@ -1,5 +1,14 @@
 # @nikovirtala/ledger
 
+## 0.20.0
+
+### Minor Changes
+
+- 960d8dc: The git hooks and the index merge driver now run where the tools are only run through `npx`. They looked for `adr` and `issues` in the work tree's `node_modules/.bin` and on the PATH, so a repository with no `package.json` (its MCP config runs `npx @nikovirtala/<tool>@<version>`) failed every commit and push, and every rebase that touched an index fell back to a text merge. After those two places, the shims and the driver now run the version the repository pins through `npx -y -p @nikovirtala/<tool>@<version>`. `hooks install` and `doctor --fix-clone` record that version (`[setup.pins]`, else the version the MCP config pins, else the running tool's) in each `# ark-register:` line and in the driver; a shim or driver without one, written by an older release, behaves as before. `doctor` reports a shim or driver that records another version than the pin, or none, as a `clone-hooks` or `clone-merge-driver` gap. ledger's `HookRegistration` gains `version`, `installHooks`, `installMergeDriver`, `mergeDriverCommand` and `installToolHooks` take one, `mergeDriverState` returns the version the driver records, and `arkRunLines` takes `versions`; ledger also exports `toolPin` and `runLinesVersions`.
+- 00a5fb7: `adr mcp` and `issues mcp` now serve their agent skill through the MCP Skills extension (`io.modelcontextprotocol/skills`, SEP-2640), from the same text `init` writes, so a client that supports the extension (Claude Code) lists the skill of exactly the version it started, with no SKILL.md to keep in step. The server's instructions end with the skill's name and URI, and a client without the extension reads `skill://adr/SKILL.md` (or `skill://issues/SKILL.md`) with `resources/read`. The server info names the tool and its version. `init --skill` and `init --setup` still write the files for every harness. `doctor` reports an installed SKILL.md that differs from the one the installed version serves (`skill-differs`, never exit 1), with the fix.
+  
+  ledger's `serveMcp` moves to `@modelcontextprotocol/server` 2.4.0 (exact pin). A missing resource now answers -32602 instead of -32002, as the SDK answers it on every protocol revision. The capabilities say `listChanged: false` for tools, resources and prompts. `McpServerSpec` gains `skills`, `@nikovirtala/ledger/mcp` exports `skillUri`, `skillInstructions` and `SKILLS_CACHE_HINT`, `DoctorSpec` gains `skill`, `GapKind` gains `skill-differs`, and ledger exports `skillFileHarnesses`, `skillFileDirs` and `allSkillFileDirs`.
+
 ## 0.19.0
 
 ### Minor Changes
