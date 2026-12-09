@@ -2,6 +2,7 @@ import { parseOnBehalfOf } from "@nikovirtala/ledger";
 import { type McpServeOptions, serveMcp } from "@nikovirtala/ledger/mcp";
 import type { IssuesConfig } from "../config.js";
 import { openIssueLog } from "../log.js";
+import { SKILL_MD } from "../skill.js";
 import { CLOSE_TOOL, closeAvailability, REOPEN_REASON } from "./policy.js";
 import { issuesPrompts } from "./prompts.js";
 import { readTools } from "./read-tools.js";
@@ -74,6 +75,7 @@ export async function serveIssuesMcp(o: {
       resources: [indexResource(e), readyResource(e)],
       resourceTemplates: [issueResource(e)],
       prompts: issuesPrompts(e),
+      skills: [{ name: "issues", text: SKILL_MD }],
     },
     {
       env: o.env,
