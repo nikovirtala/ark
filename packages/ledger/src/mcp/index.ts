@@ -26,6 +26,7 @@ export {
   WRITE,
 } from "./inputs.js";
 export { serveMcp } from "./serve.js";
+export { SKILLS_CACHE_HINT, skillInstructions, skillUri } from "./skills.js";
 export type {
   McpAnnotations,
   McpContext,
@@ -36,6 +37,7 @@ export type {
   McpResourceTemplate,
   McpServeOptions,
   McpServerSpec,
+  McpSkill,
   McpTool,
   McpToolResult,
 } from "./types.js";

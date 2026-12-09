@@ -85,6 +85,14 @@ export interface McpPrompt {
   get(args: Readonly<Record<string, string>>, ctx: McpContext): Promise<string>;
 }
 
+/** An agent skill the server serves through the Skills extension (SEP-2640). */
+export interface McpSkill {
+  /** The skill's name: the folder in its URI (`skill://<name>/SKILL.md`) and its frontmatter `name`. */
+  readonly name: string;
+  /** The SKILL.md text: the string the tool's `init` writes, so the two can't differ. */
+  readonly text: string;
+}
+
 export interface McpServerSpec {
   /** The tool's name, such as `adr`: the server name and the prefix of every tool and prompt. */
   readonly name: string;
@@ -96,6 +104,11 @@ export interface McpServerSpec {
   readonly resources?: readonly McpResource[];
   readonly resourceTemplates?: readonly McpResourceTemplate[];
   readonly prompts?: readonly McpPrompt[];
+  /**
+   * Skills to serve through the Skills extension. The server's instructions end with a pointer
+   * to each, by name and URI. The skill's version is the server's `version`.
+   */
+  readonly skills?: readonly McpSkill[];
 }
 
 export interface McpServeOptions {
