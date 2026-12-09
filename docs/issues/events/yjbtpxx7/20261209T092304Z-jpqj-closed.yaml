@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9D1T4YWN0824KWAJD6DJPQJ
+subject: yjbtpxx7
+type: closed
+at: 2026-12-09T09:23:04Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: 244629292+kiro-agent@users.noreply.github.com
+reason: "1) The rebase completes with no node_modules and no global install: the merge driver runs the same ark_run, so after node_modules/.bin and the PATH it runs the pinned version through npx, and e2e-npx.test.ts rebases two branches that both wrote index.md and gets the merged file with a clean status; a run with the published issues 0.10.0 rebased two branches that each opened an issue and issues index --check passed. 2) The test covers a repository whose only way to run the tool is the pinned version: the same test, with a control where a driver without a version still stops on index.md."
+data:
+  resolution: done
