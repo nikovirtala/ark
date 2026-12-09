@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9D1EVPS2Z8Y82EFXMQ5HJGJ
+subject: r3gkqnvs
+type: opened
+at: 2026-12-09T09:16:54Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Record the prompts an agent works from, as an ark kind
+  template: feature
+  template_version: 1
