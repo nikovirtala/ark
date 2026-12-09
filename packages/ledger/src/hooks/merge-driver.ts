@@ -1,6 +1,6 @@
 import { InvalidArgumentError } from "../errors.js";
 import { type Git, requireWorkTree } from "../git/git.js";
-import { arkRunLines, shQuote } from "./shim.js";
+import { arkRunLines, runLinesVersions, shQuote } from "./shim.js";
 
 const TOOL = /^[a-z][a-z0-9-]*$/;
 
@@ -23,6 +23,19 @@ function assertTool(tool: string): void {
     throw new InvalidArgumentError(`invalid tool name: ${JSON.stringify(tool)}`);
 }
 
+/** What a tool's merge driver is written from. */
+export interface MergeDriverOptions {
+  readonly tool: string;
+  /** The tool's own prefix (`--root <root>`) when it can't find its log without it. */
+  readonly argv?: readonly string[];
+  /**
+   * The exact version the repository pins. With it the driver also runs the tool through `npx`
+   * when it is neither in `node_modules/.bin` nor on the PATH; without it (a driver an older
+   * release wrote) it doesn't.
+   */
+  readonly version?: string;
+}
+
 /** The `merge.<name>.name` value of an ark driver; another value means the driver isn't ark's. */
 const NAME_PREFIX = "ark ";
 const driverLabel = (tool: string) => `${NAME_PREFIX}${tool} index merge driver`;
@@ -32,17 +45,15 @@ const RECURSIVE = "text";
 
 /**
  * The shell command git runs as `merge.<tool>-index.driver`. It runs `<tool> [argv…] index --merge`
- * through the same `ark_run` the git hook shims use (the work tree's `node_modules/.bin`, then the
- * PATH). The tool exits 0 when it wrote the merged index to `%A`, and 1 when it left git's own
+ * through the same `ark_run` the git hook shims use: the work tree's `node_modules/.bin`, then the
+ * PATH, then, with a `version`, that exact version through `npx` ({@link arkRunLines}). The tool
+ * exits 0 when it wrote the merged index to `%A`, and 1 when it left git's own
  * text merge there with conflicts; both go to git as they are. Any other result (the tool isn't
  * installed, is too old to know `--merge`, or crashed) leaves `%A` as ours, so the command runs
  * git's text merge itself, and the merge stops or goes on as it would without the driver.
  * `argv` is the tool's own prefix (`--root <root>`) when it can't find its log without it.
  */
-export function mergeDriverCommand(o: {
-  readonly tool: string;
-  readonly argv?: readonly string[];
-}): string {
+export function mergeDriverCommand(o: MergeDriverOptions): string {
   assertTool(o.tool);
   const argv = (o.argv ?? []).map(shQuote).join(" ");
   const run = [
@@ -56,6 +67,7 @@ export function mergeDriverCommand(o: {
     ...arkRunLines({
       missing: `ark merge driver: '$tool' is not installed; git merged index.md as text. Run '$tool index' after the merge`,
       status: 127,
+      ...(o.version === undefined ? {} : { versions: { [o.tool]: o.version } }),
     }),
     run.join(" "),
     'status=$?; [ "$status" -le 1 ] && exit "$status"',
@@ -71,11 +83,13 @@ export interface MergeDriverStatus {
   /** `<tool>-index`. */
   readonly name: string;
   readonly state: MergeDriverState;
+  /** The version the clone's driver runs through `npx`; `null` for none, or no driver of ark's. */
+  readonly version: string | null;
 }
 
 type Wanted = { readonly name: string; readonly driver: string; readonly recursive: string };
 
-function wanted(o: { readonly tool: string; readonly argv?: readonly string[] }): Wanted {
+function wanted(o: MergeDriverOptions): Wanted {
   return {
     name: driverLabel(o.tool),
     driver: mergeDriverCommand(o),
@@ -97,7 +111,7 @@ async function configValue(git: Git, name: string, key: "name" | "driver" | "rec
  */
 export async function mergeDriverState(
   git: Git,
-  o: { readonly tool: string; readonly argv?: readonly string[] },
+  o: MergeDriverOptions,
 ): Promise<MergeDriverStatus> {
   requireWorkTree(git);
   const name = mergeDriverName(o.tool);
@@ -106,11 +120,18 @@ export async function mergeDriverState(
     configValue(git, name, "driver"),
     configValue(git, name, "recursive"),
   ]);
-  if (label === null && driver === null && recursive === null) return { name, state: "absent" };
-  if (label === null || !label.startsWith(NAME_PREFIX)) return { name, state: "foreign" };
+  if (label === null && driver === null && recursive === null)
+    return { name, state: "absent", version: null };
+  if (label === null || !label.startsWith(NAME_PREFIX)) {
+    return { name, state: "foreign", version: null };
+  }
   const w = wanted(o);
   const same = label === w.name && driver === w.driver && recursive === w.recursive;
-  return { name, state: same ? "current" : "outdated" };
+  return {
+    name,
+    state: same ? "current" : "outdated",
+    version: driver === null ? null : (runLinesVersions(driver)[o.tool] ?? null),
+  };
 }
 
 /** What `installMergeDriver` and `uninstallMergeDriver` did. */
@@ -126,7 +147,7 @@ export interface MergeDriverResult {
  */
 export async function installMergeDriver(
   git: Git,
-  o: { readonly tool: string; readonly argv?: readonly string[] },
+  o: MergeDriverOptions,
 ): Promise<MergeDriverResult> {
   const { name, state } = await mergeDriverState(git, o);
   if (state === "foreign") return { name, action: "foreign" };
