@@ -1,10 +1,13 @@
 import { chmod, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { installHooks } from "../hooks/install.js";
+import { installMergeDriver } from "../hooks/merge-driver.js";
 import { exampleMachineKind as kind } from "../testing/example-machine-kind.js";
 import { createTempRepo, type TempRepo } from "../testing/temp-repo.js";
 import { type DoctorSpec, runDoctor } from "./doctor.js";
 import { applySetup, type SetupPiece } from "./setup.js";
+import { toolHookCommands } from "./tool-hooks.js";
 import { openToolLog } from "./tool-log.js";
 
 const repos: TempRepo[] = [];
@@ -193,6 +196,68 @@ describe("runDoctor: the merge driver for a committed index.md", () => {
     expect((await run(plain, { fixClone: true })).fixedClone).toHaveLength(4);
     const r = await repo(files);
     expect((await run(r, { gitHooks: false })).gaps).toEqual([]);
+  });
+});
+
+describe("runDoctor: the version the hooks and the merge driver run through npx (?107, ?97)", () => {
+  const files = { "README.md": "x\n", "widget.toml": '[log]\nindex = "committed"\n' };
+  const run = async (r: TempRepo, version: string, o: { fixClone?: boolean } = {}) =>
+    runDoctor(
+      await open(r),
+      { format: "widget-doctor/v1", gitHooks: true, ...spec([], version) },
+      { fixClone: o.fixClone ?? false },
+    );
+  const kinds = (doc: { gaps: readonly { kind: string }[] }) => doc.gaps.map((g) => g.kind);
+
+  it("--fix-clone records the installed version in the shims and the driver, and nothing is left", async () => {
+    const r = await repo(files);
+    expect(kinds(await run(r, "1.0.0", { fixClone: true }))).toEqual([]);
+    expect(await readFile(join(r.git.gitDir, "hooks/pre-push"), "utf8")).toContain(
+      '"version":"1.0.0"',
+    );
+    const out = await r.git.run(["config", "--local", "--get", "merge.widget-index.driver"]);
+    expect(Buffer.from(out.stdout).toString("utf8")).toContain("widget) pin=1.0.0 ;;");
+    expect(kinds(await run(r, "1.0.0"))).toEqual([]);
+  });
+
+  it("reports hooks and a driver that record another version, and --fix-clone updates them", async () => {
+    const r = await repo(files);
+    await run(r, "1.0.0", { fixClone: true });
+    const doc = await run(r, "1.1.0");
+    expect(kinds(doc)).toEqual(["clone-hooks", "clone-merge-driver"]);
+    expect(doc.gaps[0]?.message).toContain("record 1.0.0, not the pinned 1.1.0");
+    expect(doc.gaps[0]?.message).toContain("widget doctor --fix-clone");
+    expect(doc.gaps[1]?.message).toContain("records 1.0.0, not the pinned 1.1.0");
+    expect(doc.exit).toBe(0);
+    const fixed = await run(r, "1.1.0", { fixClone: true });
+    expect(fixed.fixedClone).toHaveLength(5);
+    expect(kinds(fixed)).toEqual([]);
+    expect(await readFile(join(r.git.gitDir, "hooks/pre-push"), "utf8")).toContain(
+      '"version":"1.1.0"',
+    );
+  });
+
+  it("reports hooks and a driver an older release wrote, with no version", async () => {
+    const r = await repo(files);
+    const log = await open(r);
+    await installHooks(r.git, { tool: "widget", commands: toolHookCommands(log, "widget") });
+    await installMergeDriver(r.git, { tool: "widget" });
+    const doc = await run(r, "1.0.0");
+    expect(kinds(doc)).toEqual(["clone-hooks", "clone-merge-driver"]);
+    expect(doc.gaps[0]?.message).toContain("record no version, not the pinned 1.0.0");
+    expect(doc.gaps[1]?.message).toContain("records no version, not the pinned 1.0.0");
+  });
+
+  it("takes the pin from [setup.pins] before the installed version", async () => {
+    const r = await repo({
+      ...files,
+      "widget.toml": `${files["widget.toml"]}\n[setup.pins]\nwidget = "0.5.0"\n`,
+    });
+    await run(r, "1.0.0", { fixClone: true });
+    expect(await readFile(join(r.git.gitDir, "hooks/pre-push"), "utf8")).toContain(
+      '"version":"0.5.0"',
+    );
+    expect(kinds(await run(r, "1.0.0"))).toEqual([]);
   });
 });
 

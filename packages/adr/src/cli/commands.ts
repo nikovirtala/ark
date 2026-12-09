@@ -81,7 +81,7 @@ export function adrCli(version: string): ToolCli {
       linkCommand,
       scopeCommand,
       indexCommand,
-      hooksCommand,
+      hooksCommand(version),
       adrDoctorCommand(version),
       forCommand,
       listCommand,

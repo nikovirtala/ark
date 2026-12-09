@@ -110,6 +110,7 @@ export {
 } from "./hooks/install.js";
 export {
   installMergeDriver,
+  type MergeDriverOptions,
   type MergeDriverResult,
   type MergeDriverState,
   type MergeDriverStatus,
@@ -126,6 +127,7 @@ export {
   type HookRegistration,
   parseShim,
   renderShim,
+  runLinesVersions,
 } from "./hooks/shim.js";
 export { type HookManager, hookSnippet } from "./hooks/snippets.js";
 export { CROCKFORD, decodeCrockford, encodeCrockford } from "./identity/crockford.js";
@@ -318,6 +320,7 @@ export {
   claudeDenyRules,
   defaultPrepare,
   type SetupPins,
+  toolPin,
   toolSetup,
 } from "./surfaces/ark-setup.js";
 export {

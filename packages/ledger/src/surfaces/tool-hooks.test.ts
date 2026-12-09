@@ -133,6 +133,25 @@ describe("installToolHooks, uninstallToolHooks and printToolHooks", () => {
       expect((await uninstallToolHooks(log, SPEC)).mergeDriver?.action).toBe("absent");
     });
 
+    it("with a version, records it in the shims and the driver; reinstalling keeps it", async () => {
+      const r = await repo(files);
+      const log = await open(r);
+      const doc = await installToolHooks(log, SPEC, { version: "1.2.3" });
+      expect(doc.mergeDriver?.action).toBe("installed");
+      expect(await driver(r, "driver")).toContain("widget) pin=1.2.3 ;;");
+      expect(await readFile(join(r.git.gitDir, "hooks/pre-commit"), "utf8")).toContain(
+        '"tool":"widget","argv":["hooks","run","pre-commit"],"version":"1.2.3"',
+      );
+      const again = await installToolHooks(log, SPEC, { version: "1.2.3" });
+      expect(again.written).toEqual([]);
+      expect(again.mergeDriver?.action).toBe("unchanged");
+      // Without a version (a caller that has none) the registrations lose theirs: today's shim.
+      await installToolHooks(log, SPEC);
+      expect(await readFile(join(r.git.gitDir, "hooks/pre-commit"), "utf8")).not.toContain(
+        "version",
+      );
+    });
+
     it("updates an out-of-date driver and leaves one that isn't ark's, with a note", async () => {
       const r = await repo(files);
       const log = await open(r);

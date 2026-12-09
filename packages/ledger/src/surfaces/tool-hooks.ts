@@ -14,6 +14,7 @@ import {
 import { hookRegistrations, type ToolHookRegistration } from "../hooks/registrations.js";
 import { HOOK_NAMES, type HookName } from "../hooks/shim.js";
 import { type HookManager, hookSnippet } from "../hooks/snippets.js";
+import { toolPin } from "./ark-setup.js";
 import { commitsIndex, type ToolLog } from "./tool-log.js";
 
 /** `<tool> hooks … --json`, such as `adr-hooks/v1`; `hooks run` prints `ledger-findings/v1`. */
@@ -116,18 +117,28 @@ export function toolHooksResult<F extends string>(
  * then throws `HookConflictError` (exit 2), naming each conflict and the `print` command. A log
  * with `[log] index = "committed"` also gets its merge driver for `index.md` in the clone's config
  * (`installMergeDriver`), whatever the hooks' conflicts; one that ark didn't write is left, with a
- * note.
+ * note. With `o.version`, the version of the running tool, the shims and the driver also run the
+ * tool through `npx` at the version the repository pins (`toolPin`) when it is neither in
+ * `node_modules/.bin` nor on the PATH.
  */
 export async function installToolHooks<F extends string>(
   log: ToolLog,
   spec: ToolHooksSpec<F>,
+  o: { readonly version?: string } = {},
 ): Promise<ToolHooksJson<F> & { readonly notes?: readonly string[] }> {
+  const pin = o.version === undefined ? null : await toolPin(log, spec.tool, o.version);
+  const version = pin === null ? {} : { version: pin };
   const driver = commitsIndex(log)
-    ? await installMergeDriver(log.git, { tool: spec.tool, argv: toolRootArgs(log, spec.tool) })
+    ? await installMergeDriver(log.git, {
+        tool: spec.tool,
+        argv: toolRootArgs(log, spec.tool),
+        ...version,
+      })
     : null;
   const r = await installHooks(log.git, {
     tool: spec.tool,
     commands: toolHookCommands(log, spec.tool),
+    ...version,
   });
   assertNoHookConflicts(r, { tool: spec.tool });
   return {

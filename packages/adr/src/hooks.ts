@@ -37,10 +37,15 @@ export function decisionHookCommands(
 /**
  * Registers adr's four commands in ledger's shims, one per hook and shared with other ark tools
  * (design 2b D4). With `core.hooksPath` set or a foreign hook file present, it writes the rest and
- * then throws `HookConflictError` (exit 2), naming each conflict and the `print` command.
+ * then throws `HookConflictError` (exit 2), naming each conflict and the `print` command. With
+ * `version`, the running adr's, the shims and the merge driver also run the version the repository
+ * pins through `npx` where adr is neither installed nor on the PATH.
  */
-export function installDecisionHooks(log: DecisionLog): Promise<HooksResultJson> {
-  return installToolHooks(log, SPEC);
+export function installDecisionHooks(
+  log: DecisionLog,
+  o: { readonly version?: string } = {},
+): Promise<HooksResultJson> {
+  return installToolHooks(log, SPEC, o);
 }
 
 /** Removes adr from every shim; a shim left with no tool is deleted. */

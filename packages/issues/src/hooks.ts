@@ -48,10 +48,15 @@ export function issueHookCommands(log: IssueLog): Partial<Record<HookName, reado
 /**
  * Registers issues' commands in ledger's shims, one per hook and shared with other ark tools
  * (ADR-0011). With `core.hooksPath` set or a foreign hook file present, it writes the rest and
- * then throws `HookConflictError` (exit 2), naming each conflict and the `print` command.
+ * then throws `HookConflictError` (exit 2), naming each conflict and the `print` command. With
+ * `version`, the running issues', the shims and the merge driver also run the version the
+ * repository pins through `npx` where issues is neither installed nor on the PATH.
  */
-export async function installIssueHooks(log: IssueLog): Promise<IssueHooksJson> {
-  return result(await installToolHooks(log, SPEC));
+export async function installIssueHooks(
+  log: IssueLog,
+  o: { readonly version?: string } = {},
+): Promise<IssueHooksJson> {
+  return result(await installToolHooks(log, SPEC, o));
 }
 
 /** Removes issues from every shim; a shim left with no tool is deleted. */
