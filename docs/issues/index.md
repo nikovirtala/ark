@@ -6,7 +6,6 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?89 | [Resolve conflicts in a generated index.md without a person](items/yzeb0ghr-resolve-conflicts-in-a-generated-index-md-without-a-person.md) | nikovirtala@users.noreply.github.com |  | 2026-11-28 |
-| ?97 | [The index merge driver does nothing where the tools run only through npx](items/yjbtpxx7-the-index-merge-driver-does-nothing-where-the-tools-run-only.md) | 244629292+kiro-agent@users.noreply.github.com | type:bug | 2026-12-09 |
 
 ## Ready
 
@@ -70,6 +69,7 @@
 
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
+| ?97 | [The index merge driver does nothing where the tools run only through npx](items/yjbtpxx7-the-index-merge-driver-does-nothing-where-the-tools-run-only.md) | 244629292+kiro-agent@users.noreply.github.com | type:bug | 2026-12-09 |
 | ?107 | [The git hooks fail where the tools run only through npx](items/zfsvytyf-the-git-hooks-fail-where-the-tools-run-only-through-npx.md) | 244629292+kiro-agent@users.noreply.github.com | type:bug | 2026-12-09 |
 | ?74 | [init --setup writes ark's own setup into other repositories](items/d37cvwm7-init-setup-writes-arks-own-setup-into-other-repositories.md) | nikovirtala@users.noreply.github.com |  | 2026-11-28 |
 | ?86 | [fold the logs' event files in GitHub pull request diffs](items/az32q93t-fold-the-logs-event-files-in-github-pull-request-diffs.md) | niko.virtala@hey.com |  | 2026-11-28 |
@@ -89,6 +89,5 @@
 | ?39 | [Share the config keys adr and issues both read in ledger](items/bdxj8s17-share-the-config-keys-adr-and-issues-both-read-in-ledger.md) | nikovirtala@users.noreply.github.com |  | 2026-10-31 |
 | ?40 | [Share the index command and its freshness check in ledger](items/g4nkb621-share-the-index-command-and-its-freshness-check-in-ledger.md) | nikovirtala@users.noreply.github.com |  | 2026-10-31 |
 | ?47 | [Test init's index recovery hint and stale-index note in adr and issues](items/1e6ygf2s-test-inits-index-recovery-hint-and-stale-index-note-in-adr.md) | nikovirtala@users.noreply.github.com |  | 2026-10-31 |
-| ?44 | [Share the for-path lookup and the template listing in ledger](items/bstz5kyj-share-the-for-path-lookup-and-the-template-listing-in-ledger.md) | nikovirtala@users.noreply.github.com |  | 2026-10-31 |
 
 <!-- ledger-index/v1 numbers: 65qt4pp3=1 pcmzc2dz=2 1w06qws8=3 6930v8w9=4 f4f25st2=5 jdpc6bn7=6 m5xh8bkd=7 cqpzxvcs=8 984qb8rg=9 wy4r966a=10 vpq5v23q=11 3gyr85xq=12 0megpv2e=13 qy2ch92c=14 516asy8r=15 s3v2jada=16 f3my0702=17 1fgqfkf3=18 exnj9tym=19 wedm13pe=20 7n5e4nkf=21 bd0nsd5s=22 j897bps4=23 688fexss=24 na46n52h=25 def9qp6q=26 0vckaxpf=27 9v1rd2xt=28 mvz52a5s=29 c181sywx=30 vg2acrhm=31 66c2zs20=32 5z5rsn65=33 tcwy0e79=34 g84z3z2t=35 r2nj95bs=36 838e32bj=37 7zzt1n0x=38 bdxj8s17=39 g4nkb621=40 hw8h6qt0=41 g0qddk0t=42 nb1rxznb=43 bstz5kyj=44 f0eskrvw=45 4134kcnt=46 1e6ygf2s=47 1dxqyzxt=48 am7ghfmb=49 b3ny9n1w=50 vw51h1jx=51 86tbn2ym=52 6h2mvcse=53 489m7ag1=54 ww9n0z55=55 ja27z1g7=56 rhb2vwnt=57 8706c0vk=58 cxas6afn=59 ram953kt=60 t9vg1qty=61 m1wr4sj5=62 enawzck5=63 8sts9vt4=64 zw2a7vx4=65 rkk6e8ez=66 g16n0509=67 v61hnnfb=68 1ekmrqax=69 2bewx0nv=70 wg6ga7sd=71 gb0dft28=72 95yvfzr2=73 d37cvwm7=74 paf917nq=75 22qmqt5y=76 kwcjqe6c=77 qpcdxp42=78 gx4hdsde=79 690hzw0j=80 31n4csh4=81 5bxmyspv=82 73arqfty=83 acc99x0k=84 vgpy8v9m=85 az32q93t=86 8tyz4jed=87 1b8j22n2=88 yzeb0ghr=89 8y1dbkqj=90 23ddcbh8=91 y7705wtm=92 2hsytc9g=93 y2s1wmtf=94 22v6zrpw=95 m4n2267e=96 yjbtpxx7=97 gbkg87xg=98 01kv9s2r=99 x4c2bsqv=100 r6pmfd94=101 z6c5794b=102 an9xfqb9=103 3pbmv61v=104 t9bq27j9=105 4tajgqxa=106 zfsvytyf=107 -->
