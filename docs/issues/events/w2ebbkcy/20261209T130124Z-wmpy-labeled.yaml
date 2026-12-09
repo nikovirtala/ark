@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9DE9Y0HV6PK7JKXHRSQWMPY
+subject: w2ebbkcy
+type: labeled
+at: 2026-12-09T13:01:24Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko@example.invalid
+data:
+  set:
+    - type:task
