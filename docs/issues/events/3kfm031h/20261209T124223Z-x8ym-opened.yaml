@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9DD735FD0K5Z0PZZDSGX8YM
+subject: 3kfm031h
+type: opened
+at: 2026-12-09T12:42:23Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko@example.invalid
+data:
+  title: Stop writing SKILL.md for harnesses that load served skills
+  template: task
+  template_version: 1
