@@ -100,10 +100,10 @@ describe("issues mcp resources", { timeout: 60_000 }, () => {
   it("answers unknown, malformed and qualified ids with JSON-RPC errors", async () => {
     const { client } = await setup();
     const cases: [string, number, string][] = [
-      ["issues://issue/?2", -32002, "resource not found: issues://issue/?2"],
-      ["issues://issue/zzzzzzzz", -32002, "resource not found: issues://issue/zzzzzzzz"],
-      ["issues://issue/99", -32002, "resource not found"],
-      ["issues://nothing", -32002, "resource not found"],
+      ["issues://issue/?2", -32602, "resource not found: issues://issue/?2"],
+      ["issues://issue/zzzzzzzz", -32602, "resource not found: issues://issue/zzzzzzzz"],
+      ["issues://issue/99", -32602, "resource not found"],
+      ["issues://nothing", -32602, "resource not found"],
       ["issues://issue/a%3Ab", -32602, "is in another log"],
       [`issues://issue/${"x".repeat(65)}`, -32602, "at most 64 characters"],
       ["issues://issue/%ZZ", -32602, "malformed resource URI"],

@@ -1,17 +1,10 @@
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import {
-  CallToolRequestSchema,
-  ErrorCode,
-  GetPromptRequestSchema,
-  ListPromptsRequestSchema,
-  ListResourcesRequestSchema,
-  ListResourceTemplatesRequestSchema,
-  ListToolsRequestSchema,
-  McpError,
-  ReadResourceRequestSchema,
-} from "@modelcontextprotocol/sdk/types.js";
+  McpServer,
+  ProtocolError,
+  ProtocolErrorCode,
+  type Transport,
+} from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import type { ValidateFunction } from "ajv/dist/2020.js";
 import { InvalidArgumentError, type JsonValue, LedgerError, UsageError } from "../errors.js";
 import { invalidateGitOperation, withNewGitOperation } from "../git/operation.js";
@@ -28,8 +21,6 @@ import type {
 import { compileUriTemplate, type UriTemplate } from "./uri.js";
 import { compileInputSchema, formatInputErrors } from "./validate.js";
 
-/** MCP's code for a resource that doesn't exist. */
-const RESOURCE_NOT_FOUND = -32002;
 const MAX_PROMPT_ARGUMENT = 1000;
 
 const SERVER_NAME = /^[a-z][a-z0-9-]{0,31}$/;
@@ -93,16 +84,17 @@ function checkSpec(spec: McpServerSpec): {
 function requestError(
   err: unknown,
   o: { readonly server: string; readonly stderr: { write(s: string): void } },
-): McpError {
-  if (err instanceof McpError) return err;
-  if (err instanceof UsageError) return new McpError(ErrorCode.InvalidParams, err.message);
+): ProtocolError {
+  if (err instanceof ProtocolError) return err;
+  if (err instanceof UsageError)
+    return new ProtocolError(ProtocolErrorCode.InvalidParams, err.message);
   if (err instanceof LedgerError) {
-    return new McpError(ErrorCode.InternalError, `${err.code}: ${err.message}`);
+    return new ProtocolError(ProtocolErrorCode.InternalError, `${err.code}: ${err.message}`);
   }
   const message = err instanceof Error ? err.message : String(err);
   const stack = err instanceof Error && err.stack !== undefined ? `${err.stack}\n` : "";
   o.stderr.write(`${o.server}: internal error: ${message}\n${stack}`);
-  return new McpError(ErrorCode.InternalError, `internal error: ${message}`);
+  return new ProtocolError(ProtocolErrorCode.InternalError, `internal error: ${message}`);
 }
 
 const resourceText = (c: McpResourceContent) =>
@@ -115,7 +107,8 @@ function promptArguments(
 ): Record<string, string> {
   const args = { ...(given ?? {}) };
   const declared = new Set(prompt.arguments.map((a) => a.name));
-  const invalid = (why: string) => new McpError(ErrorCode.InvalidParams, `${prompt.name}: ${why}`);
+  const invalid = (why: string) =>
+    new ProtocolError(ProtocolErrorCode.InvalidParams, `${prompt.name}: ${why}`);
   for (const [name, value] of Object.entries(args)) {
     if (!declared.has(name)) throw invalid(`unknown argument ${name}`);
     if (typeof value !== "string") throw invalid(`argument ${name} must be a string`);
@@ -180,17 +173,21 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
   const prompts = spec.prompts ?? [];
   const fail = { server: spec.name, stderr };
 
-  const server = new Server(
+  const mcp = new McpServer(
     { name: spec.name, version: spec.version },
     {
+      // No server here pushes list changes, and the SDK would otherwise say it does.
       capabilities: {
-        tools: {},
-        ...(resources.length > 0 || resourceTemplates.length > 0 ? { resources: {} } : {}),
-        ...(prompts.length > 0 ? { prompts: {} } : {}),
+        tools: { listChanged: false },
+        ...(resources.length > 0 || resourceTemplates.length > 0
+          ? { resources: { listChanged: false } }
+          : {}),
+        ...(prompts.length > 0 ? { prompts: { listChanged: false } } : {}),
       },
       ...(spec.instructions === undefined ? {} : { instructions: spec.instructions }),
     },
   );
+  const server = mcp.server;
   const context = (): McpContext => {
     const client = server.getClientVersion();
     return {
@@ -199,18 +196,18 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
     };
   };
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+  server.setRequestHandler("tools/list", async () => ({
     tools: spec.tools.map(listedTool) as never,
   }));
-  server.setRequestHandler(CallToolRequestSchema, (req) =>
+  server.setRequestHandler("tools/call", (req) =>
     queue.run(() =>
       withNewGitOperation(async () => {
         const { name } = req.params;
         const tool = tools.get(name);
         if (tool === undefined) {
           const reason = Object.hasOwn(unavailable, name) ? unavailable[name] : undefined;
-          throw new McpError(
-            ErrorCode.InvalidParams,
+          throw new ProtocolError(
+            ProtocolErrorCode.InvalidParams,
             reason === undefined ? `unknown tool ${name}` : `${name} is not available: ${reason}`,
           );
         }
@@ -230,7 +227,7 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
   );
 
   if (resources.length > 0 || resourceTemplates.length > 0) {
-    server.setRequestHandler(ListResourcesRequestSchema, async () => ({
+    server.setRequestHandler("resources/list", async () => ({
       resources: resources.map((r) => ({
         uri: r.uri,
         name: r.name,
@@ -239,7 +236,7 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
         mimeType: r.mimeType,
       })),
     }));
-    server.setRequestHandler(ListResourceTemplatesRequestSchema, async () => ({
+    server.setRequestHandler("resources/templates/list", async () => ({
       resourceTemplates: resourceTemplates.map((r) => ({
         uriTemplate: r.uriTemplate,
         name: r.name,
@@ -248,11 +245,12 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
         mimeType: r.mimeType,
       })),
     }));
-    server.setRequestHandler(ReadResourceRequestSchema, (req) =>
+    server.setRequestHandler("resources/read", (req) =>
       queue.run(() =>
         withNewGitOperation(async () => {
           const { uri } = req.params;
-          const notFound = () => new McpError(RESOURCE_NOT_FOUND, `resource not found: ${uri}`);
+          const notFound = () =>
+            new ProtocolError(ProtocolErrorCode.InvalidParams, `resource not found: ${uri}`);
           let content: McpResourceContent | null = null;
           let mimeType = "";
           try {
@@ -277,7 +275,7 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
     );
   }
   if (prompts.length > 0) {
-    server.setRequestHandler(ListPromptsRequestSchema, async () => ({
+    server.setRequestHandler("prompts/list", async () => ({
       prompts: prompts.map((p) => ({
         name: p.name,
         ...(p.title === undefined ? {} : { title: p.title }),
@@ -285,12 +283,15 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
         arguments: p.arguments.map((a) => ({ ...a })),
       })),
     }));
-    server.setRequestHandler(GetPromptRequestSchema, (req) =>
+    server.setRequestHandler("prompts/get", (req) =>
       queue.run(() =>
         withNewGitOperation(async () => {
           const prompt = prompts.find((p) => p.name === req.params.name);
           if (prompt === undefined) {
-            throw new McpError(ErrorCode.InvalidParams, `unknown prompt ${req.params.name}`);
+            throw new ProtocolError(
+              ProtocolErrorCode.InvalidParams,
+              `unknown prompt ${req.params.name}`,
+            );
           }
           const args = promptArguments(prompt, req.params.arguments);
           let text: string;
@@ -308,12 +309,12 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
     );
   }
 
-  await serve(server, queue, { stderr, name: spec.name, transport: o.transport });
+  await serve(mcp, queue, { stderr, name: spec.name, transport: o.transport });
 }
 
 /** Connects and waits until the client goes away, then closes after the running request. */
 async function serve(
-  server: Server,
+  mcp: McpServer,
   queue: { idle(): Promise<void> },
   o: {
     readonly stderr: { write(s: string): void };
@@ -322,18 +323,21 @@ async function serve(
   },
 ): Promise<void> {
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
-  server.onclose = () => end();
-  server.onerror = (err) => o.stderr.write(`${o.name}: warning: ${err.message}\n`);
-  let transport = o.transport;
-  if (transport === undefined) {
-    transport = new StdioServerTransport();
-    // StdioServerTransport doesn't watch for the end of stdin, so the process would stay up
-    // after the client closed it.
+  mcp.server.onclose = () => end();
+  mcp.server.onerror = (err) => o.stderr.write(`${o.name}: warning: ${err.message}\n`);
+  if (o.transport === undefined) {
+    const handle = serveStdio(() => mcp, {
+      onerror: (err) => o.stderr.write(`${o.name}: warning: ${err.message}\n`),
+    });
     process.stdin.once("end", () => end());
     process.stdin.once("close", () => end());
+    await ended;
+    await queue.idle();
+    await handle.close();
+    return;
   }
-  await server.connect(transport);
+  await mcp.connect(o.transport);
   await ended;
   await queue.idle();
-  await server.close();
+  await mcp.close();
 }

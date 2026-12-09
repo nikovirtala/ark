@@ -399,7 +399,7 @@ describe("adr mcp over stdio (built)", () => {
         expect.stringContaining("read adr://decision/ADR-0002 instead."),
       ]);
       const missing = await mcpError(s.client.readResource({ uri: "adr://decision/zzzzzzzz" }));
-      expect(missing.code).toBe(-32002);
+      expect(missing.code).toBe(-32602);
       const qualified = await mcpError(s.client.readResource({ uri: "adr://decision/a:b" }));
       expect(qualified.code).toBe(-32602);
       expect(qualified.message).toContain("in another log");

@@ -1,4 +1,4 @@
-import { McpError } from "@modelcontextprotocol/sdk/types.js";
+import { ProtocolError } from "@modelcontextprotocol/server";
 import { describe, expect, it } from "vitest";
 import { InvalidArgumentError } from "../errors.js";
 import { compileUriTemplate } from "./uri.js";
@@ -49,8 +49,10 @@ describe("compileUriTemplate", () => {
     } catch (e) {
       err = e;
     }
-    expect(err).toBeInstanceOf(McpError);
-    expect((err as McpError).code).toBe(-32602);
-    expect((err as McpError).message).toContain("malformed resource URI adr://decision/%E0%A4%A");
+    expect(err).toBeInstanceOf(ProtocolError);
+    expect((err as ProtocolError).code).toBe(-32602);
+    expect((err as ProtocolError).message).toContain(
+      "malformed resource URI adr://decision/%E0%A4%A",
+    );
   });
 });

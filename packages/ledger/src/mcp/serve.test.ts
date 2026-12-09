@@ -352,9 +352,13 @@ describe("serveMcp tools", () => {
 describe("serveMcp resources", () => {
   it("advertises resources and prompts only when the spec has them", async () => {
     const { client } = await connect({ tools: [echo] });
-    expect(client.getServerCapabilities()).toEqual({ tools: {} });
+    expect(client.getServerCapabilities()).toEqual({ tools: { listChanged: false } });
     const both = await connect({ resources: [index], prompts: [prompt] });
-    expect(both.client.getServerCapabilities()).toEqual({ tools: {}, resources: {}, prompts: {} });
+    expect(both.client.getServerCapabilities()).toEqual({
+      tools: { listChanged: false },
+      resources: { listChanged: false },
+      prompts: { listChanged: false },
+    });
   });
 
   it("lists resources and templates", async () => {
@@ -390,8 +394,8 @@ describe("serveMcp resources", () => {
   });
 
   it.each<[string, number, string]>([
-    ["t://item/gone", -32002, "resource not found: t://item/gone"],
-    ["t://other", -32002, "resource not found: t://other"],
+    ["t://item/gone", -32602, "resource not found: t://item/gone"],
+    ["t://other", -32602, "resource not found: t://other"],
     ["t://item/bad", -32602, "invalid item bad"],
     ["t://item/%E0%A4%A", -32602, "malformed resource URI"],
     ["t://item/cfg", -32603, "config: bad config"],
