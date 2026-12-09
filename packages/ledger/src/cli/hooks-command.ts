@@ -15,13 +15,18 @@ export interface HooksCommandOptions<L extends { readonly notes: readonly string
   readonly possessive?: string;
   /** `--manager`'s placeholder and help line; without it `--help` lists the option without them. */
   readonly manager?: { readonly value: string; readonly help: string };
+  /** The running tool's version, which `install` records for the `npx` fallback (`toolPin`). */
+  readonly version?: string;
   /** Opens the tool's log with the work-tree or the index reader. */
   open(ctx: {
     readonly io: CliIO;
     readonly flags: GlobalFlags;
     readonly reader: "worktree" | "index";
   }): Promise<L>;
-  install(log: L): Promise<ToolHooksJson & { readonly notes?: readonly string[] }>;
+  install(
+    log: L,
+    o: { readonly version?: string },
+  ): Promise<ToolHooksJson & { readonly notes?: readonly string[] }>;
   uninstall(log: L): Promise<ToolHooksJson>;
   print(log: L, manager: HookManager): ToolHooksJson;
   /** The pre-commit step (`runPreCommitHook`). */
@@ -91,7 +96,7 @@ export function hooksCommand<L extends { readonly notes: readonly string[] }>(
         case "install": {
           noArgument();
           const log = await open("worktree");
-          const doc = await o.install(log);
+          const doc = await o.install(log, o.version === undefined ? {} : { version: o.version });
           const lines = [
             ...[...doc.written, ...doc.unchanged]
               .map((p) => `${doc.written.includes(p) ? "wrote" : "unchanged"} ${p}`)

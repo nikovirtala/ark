@@ -1,6 +1,7 @@
 import { installHooks, readHookRegistry } from "../hooks/install.js";
 import { installMergeDriver, mergeDriverState } from "../hooks/merge-driver.js";
 import { isUnexpandedPlaceholder } from "./actor.js";
+import { toolPin } from "./ark-setup.js";
 import { type PieceState, pieceStates, type SetupPiece } from "./setup.js";
 import type { Harness } from "./setup-claude.js";
 import { foreignDriverNote, toolHookCommands, toolRootArgs } from "./tool-hooks.js";
@@ -199,6 +200,7 @@ export async function runDoctor(
   o: RunDoctorOptions = {},
 ): Promise<DoctorResult> {
   const states = await pieceStates(log.git, spec.pieces);
+  const pin = await toolPin(log, spec.tool, spec.installedVersion);
   const gaps: Gap[] = [];
   const pieces = states.map((s) => {
     const gap = gapFor(spec.tool, s);
@@ -210,11 +212,11 @@ export async function runDoctor(
   const notes: string[] = [];
   const fixedClone: string[] = [];
   if (o.fixClone === true) {
-    await fixClone(log, spec.tool, fixedClone, notes);
+    await fixClone(log, spec.tool, pin, fixedClone, notes);
   }
   const cloneGaps =
     spec.gitHooks === true
-      ? [await missingGitHooks(log, spec.tool), await missingMergeDriver(log, spec.tool)]
+      ? [await missingGitHooks(log, spec.tool, pin), await missingMergeDriver(log, spec.tool, pin)]
       : [];
   for (const cloneGap of cloneGaps) {
     if (cloneGap === null) continue;
@@ -240,16 +242,26 @@ export async function runDoctor(
 async function fixClone(
   log: ToolLog,
   tool: string,
+  pin: string | null,
   fixedClone: string[],
   notes: string[],
 ): Promise<void> {
+  const version = pin === null ? {} : { version: pin };
   if (commitsIndex(log)) {
-    const d = await installMergeDriver(log.git, { tool, argv: toolRootArgs(log, tool) });
+    const d = await installMergeDriver(log.git, {
+      tool,
+      argv: toolRootArgs(log, tool),
+      ...version,
+    });
     if (d.action === "installed" || d.action === "updated")
       fixedClone.push(`merge driver ${d.name}`);
     if (d.action === "foreign") notes.push(foreignDriverNote(tool, d.name));
   }
-  const r = await installHooks(log.git, { tool, commands: toolHookCommands(log, tool) });
+  const r = await installHooks(log.git, {
+    tool,
+    commands: toolHookCommands(log, tool),
+    ...version,
+  });
   for (const path of r.written) fixedClone.push(path);
   for (const c of r.conflicts) {
     if (c.reason === "hooks-path") {
@@ -268,15 +280,30 @@ async function fixClone(
  * The gap for git hooks this clone lacks, or `null` when the tool's hooks are all registered, or
  * `core.hooksPath` is set (another tool manages them, which `--fix-clone` explains).
  */
-async function missingGitHooks(log: ToolLog, tool: string): Promise<Gap | null> {
+async function missingGitHooks(
+  log: ToolLog,
+  tool: string,
+  pin: string | null,
+): Promise<Gap | null> {
   const hooksPath = await log.git.run(["config", "--get", "core.hooksPath"], { okCodes: [0, 1] });
   if (hooksPath.code === 0) return null;
   const wanted = Object.keys(toolHookCommands(log, tool));
-  const have = new Set(
-    (await readHookRegistry(log.git)).filter((r) => r.tool === tool).map((r) => r.hook),
-  );
+  const mine = (await readHookRegistry(log.git)).filter((r) => r.tool === tool);
+  const have = new Set(mine.map((r) => r.hook));
   const lacking = wanted.filter((h) => !have.has(h as never));
-  if (lacking.length === 0) return null;
+  if (lacking.length === 0) {
+    // Registered, but for another version than the repository pins (or for none, as an older
+    // release wrote them): the shim would run that version through npx, or none.
+    const off = mine.filter((r) => pin !== null && r.version !== pin);
+    if (off.length === 0) return null;
+    const recorded = [...new Set(off.map((r) => r.version ?? "no version"))].join(", ");
+    return {
+      id: "git-hooks",
+      file: ".git/hooks",
+      kind: "clone-hooks",
+      message: `.git/hooks: ${tool}'s git hooks (${off.map((r) => r.hook).join(", ")}) record ${recorded}, not the pinned ${pin}, so where ${tool} isn't installed they run another version or none; run ${tool} doctor --fix-clone to update them`,
+    };
+  }
   return {
     id: "git-hooks",
     file: ".git/hooks",
@@ -289,14 +316,27 @@ async function missingGitHooks(log: ToolLog, tool: string): Promise<Gap | null> 
  * The gap for a merge driver this clone lacks or has out of date, for a log that commits its
  * index; `null` when it is current, or another driver of that name is set (`--fix-clone` says so).
  */
-async function missingMergeDriver(log: ToolLog, tool: string): Promise<Gap | null> {
+async function missingMergeDriver(
+  log: ToolLog,
+  tool: string,
+  pin: string | null,
+): Promise<Gap | null> {
   if (!commitsIndex(log)) return null;
-  const { name, state } = await mergeDriverState(log.git, {
+  const { name, state, version } = await mergeDriverState(log.git, {
     tool,
     argv: toolRootArgs(log, tool),
+    ...(pin === null ? {} : { version: pin }),
   });
   if (state === "current" || state === "foreign") return null;
   const index = `${log.layout.root}/index.md`;
+  if (state === "outdated" && pin !== null && version !== pin) {
+    return {
+      id: "git-merge-driver",
+      file: ".git/config",
+      kind: "clone-merge-driver",
+      message: `.git/config: this clone's merge driver ${name} for ${index} records ${version ?? "no version"}, not the pinned ${pin}, so where ${tool} isn't installed it runs another version or none; run ${tool} doctor --fix-clone to update it`,
+    };
+  }
   return {
     id: "git-merge-driver",
     file: ".git/config",

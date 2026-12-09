@@ -1,5 +1,6 @@
 import type { TreeReader } from "../git/tree.js";
 import { mergeDriverAttributeLine } from "../hooks/merge-driver.js";
+import { EXACT_VERSION } from "../hooks/shim.js";
 import { normalizeLayout } from "../identity/layout.js";
 import { readToolConfig } from "../sources/config.js";
 import { stringifyJson } from "./setup.js";
@@ -93,6 +94,22 @@ async function pinInMcpConfig(tree: TreeReader, tool: ArkTool): Promise<string |
     }
   }
   return null;
+}
+
+/**
+ * The exact version of `tool` the repository pins, which its git hooks and merge driver run through
+ * `npx` when the tool is neither in `node_modules/.bin` nor on the PATH: `[setup.pins]` in the
+ * tool's config, else the version its MCP config pins, else `running`, the version of the tool
+ * that asks (`null` when that isn't an exact version, so nothing is pinned). So a commit, a push and an index merge run the version the agents run over MCP. The
+ * one place that decides it: `hooks install`, `doctor` and the setup call it.
+ */
+export async function toolPin(log: ToolLog, tool: string, running: string): Promise<string | null> {
+  const pinned = readSetupConfig(log.config, log.configPath, tool).pins[tool];
+  if (pinned !== undefined) return pinned;
+  const known = ARK_TOOLS.find((t) => t.tool === tool);
+  const inMcp = known === undefined ? null : await pinInMcpConfig(log.tree, known);
+  if (inMcp !== null && EXACT_VERSION.test(inMcp)) return inMcp;
+  return EXACT_VERSION.test(running) ? running : null;
 }
 
 /**

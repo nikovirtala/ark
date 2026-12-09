@@ -86,8 +86,8 @@ describe("adr hooks", { timeout: 120_000 }, () => {
       snippet: null,
       trailers: [],
     });
-    expect(await readFile(join(r.root, ".git/hooks/pre-commit"), "utf8")).toContain(
-      '# ark-register: {"tool":"adr","argv":["hooks","run","pre-commit"]}\n',
+    expect(await readFile(join(r.root, ".git/hooks/pre-commit"), "utf8")).toMatch(
+      /# ark-register: \{"tool":"adr","argv":\["hooks","run","pre-commit"\],"version":"\d+\.\d+\.\d+[^"]*"\}\n/,
     );
     expect(runAdr(r, ["hooks", "uninstall"]).stdout).toBe(
       SHIMS.map((s) => `removed adr from ${s}\n`).join(""),

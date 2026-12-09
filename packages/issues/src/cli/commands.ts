@@ -106,7 +106,7 @@ export function issuesCli(version: string): ToolCli {
       searchCommand,
       verify,
       sources,
-      hooksCommand,
+      hooksCommand(version),
       issuesDoctorCommand(version),
       mcpCommand(version),
     ],
