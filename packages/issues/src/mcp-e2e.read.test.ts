@@ -161,7 +161,7 @@ describe("issues mcp over stdio (built)", () => {
         "# Safari login loops",
       ]);
       const literal = await mcpError(s.client.readResource({ uri: "issues://issue/?2" }));
-      expect(literal.code).toBe(-32002);
+      expect(literal.code).toBe(-32602);
       expect(await read(s, "issues://ready")).toBe(
         `# Ready issues\n\n- ?5 (${e}) Add dark mode [type:feature]\n`,
       );

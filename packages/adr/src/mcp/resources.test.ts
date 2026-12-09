@@ -98,9 +98,9 @@ describe("adr mcp resources", { timeout: 60_000 }, () => {
   });
 
   it.each<[string, number, string]>([
-    ["adr://decision/zzzzzzzz", -32002, "resource not found: adr://decision/zzzzzzzz"],
-    ["adr://decision/99", -32002, "resource not found"],
-    ["adr://nothing", -32002, "resource not found"],
+    ["adr://decision/zzzzzzzz", -32602, "resource not found: adr://decision/zzzzzzzz"],
+    ["adr://decision/99", -32602, "resource not found"],
+    ["adr://nothing", -32602, "resource not found"],
     ["adr://decision/a%3Ab", -32602, "is in another log"],
     [`adr://decision/${"x".repeat(65)}`, -32602, "at most 64 characters"],
     ["adr://decision/%ZZ", -32602, "malformed resource URI"],

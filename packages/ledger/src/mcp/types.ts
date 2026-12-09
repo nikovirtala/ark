@@ -1,4 +1,4 @@
-import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import type { Transport } from "@modelcontextprotocol/server";
 import type { JsonValue } from "../errors.js";
 import type { StateHeader } from "../surfaces/header.js";
 
@@ -62,7 +62,7 @@ export interface McpResourceTemplate {
   readonly title?: string;
   readonly description: string;
   readonly mimeType: string;
-  /** `null` means the resource doesn't exist (−32002). */
+  /** `null` means the resource doesn't exist (−32602, as the SDK answers it). */
   read(
     params: Readonly<Record<string, string>>,
     ctx: McpContext,

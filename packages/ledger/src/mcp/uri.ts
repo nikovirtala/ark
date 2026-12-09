@@ -1,4 +1,4 @@
-import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
+import { ProtocolError, ProtocolErrorCode } from "@modelcontextprotocol/server";
 import { InvalidArgumentError } from "../errors.js";
 
 export interface UriTemplate {
@@ -15,7 +15,7 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * Compiles a level-1 RFC 6570 template whose variables each fill a whole path segment, such as
  * `adr://decision/{id}`. A URI matches when the literal parts are equal and each variable's
  * segment is non-empty without `/`, `?` or `#`. Anything richer is an `InvalidArgumentError`; a
- * matching URI with a malformed `%` escape is `McpError` −32602.
+ * matching URI with a malformed `%` escape is `ProtocolError` −32602.
  */
 export function compileUriTemplate(template: string): UriTemplate {
   const bad = (why: string) =>
@@ -50,7 +50,7 @@ export function compileUriTemplate(template: string): UriTemplate {
         try {
           params[name] = decodeURIComponent(m[i + 1] ?? "");
         } catch {
-          throw new McpError(ErrorCode.InvalidParams, `malformed resource URI ${uri}`);
+          throw new ProtocolError(ProtocolErrorCode.InvalidParams, `malformed resource URI ${uri}`);
         }
       });
       return params;

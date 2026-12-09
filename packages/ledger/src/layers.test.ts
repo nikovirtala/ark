@@ -60,7 +60,7 @@ function packagesOf(source: string): string[] {
 }
 
 // Only the mcp entry loads the MCP SDK (ADR-0006), so the other entries never pull it in.
-const MCP_SDK = /^@modelcontextprotocol\/sdk(?:\/|$)/;
+const MCP_SDK = /^@modelcontextprotocol\/(?:sdk|server)(?:\/|$)/;
 
 /**
  * Applies the §3 rules to a map of src-relative file → its relative import targets, and the
@@ -182,13 +182,14 @@ describe("layering", () => {
     const sdk = "@modelcontextprotocol/sdk/server/index.js";
     const packages = new Map<string, string[]>([
       ["cli/run.ts", [sdk, "node:fs"]],
-      ["index.ts", ["@modelcontextprotocol/sdk"]],
+      ["index.ts", ["@modelcontextprotocol/sdk", "@modelcontextprotocol/server/stdio"]],
       ["mcp/index.ts", [sdk]],
       ["surfaces/a.ts", ["@modelcontextprotocol/sdkx"]],
     ]);
     expect(violations(graph, packages)).toEqual([
       `cli/run.ts: only mcp/ may import ${sdk}`,
       "index.ts: only mcp/ may import @modelcontextprotocol/sdk",
+      "index.ts: only mcp/ may import @modelcontextprotocol/server/stdio",
       "index.ts: must not import testing/index.ts",
       "index.ts: must not import cli/index.ts",
       "git/git.ts (rank 1) imports identity/ids.ts (rank 2)",
