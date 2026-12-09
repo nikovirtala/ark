@@ -1,9 +1,10 @@
+import { worktreeReader } from "../git/tree.js";
 import { installHooks, readHookRegistry } from "../hooks/install.js";
 import { installMergeDriver, mergeDriverState } from "../hooks/merge-driver.js";
 import { isUnexpandedPlaceholder } from "./actor.js";
 import { toolPin } from "./ark-setup.js";
 import { type PieceState, pieceStates, type SetupPiece } from "./setup.js";
-import type { Harness } from "./setup-claude.js";
+import { allSkillFileDirs, type Harness } from "./setup-claude.js";
 import { foreignDriverNote, toolHookCommands, toolRootArgs } from "./tool-hooks.js";
 import { commitsIndex, type ToolLog } from "./tool-log.js";
 
@@ -24,6 +25,9 @@ import { commitsIndex, type ToolLog } from "./tool-log.js";
  * - `clone-merge-driver`: this clone lacks the merge driver for the log's `index.md` (or has an
  *   out-of-date one), so a rebase or merge of two branches that wrote the log stops on the index.
  *   Per clone like the hooks, and fixed with them: never exit 1.
+ * - `skill-differs`: an installed SKILL.md (in a harness's skills directory) differs from the one
+ *   the installed tool serves and writes. Never exit 1: the file is a copy, and a client that
+ *   lists served skills reads the served one.
  */
 export type GapKind =
   | "missing"
@@ -32,7 +36,8 @@ export type GapKind =
   | "wrong-version"
   | "not-executable"
   | "clone-hooks"
-  | "clone-merge-driver";
+  | "clone-merge-driver"
+  | "skill-differs";
 
 /**
  * What `ARK_ON_BEHALF_OF` looks like in the environment doctor runs in, per harness, since the
@@ -93,6 +98,11 @@ export interface DoctorSpec {
   readonly env?: NodeJS.ProcessEnv;
   /** Also report git hooks this clone lacks (a `clone-hooks` gap); default `false`. */
   readonly gitHooks?: boolean;
+  /**
+   * The SKILL.md text the installed tool serves and `init` writes. Doctor reports a copy in any
+   * harness's skills directory (`.claude/skills/<tool>`, `.kiro/skills/<tool>`) that differs.
+   */
+  readonly skill?: { readonly text: string };
 }
 
 /** The fixing command a gap names, after `<tool>`. */
@@ -146,6 +156,41 @@ function gapFor(tool: string, s: PieceState): Gap | null {
     kind: "outdated",
     message: `${s.file}: ${s.id} is out of date (written by an older ${tool}); run ${fix(tool, s.id, "outdated")} to update it`,
   };
+}
+
+/**
+ * Each installed SKILL.md of `tool`, with a gap when it differs from `text`. A harness with no
+ * copy has none: a client that lists served skills needs no file.
+ */
+async function skillCopies(
+  log: ToolLog,
+  tool: string,
+  version: string,
+  text: string,
+): Promise<{ piece: DoctorResult["pieces"][number]; gap: Gap | null }[]> {
+  const reader = worktreeReader(log.git);
+  const decoder = new TextDecoder();
+  const out: { piece: DoctorResult["pieces"][number]; gap: Gap | null }[] = [];
+  for (const dir of allSkillFileDirs(tool)) {
+    const file = `${dir}/SKILL.md`;
+    const bytes = await reader.read(file);
+    if (bytes === null) continue;
+    const id = `${dir.split("/")[0]?.slice(1)}.skill.${tool}`;
+    if (decoder.decode(bytes) === text) {
+      out.push({ piece: { id, file, ok: true, kind: null }, gap: null });
+      continue;
+    }
+    out.push({
+      piece: { id, file, ok: false, kind: "skill-differs" },
+      gap: {
+        id,
+        file,
+        kind: "skill-differs",
+        message: `${file}: this SKILL.md differs from the one ${tool} ${version} serves; delete it and run ${tool} init --setup to write the current one (a client that lists served skills needs no file)`,
+      },
+    });
+  }
+  return out;
 }
 
 /** The `ARK_ON_BEHALF_OF` report for each harness that has an MCP piece. */
@@ -208,6 +253,12 @@ export async function runDoctor(
     return { id: s.id, file: s.file, ok: gap === null, kind: gap?.kind ?? null };
   });
   const missing = gaps.some((g) => g.kind === "missing");
+  if (spec.skill !== undefined) {
+    for (const skill of await skillCopies(log, spec.tool, spec.installedVersion, spec.skill.text)) {
+      pieces.push(skill.piece);
+      if (skill.gap !== null) gaps.push(skill.gap);
+    }
+  }
 
   const notes: string[] = [];
   const fixedClone: string[] = [];

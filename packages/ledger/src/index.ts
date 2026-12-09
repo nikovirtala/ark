@@ -401,6 +401,7 @@ export {
   type WholeOwnership,
 } from "./surfaces/setup.js";
 export {
+  allSkillFileDirs,
   claudeRuntime,
   detectHarnesses,
   HARNESSES,
@@ -408,6 +409,8 @@ export {
   type HarnessShared,
   type McpServerEntry,
   mcpStdioServer,
+  skillFileDirs,
+  skillFileHarnesses,
 } from "./surfaces/setup-claude.js";
 export { readSetupConfig, type SetupConfig } from "./surfaces/setup-config.js";
 export {
