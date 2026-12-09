@@ -93,13 +93,18 @@ async function apply(s: ShimState, regs: readonly HookRegistration[], result: Ho
 
 /**
  * Sets `tool`'s registrations to exactly `commands` (default `DEFAULT_HOOK_COMMANDS`): added or
- * replaced for every hook listed, removed from every other hook. Other tools' registrations are
- * kept. A foreign hook file is never overwritten, and with `core.hooksPath` set nothing is written;
+ * replaced for every hook listed (with `version`, when given), removed from every other hook.
+ * Other tools' registrations are kept as they are. A foreign hook file is never overwritten, and with `core.hooksPath` set nothing is written;
  * both come back as conflicts.
  */
 export async function installHooks(
   git: Git,
-  o: { readonly tool: string; readonly commands?: Partial<Record<HookName, readonly string[]>> },
+  o: {
+    readonly tool: string;
+    readonly commands?: Partial<Record<HookName, readonly string[]>>;
+    /** The exact version the shims run through `npx` when the tool isn't installed; see `arkRunLines`. */
+    readonly version?: string;
+  },
 ): Promise<HookInstallResult> {
   requireWorkTree(git);
   const commands = o.commands ?? DEFAULT_HOOK_COMMANDS;
@@ -107,7 +112,12 @@ export async function installHooks(
   for (const [hook, argv] of Object.entries(commands)) {
     if (!isHookName(hook)) throw new InvalidArgumentError(`invalid hook: ${JSON.stringify(hook)}`);
     if (argv === undefined) continue;
-    const reg = { tool: o.tool, hook, argv };
+    const reg: HookRegistration = {
+      tool: o.tool,
+      hook,
+      argv,
+      ...(o.version === undefined ? {} : { version: o.version }),
+    };
     assertRegistration(reg);
     wanted.set(hook, reg);
   }

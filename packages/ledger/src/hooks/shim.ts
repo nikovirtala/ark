@@ -7,6 +7,12 @@ export interface HookRegistration {
   readonly tool: string;
   readonly hook: HookName;
   readonly argv: readonly string[];
+  /**
+   * The exact version of the tool the repository pins, which the shim runs through `npx` when the
+   * tool is neither in `node_modules/.bin` nor on the PATH (see {@link arkRunLines}). Absent in a
+   * registration an older release wrote; that one keeps today's lookup and nothing else.
+   */
+  readonly version?: string;
 }
 
 export const HOOK_NAMES: readonly HookName[] = [
@@ -38,6 +44,8 @@ export const DEFAULT_HOOK_COMMANDS: Readonly<Partial<Record<HookName, readonly s
 export const SHIM_MARKER = "# ark-hooks v1 (@nikovirtala/ledger). Generated; do not edit.";
 const REGISTER = "# ark-register: ";
 const TOOL = /^[a-z][a-z0-9-]*$/;
+/** An exact version, as `[setup.pins]` takes: never a range or a tag, which `npx` would resolve. */
+export const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const MISSING_TOOL = /is registered for (\S+) but not installed/;
 
 export function isHookName(s: unknown): s is HookName {
@@ -50,6 +58,11 @@ export function assertRegistration(r: HookRegistration): void {
     throw new InvalidArgumentError(`invalid tool name: ${JSON.stringify(r.tool)}`);
   if (!isHookName(r.hook))
     throw new InvalidArgumentError(`invalid hook: ${JSON.stringify(r.hook)}`);
+  if (r.version !== undefined && !EXACT_VERSION.test(r.version)) {
+    throw new InvalidArgumentError(
+      `invalid version for ${r.tool}: ${JSON.stringify(r.version)}; use an exact version such as "1.2.3"`,
+    );
+  }
   for (const token of r.argv) {
     if (token === "" || /[\0\r\n]/.test(token)) {
       throw new InvalidArgumentError(
@@ -64,7 +77,12 @@ export function normalizeRegistrations(regs: readonly HookRegistration[]): HookR
   const byKey = new Map<string, HookRegistration>();
   for (const r of regs) {
     assertRegistration(r);
-    byKey.set(`${r.hook}\0${r.tool}`, { tool: r.tool, hook: r.hook, argv: [...r.argv] });
+    byKey.set(`${r.hook}\0${r.tool}`, {
+      tool: r.tool,
+      hook: r.hook,
+      argv: [...r.argv],
+      ...(r.version === undefined ? {} : { version: r.version }),
+    });
   }
   return [...byKey.values()].sort((a, b) =>
     a.tool === b.tool
@@ -80,22 +98,84 @@ export function shQuote(token: string): string {
   return token === "{args}" ? '"$@"' : `'${token.replace(/'/g, "'\\''")}'`;
 }
 
+/** The npm package of an ark tool: `@nikovirtala/<tool>`. */
+export const toolPackage = (tool: string): string => `@nikovirtala/${tool}`;
+
 /**
- * The shell function `ark_run <tool> <args>…` that git hooks and merge drivers call: it runs the
- * tool from `$top/node_modules/.bin`, else from the PATH, and otherwise prints `missing` and
- * returns `status`. `$top` is the work tree's top. One definition, so a hook and a driver find the
- * tool the same way.
+ * The shell function `ark_run <tool> <args>…` that git hooks and merge drivers call. It looks for
+ * the tool in this order, and the order is the contract:
+ *
+ * 1. `$top/node_modules/.bin/<tool>`, the work tree's own install (`$top` is the work tree's top);
+ * 2. `<tool>` on the PATH;
+ * 3. the version the repository pins, through `npx` (only for a tool in `versions`).
+ *
+ * Without a version for the tool, or when `npx` can't fetch it, it prints `missing` and returns
+ * `status`. The npx step resolves the binary first (`npx -y -p <pkg>@<version> -c 'command -v
+ * <tool>'`) and then runs it directly. The path is the last line of npx's stdout; its stderr, where
+ * npm prints notices, goes to a temp file shown only when the resolve fails, and the update
+ * notifier is off. So the tool's own exit status reaches the caller as it is:
+ * `npx` itself exits 1 when it can't fetch the package, which a caller can't tell from the tool's
+ * exit 1 (the merge driver reads 1 as "conflicts"). `-y` never prompts, and the exact `@<version>`
+ * never picks another installed one. One definition, so a hook and a driver find the tool the same
+ * way; with no `versions` the text is the lookup of the first two steps only.
  */
-export function arkRunLines(o: { readonly missing: string; readonly status: number }): string[] {
+export function arkRunLines(o: {
+  readonly missing: string;
+  readonly status: number;
+  /** The exact version to run through `npx` per tool; a tool without one isn't run that way. */
+  readonly versions?: Readonly<Record<string, string>>;
+}): string[] {
+  const versions = Object.entries(o.versions ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
+  for (const [tool, version] of versions) {
+    if (!TOOL.test(tool))
+      throw new InvalidArgumentError(`invalid tool name: ${JSON.stringify(tool)}`);
+    if (!EXACT_VERSION.test(version)) {
+      throw new InvalidArgumentError(
+        `invalid version for ${tool}: ${JSON.stringify(version)}; use an exact version such as "1.2.3"`,
+      );
+    }
+  }
+  const missing = `echo "${o.missing}" >&2`;
   return [
     "ark_run() {",
     "  tool=$1; shift",
     '  if [ -x "$top/node_modules/.bin/$tool" ]; then "$top/node_modules/.bin/$tool" "$@"',
     '  elif command -v "$tool" >/dev/null 2>&1; then "$tool" "$@"',
-    `  else echo "${o.missing}" >&2; return ${o.status}`,
+    ...(versions.length === 0
+      ? [`  else ${missing}; return ${o.status}`]
+      : [
+          "  else",
+          "    case $tool in",
+          ...versions.map(([tool, version]) => `      ${tool}) pin=${version} ;;`),
+          "      *) pin= ;;",
+          "    esac",
+          `    if [ -z "$pin" ]; then ${missing}; return ${o.status}; fi`,
+          "    npx_err=$(mktemp 2>/dev/null) || npx_err=",
+          `    if npx_out=$(npm_config_update_notifier=false npx -y -p "${toolPackage("$tool")}@$pin" -c "command -v $tool" </dev/null 2>"\${npx_err:-/dev/null}") \\`,
+          `      && npx_bin=$(printf '%s\\n' "$npx_out" | tail -n 1) && [ -x "$npx_bin" ]; then`,
+          '      [ -z "$npx_err" ] || rm -f "$npx_err"',
+          "    else",
+          `      ${missing}`,
+          '      [ -z "$npx_err" ] || { cat "$npx_err" >&2; rm -f "$npx_err"; }',
+          `      return ${o.status}`,
+          "    fi",
+          '    "$npx_bin" "$@"',
+        ]),
     "  fi",
     "}",
   ];
+}
+
+/**
+ * The versions recorded in the text of {@link arkRunLines} (a shim or a merge driver command), by
+ * tool; none for text written without them.
+ */
+export function runLinesVersions(text: string): Record<string, string> {
+  const versions: Record<string, string> = {};
+  for (const m of text.matchAll(/^ {6}([a-z][a-z0-9-]*)\) pin=(\S+) ;;$/gm)) {
+    if (m[1] !== undefined && m[2] !== undefined) versions[m[1]] = m[2];
+  }
+  return versions;
 }
 
 /** The complete shim for `hook`: the registry as comment lines, then one call per tool. Pure. */
@@ -110,11 +190,17 @@ export function renderShim(hook: HookName, regs: readonly HookRegistration[]): s
     "#!/bin/sh",
     SHIM_MARKER,
     "# Change with `<tool> hooks install` or `<tool> hooks uninstall`.",
-    ...sorted.map((r) => `${REGISTER}${JSON.stringify({ tool: r.tool, argv: r.argv })}`),
+    ...sorted.map(
+      (r) =>
+        `${REGISTER}${JSON.stringify({ tool: r.tool, argv: r.argv, ...(r.version === undefined ? {} : { version: r.version }) })}`,
+    ),
     "top=$(git rev-parse --show-toplevel) || exit 1",
     ...arkRunLines({
       missing: `ark hooks: '$tool' is registered for ${hook} but not installed; install it or run '$tool hooks uninstall'`,
       status: 1,
+      versions: Object.fromEntries(
+        sorted.flatMap((r) => (r.version === undefined ? [] : [[r.tool, r.version] as const])),
+      ),
     }),
     "status=0",
     ...sorted.map(
@@ -153,17 +239,23 @@ export function parseShim(
     } catch {
       return fail(`malformed register line ${JSON.stringify(line)}`);
     }
-    const v = value as { tool?: unknown; argv?: unknown };
+    const v = value as { tool?: unknown; argv?: unknown; version?: unknown };
     if (
       typeof value !== "object" ||
       value === null ||
       typeof v.tool !== "string" ||
       !Array.isArray(v.argv) ||
-      !v.argv.every((t): t is string => typeof t === "string")
+      !v.argv.every((t): t is string => typeof t === "string") ||
+      (v.version !== undefined && typeof v.version !== "string")
     ) {
       return fail(`malformed register line ${JSON.stringify(line)}`);
     }
-    const reg: HookRegistration = { tool: v.tool, hook, argv: v.argv };
+    const reg: HookRegistration = {
+      tool: v.tool,
+      hook,
+      argv: v.argv,
+      ...(v.version === undefined ? {} : { version: v.version }),
+    };
     try {
       assertRegistration(reg);
     } catch (e) {
