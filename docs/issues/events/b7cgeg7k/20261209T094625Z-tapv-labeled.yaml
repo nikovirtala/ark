@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9D34WJF10T3WYNBZQA4TAPV
+subject: b7cgeg7k
+type: labeled
+at: 2026-12-09T09:46:25Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: 244629292+kiro-agent@users.noreply.github.com
+data:
+  set:
+    - type:bug
