@@ -7,6 +7,7 @@
 | --- | --- | --- | --- | --- |
 | ?89 | [Resolve conflicts in a generated index.md without a person](items/yzeb0ghr-resolve-conflicts-in-a-generated-index-md-without-a-person.md) | nikovirtala@users.noreply.github.com |  | 2026-11-28 |
 | ?107 | [The git hooks fail where the tools run only through npx](items/zfsvytyf-the-git-hooks-fail-where-the-tools-run-only-through-npx.md) | 244629292+kiro-agent@users.noreply.github.com | type:bug | 2026-12-09 |
+| ?97 | [The index merge driver does nothing where the tools run only through npx](items/yjbtpxx7-the-index-merge-driver-does-nothing-where-the-tools-run-only.md) | 244629292+kiro-agent@users.noreply.github.com | type:bug | 2026-12-09 |
 
 ## Ready
 
@@ -50,7 +51,6 @@
 | ?94 | [Flag a proposal that supersedes a decision with globs but drops them](items/y2s1wmtf-flag-a-proposal-that-supersedes-a-decision-with-globs-but.md) |  | type:bug | 2026-11-29 |
 | ?95 | [Merging main into a branch still stops on index.md with the merge driver](items/22v6zrpw-merging-main-into-a-branch-still-stops-on-index-md-with-the.md) |  | type:feature | 2026-11-29 |
 | ?96 | [AGENTS.md lines from init land at the end of the file and repeat per harness](items/m4n2267e-agents-md-lines-from-init-land-at-the-end-of-the-file-and.md) |  | type:task | 2026-11-29 |
-| ?97 | [The index merge driver does nothing where the tools run only through npx](items/yjbtpxx7-the-index-merge-driver-does-nothing-where-the-tools-run-only.md) |  | type:bug | 2026-11-29 |
 | ?98 | [init warns about a merge driver that .gitattributes doesn't name](items/gbkg87xg-init-warns-about-a-merge-driver-that-gitattributes-doesnt.md) |  | type:bug | 2026-11-29 |
 | ?99 | [doctor --fix-clone repeats the core.hooksPath warning](items/01kv9s2r-doctor-fix-clone-repeats-the-core-hookspath-warning.md) |  | type:bug | 2026-11-29 |
 | ?100 | [issues new reports an empty required section as leftover guidance](items/x4c2bsqv-issues-new-reports-an-empty-required-section-as-leftover.md) |  | type:bug | 2026-11-29 |
