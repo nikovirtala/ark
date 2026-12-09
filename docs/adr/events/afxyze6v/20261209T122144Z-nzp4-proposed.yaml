@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M9DC19JD75YGS8YRQH7SNZP4
+subject: afxyze6v
+type: proposed
+at: 2026-12-09T12:21:44Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko@example.invalid
+data:
+  title: Serve adr's and issues' skills through the MCP Skills extension on the v2 SDK
+  template: nygard
+  template_version: 1

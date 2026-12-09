@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M9DC1SMJ9S1V03V2ZTBWNTPX
+subject: afxyze6v
+type: scoped
+at: 2026-12-09T12:22:01Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko@example.invalid
+data:
+  set:
+    - packages/adr/src/mcp/**
+    - packages/issues/src/mcp/**
+    - packages/ledger/src/mcp/**
