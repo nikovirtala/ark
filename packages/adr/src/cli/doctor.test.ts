@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { rm } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { TempRepo } from "@nikovirtala/ledger/testing";
 import { afterEach, describe, expect, it } from "vitest";
@@ -94,5 +94,27 @@ describe("adr doctor", { timeout: 120_000 }, () => {
     for (const h of ["pre-commit", "commit-msg", "pre-push", "post-merge"]) {
       expect(existsSync(join(r.git.gitDir, "hooks", h))).toBe(true);
     }
+  });
+});
+
+describe("adr doctor: an installed SKILL.md against the one adr serves", {
+  timeout: 120_000,
+}, () => {
+  it("finds the copies init --setup wrote current, and reports one that was edited", async () => {
+    const r = await repo();
+    setUp(r);
+    expect(runAdr(r, ["hooks", "install"]).status).toBe(0);
+    expect(runAdr(r, ["doctor"]).stdout).toContain("adr: agent setup is complete");
+    const file = join(r.root, ".kiro/skills/adr/SKILL.md");
+    await writeFile(file, `${await readFile(file, "utf8")}\nA stale paragraph.\n`);
+    const out = runAdr(r, ["doctor"]);
+    expect(out.status, out.stderr).toBe(0);
+    expect(out.stdout).toContain(
+      ".kiro/skills/adr/SKILL.md: this SKILL.md differs from the one adr ",
+    );
+    expect(out.stdout).toContain("adr init --setup");
+    const json = JSON.parse(runAdr(r, ["doctor", "--json"]).stdout);
+    expect(json.gaps.map((g: { kind: string }) => g.kind)).toEqual(["skill-differs"]);
+    expect(json.exit).toBe(0);
   });
 });

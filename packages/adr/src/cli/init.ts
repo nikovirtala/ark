@@ -5,6 +5,7 @@ import {
   HARNESSES,
   type Harness,
   type JsonValue,
+  skillFileDirs,
   toolSetup,
   UsageError,
 } from "@nikovirtala/ledger";
@@ -15,12 +16,6 @@ import { initText } from "./text.js";
 
 const DEFAULT_SKILL_DIR = ".claude/skills/adr";
 const MAX_DIR = 1024;
-
-/** The skill directories `--setup` writes: one per harness, under its skills folder. */
-const SKILL_DIRS: Readonly<Record<Harness, string>> = {
-  claude: ".claude/skills/adr",
-  kiro: ".kiro/skills/adr",
-};
 
 /** Validates `--harness <name>` opt-out values and returns the harnesses to keep. */
 function keepHarnesses(detected: readonly Harness[], optedOut: readonly string[]): Harness[] {
@@ -123,7 +118,7 @@ export function initCommand(version: string): CommandSpec {
       const skill =
         values.skill === true || wantSetup
           ? wantSetup
-            ? { dirs: harnesses.map((h) => SKILL_DIRS[h]), version }
+            ? { dirs: skillFileDirs("adr", harnesses), version }
             : {
                 dir: given === null ? DEFAULT_SKILL_DIR : await skillDir(root, io.cwd, given),
                 version,

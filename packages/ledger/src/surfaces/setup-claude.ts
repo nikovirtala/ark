@@ -45,6 +45,34 @@ export async function detectHarnesses(git: Git): Promise<readonly Harness[]> {
   return present.length > 0 ? present : [...HARNESSES];
 }
 
+/** The folder under which each harness loads skills, repo-relative. */
+const HARNESS_SKILLS_DIR: Readonly<Record<Harness, string>> = {
+  claude: ".claude/skills",
+  kiro: ".kiro/skills",
+};
+
+/**
+ * The harnesses that get a SKILL.md file from `init`. Every one, for now: a client that lists
+ * served skills (Claude Code) doesn't need the file, but harness detection (?75) and cited client
+ * support don't exist yet, so no harness stops getting it. The one place that will change.
+ */
+export function skillFileHarnesses(harnesses: readonly Harness[]): readonly Harness[] {
+  return harnesses;
+}
+
+/** The directories `init` writes `tool`'s SKILL.md to for `harnesses`, one per harness that gets it. */
+export function skillFileDirs(tool: string, harnesses: readonly Harness[]): readonly string[] {
+  return skillFileHarnesses(harnesses).map((h) => `${HARNESS_SKILLS_DIR[h]}/${tool}`);
+}
+
+/**
+ * Every directory `init` could have written `tool`'s SKILL.md to, whichever harnesses get one
+ * now: a copy written earlier still drifts, so doctor looks in all of them.
+ */
+export function allSkillFileDirs(tool: string): readonly string[] {
+  return HARNESSES.map((h) => `${HARNESS_SKILLS_DIR[h]}/${tool}`);
+}
+
 /** One MCP server entry: the key under `mcpServers` and the value (`command`/`args`/`env`/…). */
 export interface McpServerEntry {
   readonly name: string;
