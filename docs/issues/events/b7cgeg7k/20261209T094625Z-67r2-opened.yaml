@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9D34WJEAHWEZH6M4A7Z67R2
+subject: b7cgeg7k
+type: opened
+at: 2026-12-09T09:46:25Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: 244629292+kiro-agent@users.noreply.github.com
+data:
+  title: hooks print gives hook managers no npx fallback
+  template: bug
+  template_version: 1
