@@ -401,7 +401,7 @@ Most properties run against the pure core at milliseconds per case. A smaller se
 
 ## Agent skill (SKILL.md)
 
-The MCP server gives agents the capability; the skill gives them the judgment of when to use it. `adr init --skill` writes it to `.claude/skills/adr/SKILL.md`, or to `<dir>/SKILL.md` with `--skill-dir <dir>` (for example `.kiro/skills/adr`), and a one-line pointer goes into `AGENTS.md` for tools that do not load skills; it never overwrites an existing SKILL.md.
+The MCP server gives agents the capability; the skill gives them the judgment of when to use it. `adr init --skill` writes it to `.claude/skills/adr/SKILL.md`, or to `<dir>/SKILL.md` with `--skill-dir <dir>` (for example `.kiro/skills/adr`), and a one-line pointer goes into `AGENTS.md` for tools that do not load skills; it never overwrites an existing SKILL.md. `init --setup` writes the file only for a harness whose client doesn't load served skills (Kiro; docs/03-setup-v1.md, "Served skills"), and its pointer names that file, or `skill://adr/SKILL.md` when there is none.
 
 ```markdown
 ---
