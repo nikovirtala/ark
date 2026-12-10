@@ -52,17 +52,66 @@ const HARNESS_SKILLS_DIR: Readonly<Record<Harness, string>> = {
 };
 
 /**
- * The harnesses that get a SKILL.md file from `init`. Every one, for now: a client that lists
- * served skills (Claude Code) doesn't need the file, but harness detection (?75) and cited client
- * support don't exist yet, so no harness stops getting it. The one place that will change.
+ * Whether the harness's client loads the skills an MCP server serves through the MCP Skills
+ * extension (SEP-2640), so it needs no SKILL.md file in the repository: the served skill is always
+ * the one the server's version carries. Each value cites its source; adding a harness, or a client
+ * gaining support, is one line here.
  */
+const LOADS_SERVED_SKILLS: Readonly<Record<Harness, boolean>> = {
+  // Claude Code lists a server's skills as `/<server>:<skill>`, with per-version approval: public
+  // beta since 2.1.331 (github.com/modelcontextprotocol/ext-skills, docs/implementations.md,
+  // "Hosts", read 10 Dec 2026; code.claude.com/docs/en/mcp).
+  claude: true,
+  // Kiro is not on the ext-skills implementations list (same page, read 10 Dec 2026), so it keeps
+  // its file in `.kiro/skills`.
+  kiro: false,
+};
+
+/** Whether `harness`'s client loads served skills, so `init` writes it no SKILL.md. */
+export function loadsServedSkills(harness: Harness): boolean {
+  return LOADS_SERVED_SKILLS[harness];
+}
+
+/** The harnesses that get a SKILL.md file from `init`: those whose client loads no served skills. */
 export function skillFileHarnesses(harnesses: readonly Harness[]): readonly Harness[] {
-  return harnesses;
+  return harnesses.filter((h) => !LOADS_SERVED_SKILLS[h]);
+}
+
+/** The harnesses that load served skills, so a SKILL.md an earlier `init` wrote for them is a leftover. */
+export function servedSkillHarnesses(harnesses: readonly Harness[]): readonly Harness[] {
+  return harnesses.filter((h) => LOADS_SERVED_SKILLS[h]);
+}
+
+/** The skills directory of `tool` for `harness`, repo-relative (`.claude/skills/adr`). */
+export function harnessSkillDir(tool: string, harness: Harness): string {
+  return `${HARNESS_SKILLS_DIR[harness]}/${tool}`;
 }
 
 /** The directories `init` writes `tool`'s SKILL.md to for `harnesses`, one per harness that gets it. */
 export function skillFileDirs(tool: string, harnesses: readonly Harness[]): readonly string[] {
-  return skillFileHarnesses(harnesses).map((h) => `${HARNESS_SKILLS_DIR[h]}/${tool}`);
+  return skillFileHarnesses(harnesses).map((h) => harnessSkillDir(tool, h));
+}
+
+/**
+ * The directories of `harnesses` whatever they load, for an explicit `init --skill`: asking for the
+ * file gets it, even for a harness that would load the served skill.
+ */
+export function requestedSkillDirs(tool: string, harnesses: readonly Harness[]): readonly string[] {
+  return harnesses.map((h) => harnessSkillDir(tool, h));
+}
+
+/**
+ * The copies of `tool`'s SKILL.md an earlier `init` wrote for harnesses that no longer get one:
+ * each with the piece id `--force` takes to remove a copy someone edited.
+ */
+export function retiredSkillCopies(
+  tool: string,
+  harnesses: readonly Harness[],
+): readonly { readonly id: string; readonly dir: string }[] {
+  return servedSkillHarnesses(harnesses).map((h) => ({
+    id: `${h}.skill.${tool}`,
+    dir: harnessSkillDir(tool, h),
+  }));
 }
 
 /**
@@ -70,7 +119,12 @@ export function skillFileDirs(tool: string, harnesses: readonly Harness[]): read
  * now: a copy written earlier still drifts, so doctor looks in all of them.
  */
 export function allSkillFileDirs(tool: string): readonly string[] {
-  return HARNESSES.map((h) => `${HARNESS_SKILLS_DIR[h]}/${tool}`);
+  return HARNESSES.map((h) => harnessSkillDir(tool, h));
+}
+
+/** The served skill's URI (`skill://adr/SKILL.md`), which `resources/read` returns from `<tool> mcp`. */
+export function servedSkillUri(tool: string): string {
+  return `skill://${tool}/SKILL.md`;
 }
 
 /** One MCP server entry: the key under `mcpServers` and the value (`command`/`args`/`env`/…). */

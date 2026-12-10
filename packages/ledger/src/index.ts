@@ -407,8 +407,12 @@ export {
   HARNESSES,
   type Harness,
   type HarnessShared,
+  loadsServedSkills,
   type McpServerEntry,
   mcpStdioServer,
+  retiredSkillCopies,
+  servedSkillHarnesses,
+  servedSkillUri,
   skillFileDirs,
   skillFileHarnesses,
 } from "./surfaces/setup-claude.js";
@@ -424,6 +428,7 @@ export {
   sessionStartScript,
 } from "./surfaces/setup-hook-scripts.js";
 export { kiroRuntime } from "./surfaces/setup-kiro.js";
+export { isShippedSkill, setupSkillOption } from "./surfaces/skill-copies.js";
 export {
   readSourceLog,
   readSourceSubjects,
