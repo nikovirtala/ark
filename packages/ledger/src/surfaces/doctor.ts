@@ -4,7 +4,13 @@ import { installMergeDriver, mergeDriverState } from "../hooks/merge-driver.js";
 import { isUnexpandedPlaceholder } from "./actor.js";
 import { toolPin } from "./ark-setup.js";
 import { type PieceState, pieceStates, type SetupPiece } from "./setup.js";
-import { allSkillFileDirs, type Harness } from "./setup-claude.js";
+import {
+  HARNESSES,
+  type Harness,
+  harnessSkillDir,
+  loadsServedSkills,
+  servedSkillUri,
+} from "./setup-claude.js";
 import { foreignDriverNote, toolHookCommands, toolRootArgs } from "./tool-hooks.js";
 import { commitsIndex, type ToolLog } from "./tool-log.js";
 
@@ -25,9 +31,13 @@ import { commitsIndex, type ToolLog } from "./tool-log.js";
  * - `clone-merge-driver`: this clone lacks the merge driver for the log's `index.md` (or has an
  *   out-of-date one), so a rebase or merge of two branches that wrote the log stops on the index.
  *   Per clone like the hooks, and fixed with them: never exit 1.
- * - `skill-differs`: an installed SKILL.md (in a harness's skills directory) differs from the one
- *   the installed tool serves and writes. Never exit 1: the file is a copy, and a client that
- *   lists served skills reads the served one.
+ * - `skill-differs`: an installed SKILL.md (in the skills directory of a harness that needs the
+ *   file) differs from the one the installed tool serves and writes. Never exit 1: the file is a
+ *   copy, and a client that lists served skills reads the served one.
+ * - `skill-redundant`: a SKILL.md sits in the skills directory of a harness whose client loads
+ *   the served skill (Claude Code), left by an earlier init. Never exit 1: init --setup removes it.
+ * - `skill-pointer`: the AGENTS.md pointer line init wrote names a SKILL.md that isn't there.
+ *   Never exit 1: init --setup writes a pointer that names what exists.
  */
 export type GapKind =
   | "missing"
@@ -37,7 +47,9 @@ export type GapKind =
   | "not-executable"
   | "clone-hooks"
   | "clone-merge-driver"
-  | "skill-differs";
+  | "skill-differs"
+  | "skill-redundant"
+  | "skill-pointer";
 
 /**
  * What `ARK_ON_BEHALF_OF` looks like in the environment doctor runs in, per harness, since the
@@ -102,7 +114,13 @@ export interface DoctorSpec {
    * The SKILL.md text the installed tool serves and `init` writes. Doctor reports a copy in any
    * harness's skills directory (`.claude/skills/<tool>`, `.kiro/skills/<tool>`) that differs.
    */
-  readonly skill?: { readonly text: string };
+  readonly skill?: {
+    readonly text: string;
+    /** Whether a text is a SKILL.md some release of the tool wrote; default: only `text`. */
+    readonly shipped?: (text: string) => boolean;
+    /** The AGENTS.md pointer line for a skill path, to find lines init wrote naming a missing one. */
+    readonly pointer?: (skill: string) => string;
+  };
 }
 
 /** The fixing command a gap names, after `<tool>`. */
@@ -159,24 +177,42 @@ function gapFor(tool: string, s: PieceState): Gap | null {
 }
 
 /**
- * Each installed SKILL.md of `tool`, with a gap when it differs from `text`. A harness with no
- * copy has none: a client that lists served skills needs no file.
+ * Each installed SKILL.md of `tool`, with a gap when it is a leftover (a harness that loads the
+ * served skill needs no file) or differs from `text` (a harness that needs the file). A harness
+ * with no copy has none.
  */
 async function skillCopies(
   log: ToolLog,
   tool: string,
   version: string,
-  text: string,
+  skill: NonNullable<DoctorSpec["skill"]>,
 ): Promise<{ piece: DoctorResult["pieces"][number]; gap: Gap | null }[]> {
   const reader = worktreeReader(log.git);
   const decoder = new TextDecoder();
   const out: { piece: DoctorResult["pieces"][number]; gap: Gap | null }[] = [];
-  for (const dir of allSkillFileDirs(tool)) {
-    const file = `${dir}/SKILL.md`;
+  const shipped = skill.shipped ?? ((t: string) => t === skill.text);
+  for (const harness of HARNESSES) {
+    const file = `${harnessSkillDir(tool, harness)}/SKILL.md`;
     const bytes = await reader.read(file);
     if (bytes === null) continue;
-    const id = `${dir.split("/")[0]?.slice(1)}.skill.${tool}`;
-    if (decoder.decode(bytes) === text) {
+    const text = decoder.decode(bytes);
+    const id = `${harness}.skill.${tool}`;
+    if (loadsServedSkills(harness)) {
+      const own = shipped(text);
+      out.push({
+        piece: { id, file, ok: false, kind: "skill-redundant" },
+        gap: {
+          id,
+          file,
+          kind: "skill-redundant",
+          message: own
+            ? `${file}: ${tool} ${version} serves this skill through MCP and ${harness} loads it, so the file is not needed; run ${tool} init --setup to remove it`
+            : `${file}: ${tool} ${version} serves this skill through MCP and ${harness} loads it, so the file is not needed; it differs from the one ${tool} wrote, so run ${tool} init --setup --force ${id} to remove it`,
+        },
+      });
+      continue;
+    }
+    if (text === skill.text) {
       out.push({ piece: { id, file, ok: true, kind: null }, gap: null });
       continue;
     }
@@ -191,6 +227,37 @@ async function skillCopies(
     });
   }
   return out;
+}
+
+/**
+ * The gaps for AGENTS.md lines that are exactly the pointer init writes (`pointer`) and name a
+ * SKILL.md that isn't there. A served URI needs no file; a hand-written line is not checked.
+ */
+async function pointerGaps(
+  log: ToolLog,
+  tool: string,
+  pointer: (skill: string) => string,
+): Promise<Gap[]> {
+  const reader = worktreeReader(log.git);
+  const bytes = await reader.read("AGENTS.md");
+  if (bytes === null) return [];
+  const [pre = "", post = ""] = pointer("\u0000").split("\u0000");
+  const gaps: Gap[] = [];
+  for (const line of new TextDecoder().decode(bytes).split("\n")) {
+    if (!line.startsWith(pre) || !line.endsWith(post) || line.length <= pre.length + post.length) {
+      continue;
+    }
+    const named = line.slice(pre.length, line.length - post.length);
+    if (named.includes(" ") || !named.endsWith("SKILL.md") || named.includes("://")) continue;
+    if ((await reader.read(named.replace(/^\.\//, ""))) !== null) continue;
+    gaps.push({
+      id: `agents.skill.${tool}`,
+      file: "AGENTS.md",
+      kind: "skill-pointer",
+      message: `AGENTS.md: the ${tool} pointer line names ${named}, which doesn't exist; run ${tool} init --setup to point it at what exists (${servedSkillUri(tool)} when no file is written)`,
+    });
+  }
+  return gaps;
 }
 
 /** The `ARK_ON_BEHALF_OF` report for each harness that has an MCP piece. */
@@ -254,9 +321,15 @@ export async function runDoctor(
   });
   const missing = gaps.some((g) => g.kind === "missing");
   if (spec.skill !== undefined) {
-    for (const skill of await skillCopies(log, spec.tool, spec.installedVersion, spec.skill.text)) {
+    for (const skill of await skillCopies(log, spec.tool, spec.installedVersion, spec.skill)) {
       pieces.push(skill.piece);
       if (skill.gap !== null) gaps.push(skill.gap);
+    }
+    if (spec.skill.pointer !== undefined) {
+      for (const gap of await pointerGaps(log, spec.tool, spec.skill.pointer)) {
+        gaps.push(gap);
+        pieces.push({ id: gap.id, file: gap.file, ok: false, kind: gap.kind });
+      }
     }
   }
 

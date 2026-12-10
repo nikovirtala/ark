@@ -1,5 +1,5 @@
-import { rm } from "node:fs/promises";
-import { join } from "node:path";
+import { readdir, rm, rmdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { ConfigError, InvalidArgumentError, UsageError } from "../errors.js";
 import { withGitOperation } from "../git/operation.js";
 import { indexReader, overlayTree, worktreeReader } from "../git/tree.js";
@@ -88,13 +88,28 @@ export interface ToolInitOptions {
    * Also write the agent skill as `<dir>/SKILL.md` and the AGENTS.md pointer. A single `dir`
    * writes one skill; `dirs` writes one SKILL.md per directory (a harness each, e.g.
    * `.claude/skills/<tool>` and `.kiro/skills/<tool>`). A directory is repo-relative, `""` for
-   * the root. The AGENTS.md pointer names the first directory's skill. `version` is the tool's,
-   * for the note on a SKILL.md that differs.
+   * the root. The AGENTS.md pointer names the first directory's skill, or `served` (the skill's
+   * MCP URI) when no directory is asked for. `version` is the tool's, for the note on a SKILL.md
+   * that differs.
    */
   readonly skill?: {
     readonly dir?: string;
     readonly dirs?: readonly string[];
     readonly version: string;
+    /** What the pointer names when no file is written: the served skill's URI. */
+    readonly served?: string;
+    /**
+     * Copies an earlier init wrote for harnesses that no longer get a file. Each `<dir>/SKILL.md`
+     * is removed (and its emptied directories, and the staged deletion) when `owns` says init
+     * wrote its text, or when `--force <id>` names it; a copy someone edited stays, with a note.
+     * An AGENTS.md pointer line init wrote for one of them is replaced by the current pointer.
+     */
+    readonly retire?: {
+      readonly copies: readonly { readonly id: string; readonly dir: string }[];
+      readonly owns: (text: string) => boolean;
+      /** Every pointer line a release wrote for a skill path, the current wording included. */
+      readonly pointers?: (skill: string) => readonly string[];
+    };
   };
   /**
    * Also write the agent setup (MCP config, harness hooks, permission rules and a `prepare`
@@ -208,12 +223,26 @@ export interface ToolInitResult {
   readonly written: readonly string[];
   /** Files that were already there and were left as they are. */
   readonly kept: readonly string[];
-  /** Placeholders removed; always empty without `removePlaceholder`. */
+  /** Placeholders removed (only with `removePlaceholder`), and retired SKILL.md copies deleted. */
   readonly removed: readonly string[];
   /** With `skill`, the SKILL.md path (written or kept); else `null`. */
   readonly skill: string | null;
   readonly commit: string | null;
   readonly notes: readonly string[];
+}
+
+/**
+ * Removes `dir` and then its parent, up to `levels` directories, each only when empty: the
+ * `.claude/skills/<tool>` left by a deleted SKILL.md, and `.claude/skills` when nothing else is in it.
+ */
+async function removeEmptyDirs(top: string, dir: string, levels: number): Promise<void> {
+  let at = dir;
+  for (let i = 0; i < levels && at !== "." && at !== ""; i++) {
+    const entries = await readdir(join(top, at)).catch(() => null);
+    if (entries === null || entries.length > 0) return;
+    await rmdir(join(top, at)).catch(() => undefined);
+    at = dirname(at);
+  }
 }
 
 /** `text` with `line` appended after one blank line, ending with a newline. */
@@ -338,12 +367,16 @@ export async function initToolLog(
     const dirs = skillDirs(o.skill);
     const skillPaths = dirs.map(skillPath);
     const skill = skillPaths[0] ?? null;
+    // What the pointer names: the first file init writes, else the served skill's URI.
+    const target = skill ?? o.skill?.served ?? null;
     let agents: {
       readonly bytes: Uint8Array;
       readonly expected: Uint8Array | null;
       readonly stage: boolean;
     } | null = null;
-    if (skill !== null) {
+    // The retired copies to delete, once the writes have succeeded.
+    const retiring: string[] = [];
+    if (o.skill !== undefined) {
       for (const path of skillPaths) {
         const current = await log.tree.read(path);
         if (current === null) {
@@ -357,9 +390,67 @@ export async function initToolLog(
           }
         }
       }
+      const stale: string[] = [];
+      for (const copy of o.skill.retire?.copies ?? []) {
+        const path = skillPath(copy.dir);
+        const current = await log.tree.read(path);
+        if (current === null) {
+          stale.push(path);
+          continue;
+        }
+        if (
+          o.skill.retire?.owns(decoder.decode(current)) === true ||
+          o.setup?.force?.has(copy.id)
+        ) {
+          retiring.push(path);
+          stale.push(path);
+        } else {
+          notes.push(
+            `${path} differs from the skill ${t.tool} wrote, so it stays; ${t.tool} ${o.skill.version} serves the skill through MCP and this harness needs no file; remove it with ${t.tool} init --setup --force ${copy.id}`,
+          );
+        }
+      }
       const old = await log.tree.read(AGENTS);
       const text = old === null ? null : decoder.decode(old);
-      if (namesSkill(text ?? "", skill)) {
+      const wanted = target === null ? null : t.agentsPointer(target);
+      // Pointer lines init wrote for a file it no longer writes (or, once a file is written, for
+      // the served URI): exactly the lines `agentsPointer` makes, never a hand-written one.
+      const retire = o.skill.retire;
+      const served = o.skill.served;
+      const wordings = (p: string) => [t.agentsPointer(p), ...(retire?.pointers?.(p) ?? [])];
+      const staleLines = new Set(
+        [...stale, ...(served === undefined ? [] : [served])]
+          .filter((p) => p !== target)
+          .flatMap(wordings),
+      );
+      const lines = text === null ? [] : text.split("\n");
+      const isStale = (l: string) => staleLines.has(l);
+      const next =
+        text === null || wanted === null
+          ? null
+          : lines.some(isStale)
+            ? namesSkill(lines.filter((l) => !isStale(l)).join("\n"), target ?? "")
+              ? lines.filter((l) => !isStale(l)).join("\n")
+              : (() => {
+                  const at = lines.findIndex(isStale);
+                  return lines
+                    .flatMap((l, i) => (i === at ? [wanted] : isStale(l) ? [] : [l]))
+                    .join("\n");
+                })()
+            : null;
+      if (text !== null && target !== null) {
+        // A pointer line that names a retired copy but isn't what init wrote stays, with a note.
+        for (const path of stale) {
+          if (lines.some((l) => !isStale(l) && namesSkill(l, path))) {
+            notes.push(
+              `${AGENTS} names ${path}, which ${t.tool} no longer writes; the line isn't the one init wrote, so it stays; point it at ${target}`,
+            );
+          }
+        }
+      }
+      if (target === null) {
+        // Nothing to point at.
+      } else if (next === null && namesSkill(text ?? "", target)) {
         kept.push(AGENTS);
       } else {
         let stage = true;
@@ -384,7 +475,7 @@ export async function initToolLog(
           }
         }
         agents = {
-          bytes: encoder.encode(appendLine(text ?? "", t.agentsPointer(skill))),
+          bytes: encoder.encode(next ?? appendLine(text ?? "", wanted ?? "")),
           expected: old,
           stage,
         };
@@ -470,6 +561,20 @@ export async function initToolLog(
       }
     }
 
+    // Copies of the skill an earlier init wrote for a harness that no longer gets one: deleted,
+    // their emptied directories too, and the deletion staged like the placeholder's.
+    const retired: string[] = [];
+    const retiredTracked: string[] = [];
+    for (const path of retiring) {
+      const head = await headBytes(log.git, path);
+      const inIndex = await (await indexReader(log.git)).read(path);
+      await rm(join(log.git.root ?? "", path), { force: true });
+      if (inIndex !== null) await log.git.add([path]);
+      retired.push(path);
+      if (head !== null) retiredTracked.push(path);
+      await removeEmptyDirs(log.git.root ?? "", dirname(path), 2);
+    }
+
     // The placeholder goes once the log has real files (not for the skill alone): after the
     // writes, so a failed write leaves it alone.
     const removed: string[] = [];
@@ -491,7 +596,7 @@ export async function initToolLog(
       }
     }
     let sha: string | null = null;
-    const only = [...staged, ...setupStaged, ...tracked];
+    const only = [...staged, ...setupStaged, ...tracked, ...retiredTracked];
     // A setup rerun with nothing to update writes nothing, so there is nothing to commit.
     if (commit && only.length > 0) {
       const message =
@@ -523,6 +628,15 @@ export async function initToolLog(
         }
       }
     }
-    return { root, config, written, kept, removed, skill, commit: sha, notes };
+    return {
+      root,
+      config,
+      written,
+      kept,
+      removed: [...removed, ...retired],
+      skill,
+      commit: sha,
+      notes,
+    };
   });
 }
