@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9GKT24Q4PKT0SFRBEZFHZTH
+subject: 3kfm031h
+type: commented
+at: 2026-12-10T18:35:19Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "Landing this before ?75, which the goal waited for. Today's detection (a .claude/ or .kiro/ directory present) already tells Claude Code from Kiro, and .claude/ stays because init writes hooks and settings there. Client support can be cited now: the ext-skills implementations list shows Claude Code as public beta since 2.1.331 (read 10 December 2026). ?75 will still record the chosen harnesses in [setup] harnesses and add Copilot; whether a harness loads served skills is a property of its module (LOADS_SERVED_SKILLS in setup-claude.ts), so a new harness is one line. Init now also removes the copies it wrote earlier; ADR x8sdhctx proposes that rule."
