@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9GKT433C7336K8R5AQCYCJQ
+subject: 3kfm031h
+type: closed
+at: 2026-12-10T18:35:21Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: skillFileHarnesses now leaves out Claude Code, with a test (skill-dirs.test.ts) and the cited source in the LOADS_SERVED_SKILLS comment. The adr and issues READMEs and docs/03-setup-v1.md say Kiro still gets .kiro/skills files and how to ask for a Claude Code copy (init --skill).
+data:
+  resolution: done
