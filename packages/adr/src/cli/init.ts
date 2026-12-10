@@ -5,12 +5,13 @@ import {
   HARNESSES,
   type Harness,
   type JsonValue,
-  skillFileDirs,
+  setupSkillOption,
   toolSetup,
   UsageError,
 } from "@nikovirtala/ledger";
 import { COMMIT_OPTIONS, type CommandSpec, commitChoice } from "@nikovirtala/ledger/cli";
 import { initDecisionLog } from "../init.js";
+import { SHIPPED_POINTERS, wroteSkill } from "../skill-history.js";
 import { openForCli } from "./open.js";
 import { initText } from "./text.js";
 
@@ -115,14 +116,23 @@ export function initCommand(version: string): CommandSpec {
       const harnesses = wantSetup
         ? keepHarnesses(await detectHarnesses(log.git), strs(values.harness))
         : [];
-      const skill =
-        values.skill === true || wantSetup
-          ? wantSetup
-            ? { dirs: skillFileDirs("adr", harnesses), version }
-            : {
-                dir: given === null ? DEFAULT_SKILL_DIR : await skillDir(root, io.cwd, given),
-                version,
-              }
+      // --setup writes a SKILL.md only for harnesses that don't load the served skill, and retires
+      // the copies earlier releases wrote for the others; --skill asks for the file wherever
+      // (--skill-dir, or every chosen harness), and --skill alone writes the one default copy.
+      const dir =
+        values.skill === true && given !== null ? await skillDir(root, io.cwd, given) : null;
+      const skill = wantSetup
+        ? setupSkillOption({
+            tool: "adr",
+            version,
+            harnesses,
+            requested: values.skill === true,
+            dir,
+            shipped: wroteSkill,
+            pointers: SHIPPED_POINTERS,
+          })
+        : values.skill === true
+          ? { dir: dir ?? DEFAULT_SKILL_DIR, version }
           : null;
       const skip = new Set<string>();
       if (values.mcp === false) skip.add("mcp");

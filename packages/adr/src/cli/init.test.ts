@@ -24,13 +24,24 @@ const read = (r: TempRepo, path: string) => readFile(join(r.root, path), "utf8")
 
 /** A repo adr.toml that makes the log commit its index, so init writes `docs/adr/index.md`. */
 const COMMITTED_INDEX = '[log]\nindex = "committed"\n';
-const INIT_KEYS = ["commit", "config", "format", "kept", "notes", "root", "skill", "written"];
+const INIT_KEYS = [
+  "commit",
+  "config",
+  "format",
+  "kept",
+  "notes",
+  "removed",
+  "root",
+  "skill",
+  "written",
+];
 type InitDoc = {
   format: string;
   root: string;
   config: string | null;
   written: string[];
   kept: string[];
+  removed: string[];
   skill: string | null;
   commit: string | null;
   notes: string[];
@@ -87,6 +98,7 @@ describe("adr init", { timeout: 60_000 }, () => {
       config: "docs/adr/adr.toml",
       written: [],
       kept: ["docs/adr/adr.toml"],
+      removed: [],
       skill: null,
       commit: null,
       notes: [],

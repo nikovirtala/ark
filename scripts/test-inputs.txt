@@ -13,3 +13,4 @@ commitlint.config.mjs adr
 commitlint.config.mjs issues
 scripts/check-agent-setup.mjs ledger
 scripts/bump-ark-pins.mjs ledger
+packages/issues/ adr

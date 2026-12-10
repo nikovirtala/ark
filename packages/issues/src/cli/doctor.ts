@@ -1,6 +1,8 @@
 import { detectHarnesses, setupPieces, toolSetup } from "@nikovirtala/ledger";
 import { type CommandSpec, doctorCommand } from "@nikovirtala/ledger/cli";
+import { agentsPointer } from "../init.js";
 import { SKILL_MD } from "../skill.js";
+import { wroteSkill } from "../skill-history.js";
 import { openForCli } from "./open.js";
 
 /**
@@ -19,7 +21,11 @@ export function issuesDoctorCommand(version: string): CommandSpec {
       const setup = await toolSetup(log, { tool: "issues", version, harnesses });
       return {
         log,
-        spec: { pieces: setupPieces(setup), installedVersion: version, skill: { text: SKILL_MD } },
+        spec: {
+          pieces: setupPieces(setup),
+          installedVersion: version,
+          skill: { text: SKILL_MD, shipped: wroteSkill, pointer: agentsPointer },
+        },
       };
     },
   });

@@ -422,7 +422,7 @@ export function searchText(doc: DecisionSearchJson): string {
 
 /** `adr init`: what was written and kept, then the next step; or that nothing was needed. */
 export function initText(doc: InitResultJson): string {
-  if (doc.written.length === 0) {
+  if (doc.written.length === 0 && doc.removed.length === 0) {
     return `Already initialized: ${doc.root} (kept ${doc.kept.join(", ")})`;
   }
   const skill = doc.skill !== null && doc.written.includes(doc.skill);
@@ -430,6 +430,7 @@ export function initText(doc: InitResultJson): string {
   return [
     onlySkill ? "Set up the adr agent skill" : `Initialized ${doc.root}`,
     ...doc.written.map((p) => `  ${p}`),
+    ...doc.removed.map((p) => `Removed ${p}`),
     ...doc.kept.map((p) => `Kept ${p}`),
     ...(doc.commit === null ? [] : [`Committed ${short(doc.commit)}.`]),
     skill ? "Next: adr mcp, from your MCP client's config" : 'Next: adr new "<title>"',

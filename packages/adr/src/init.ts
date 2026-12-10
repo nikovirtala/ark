@@ -16,6 +16,8 @@ export interface InitResultJson {
   readonly written: readonly string[];
   /** Files that were already there and were left as they are. */
   readonly kept: readonly string[];
+  /** SKILL.md copies an earlier release wrote for a harness that no longer gets one, removed. */
+  readonly removed: readonly string[];
   /** With `--skill`, the SKILL.md path (written or kept); else `null`. */
   readonly skill: string | null;
   readonly commit: string | null;
@@ -112,6 +114,6 @@ export async function initDecisionLog(
     },
     o,
   );
-  const { root, config, written, kept, skill, commit, notes } = r;
-  return { format: "adr-init/v1", root, config, written, kept, skill, commit, notes };
+  const { root, config, written, kept, removed, skill, commit, notes } = r;
+  return { format: "adr-init/v1", root, config, written, kept, removed, skill, commit, notes };
 }
