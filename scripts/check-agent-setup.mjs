@@ -27,8 +27,6 @@ const SETUP_FILES = [
   ".kiro/hooks/before-edit.sh",
   ".kiro/hooks/protect-logs.kiro.hook.json",
   ".kiro/hooks/protect-logs.sh",
-  ".claude/skills/adr/SKILL.md",
-  ".claude/skills/issues/SKILL.md",
   ".kiro/skills/adr/SKILL.md",
   ".kiro/skills/issues/SKILL.md",
   "AGENTS.md",
@@ -36,6 +34,14 @@ const SETUP_FILES = [
   ".gitattributes",
   "ark-setup.lock",
 ];
+
+// ark runs the previous release of its own tools (ADR-0017), which still commits Claude Code's
+// SKILL.md copies and AGENTS.md pointer lines that name them. This build writes neither (Claude Code
+// loads the skills the MCP servers serve; ?109), so until the pin bump regenerates ark's files:
+// - no `.claude/skills` is compared; the check fails if init writes one, and
+// - AGENTS.md is compared without its pointer lines, which must be there once per tool.
+// The bump commit removes both exceptions: it commits what this init writes.
+const COMMITTED_BY_PREVIOUS_RELEASE = ["AGENTS.md"];
 
 /**
  * The files whose committed form differs from what init wrote. `want` and `got` map each file to
@@ -134,7 +140,28 @@ async function main() {
           ? null
           : { text, mode: staged === onDisk || staged === null ? onDisk : `${staged}/${onDisk}` };
     }
+    for (const f of COMMITTED_BY_PREVIOUS_RELEASE) {
+      want[f] = { ...want[f], text: withoutPointers(want[f].text) };
+      if (got[f] !== null) got[f] = { ...got[f], text: withoutPointers(got[f].text) };
+    }
     const diffs = diffSetup(want, got);
+    const pointerLines = (await readFile(join(dir, "AGENTS.md"), "utf8")).split("\n");
+    for (const start of [
+      "Architecture decisions in this repository are managed by adr:",
+      "Issues in this repository are tracked with issues:",
+    ]) {
+      if (pointerLines.filter((l) => l.startsWith(start)).length !== 1) {
+        diffs.push(`AGENTS.md (expected one pointer line starting "${start}")`);
+      }
+    }
+    if (
+      await stat(join(dir, ".claude/skills")).then(
+        () => true,
+        () => false,
+      )
+    ) {
+      diffs.push(".claude/skills (init wrote a SKILL.md copy for Claude Code)");
+    }
     if (diffs.length > 0) {
       console.error(
         `R9 failed: init does not reproduce the committed setup for:\n  ${diffs.join("\n  ")}`,

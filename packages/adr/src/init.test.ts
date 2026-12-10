@@ -1,4 +1,4 @@
-import { readFile, stat } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import type { TempRepo } from "@nikovirtala/ledger/testing";
@@ -79,9 +79,73 @@ describe("adr init --setup (the agent setup plumbing)", () => {
     }
     const staged = (await r.git.run(["ls-files", "-s", ".claude/hooks", ".kiro/hooks"])).stdout;
     expect(Buffer.from(staged).toString("utf8")).not.toMatch(/^100644 .*\.sh$/m);
-    // The skill went to both harnesses.
-    expect(await exists(r, ".claude/skills/adr/SKILL.md")).toBe(true);
+    // Claude Code loads the served skill, so only Kiro gets the file, and AGENTS.md names it.
+    expect(await exists(r, ".claude/skills/adr/SKILL.md")).toBe(false);
     expect(await exists(r, ".kiro/skills/adr/SKILL.md")).toBe(true);
+    expect(await readFile(join(r.root, "AGENTS.md"), "utf8")).toContain(
+      "read .kiro/skills/adr/SKILL.md before changing architecture",
+    );
+  });
+
+  it("writes no SKILL.md with only .claude, and points AGENTS.md at the served URI", async () => {
+    const r = await cliRepo({ ".claude/keep": "" });
+    const run = runAdr(r, ["init", "--setup", "--no-commit"]);
+    expect(run.status).toBe(0);
+    expect(await exists(r, ".claude/skills")).toBe(false);
+    expect(await exists(r, ".kiro")).toBe(false);
+    expect(await readFile(join(r.root, "AGENTS.md"), "utf8")).toContain(
+      "read skill://adr/SKILL.md before changing architecture",
+    );
+  });
+
+  it("still writes the file when asked: --skill with --setup, or alone", async () => {
+    const r = await cliRepo({ ".claude/keep": "" });
+    expect(runAdr(r, ["init", "--setup", "--skill", "--no-commit"]).status).toBe(0);
+    expect(await exists(r, ".claude/skills/adr/SKILL.md")).toBe(true);
+    // --skill without --setup writes the one default copy.
+    const alone = await cliRepo();
+    expect(runAdr(alone, ["init", "--skill", "--no-commit"]).status).toBe(0);
+    expect(await exists(alone, ".claude/skills/adr/SKILL.md")).toBe(true);
+    const dir = await cliRepo({ ".claude/keep": "" });
+    expect(
+      runAdr(dir, ["init", "--setup", "--skill", "--skill-dir", "docs/agents/adr", "--no-commit"])
+        .status,
+    ).toBe(0);
+    expect(await exists(dir, "docs/agents/adr/SKILL.md")).toBe(true);
+    expect(await exists(dir, ".claude/skills/adr/SKILL.md")).toBe(false);
+    repos.push(r, alone, dir);
+  });
+
+  it("rewrites the wording of 0.4.0 to 0.8.0 and keeps a hand-written line that names the paths", async () => {
+    const r = await cliRepo({ ".claude/keep": "", ".kiro/keep": "" });
+    repos.push(r);
+    expect(runAdr(r, ["init", "--setup", "--skill", "--no-commit"]).status).toBe(0);
+    const hand =
+      "Read the adr skill (.claude/skills/adr/SKILL.md, or .kiro/skills/adr/SKILL.md for Kiro; the two are identical) before architecture work.";
+    await writeFile(
+      join(r.root, "AGENTS.md"),
+      `${hand}\n\nArchitecture decisions in this repository are managed by adr: read .claude/skills/adr/SKILL.md before changing architecture, and follow it.\n`,
+    );
+    expect(runAdr(r, ["init", "--setup", "--no-commit"]).status).toBe(0);
+    const text = await readFile(join(r.root, "AGENTS.md"), "utf8");
+    expect(text.split("\n")[0]).toBe(hand);
+    expect(text).not.toContain("managed by adr: read");
+  });
+
+  it("removes the copy a 0.11.0 init wrote, and fixes the pointer, on a rerun", async () => {
+    const r = await cliRepo({ ".claude/keep": "", ".kiro/keep": "" });
+    repos.push(r);
+    expect(runAdr(r, ["init", "--setup", "--skill", "--no-commit"]).status).toBe(0);
+    const pointer = (p: string) =>
+      `Architecture decisions in this repository are managed by adr: if your agent doesn't load skills, read ${p} before changing architecture, and follow it.`;
+    await writeFile(join(r.root, "AGENTS.md"), `${pointer(".claude/skills/adr/SKILL.md")}\n`);
+    const rerun = runAdr(r, ["init", "--setup", "--no-commit"]);
+    expect(rerun.status).toBe(0);
+    expect(await exists(r, ".claude/skills")).toBe(false);
+    expect(await exists(r, ".kiro/skills/adr/SKILL.md")).toBe(true);
+    expect(await readFile(join(r.root, "AGENTS.md"), "utf8")).toBe(
+      `${pointer(".kiro/skills/adr/SKILL.md")}\n`,
+    );
   });
 
   it("opts a piece out with --no-mcp and a harness out with --harness kiro", async () => {
