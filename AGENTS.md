@@ -107,6 +107,6 @@ These skills are read where they live, in [nikovirtala/skills](https://github.co
 | documentation | `documentation/SKILL.md` | Writing or reviewing pages under `docs/` |
 | coding-agent-feature-prompts | `coding-agent-feature-prompts/SKILL.md` | Choosing the next feature and writing the prompt for a coding agent |
 
-Architecture decisions in this repository are managed by adr: if your agent doesn't load skills, read .claude/skills/adr/SKILL.md before changing architecture, and follow it.
+Architecture decisions in this repository are managed by adr: if your agent doesn't load skills, read .kiro/skills/adr/SKILL.md before changing architecture, and follow it.
 
-Issues in this repository are tracked with issues: if your agent doesn't load skills, read .claude/skills/issues/SKILL.md before starting, continuing or finishing work, and follow it.
+Issues in this repository are tracked with issues: if your agent doesn't load skills, read .kiro/skills/issues/SKILL.md before starting, continuing or finishing work, and follow it.
