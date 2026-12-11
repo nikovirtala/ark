@@ -35,6 +35,7 @@
 | ADR-0030 | [Ship event format changes read first, write later](decisions/0j5y197e-ship-event-format-changes-read-first-write-later.md) | accepted | 2026-11-28 |
 | ADR-0031 | [Run one ring repository's ark tools from next](decisions/wf97wpac-run-one-ring-repositorys-ark-tools-from-next.md) | accepted | 2026-11-28 |
 | ADR-0032 | [Serve adr's and issues' skills through the MCP Skills extension on the v2 SDK](decisions/afxyze6v-serve-adrs-and-issues-skills-through-the-mcp-skills.md) | accepted | 2026-12-09 |
+| ADR-0033 | [Stop writing SKILL.md for harnesses that load served skills and remove what init wrote](decisions/x8sdhctx-stop-writing-skill-md-for-harnesses-that-load-served-skills.md) | accepted | 2026-12-11 |
 
 ## Proposed
 
@@ -47,7 +48,6 @@
 | ft8n3yjf | [Let agents read deployments, and leave deploying to people](decisions/ft8n3yjf-let-agents-read-deployments-and-leave-deploying-to-people.md) | proposed | 2026-11-21 |
 | sn05krfv | [Write a generic agent setup and read ark's specifics from \[setup\]](decisions/sn05krfv-write-a-generic-agent-setup-and-read-arks-specifics-from.md) | proposed | 2026-11-28 |
 | f8nt1znv | [Resolve a generated index.md's conflicts with a merge driver](decisions/f8nt1znv-resolve-a-generated-index-mds-conflicts-with-a-merge-driver.md) | proposed | 2026-11-28 |
-| x8sdhctx | [Stop writing SKILL.md for harnesses that load served skills and remove what init wrote](decisions/x8sdhctx-stop-writing-skill-md-for-harnesses-that-load-served-skills.md) | proposed | 2026-12-10 |
 
 ## Superseded and deprecated
 
@@ -63,4 +63,4 @@
 | 4djbfgzc | [Stop the fold at an unknown event type](decisions/4djbfgzc-stop-the-fold-at-an-unknown-event-type.md) | withdrawn | 2026-11-23 |
 | 50gsp714 | [Trust an issue's text by who wrote it](decisions/50gsp714-trust-an-issues-text-by-who-wrote-it.md) | withdrawn | 2026-11-23 |
 
-<!-- ledger-index/v1 numbers: gyspf3an=1 c6qyr1jz=2 9z41kzez=3 ew1emghd=4 28dj3jdc=5 fv88cd54=6 e2ye7ng3=7 q76pmwsw=8 5v1w33jg=9 btjpf9g1=10 rg1aka5e=11 28dd1x6r=12 htb7aax6=13 8gs2s4at=14 553365xh=15 dhpvv3yt=16 jgdhvxtq=17 xske65j7=18 wkq8vyps=19 yv3sfp9m=20 27h9h6y7=21 4yen2hj2=22 pbptc6ny=23 a48jn9nd=24 9t6n5jc6=25 rkxw7ynh=26 teyqf2j9=27 6wh6egkw=28 va08e4c3=29 0j5y197e=30 wf97wpac=31 afxyze6v=32 -->
+<!-- ledger-index/v1 numbers: gyspf3an=1 c6qyr1jz=2 9z41kzez=3 ew1emghd=4 28dj3jdc=5 fv88cd54=6 e2ye7ng3=7 q76pmwsw=8 5v1w33jg=9 btjpf9g1=10 rg1aka5e=11 28dd1x6r=12 htb7aax6=13 8gs2s4at=14 553365xh=15 dhpvv3yt=16 jgdhvxtq=17 xske65j7=18 wkq8vyps=19 yv3sfp9m=20 27h9h6y7=21 4yen2hj2=22 pbptc6ny=23 a48jn9nd=24 9t6n5jc6=25 rkxw7ynh=26 teyqf2j9=27 6wh6egkw=28 va08e4c3=29 0j5y197e=30 wf97wpac=31 afxyze6v=32 x8sdhctx=33 -->
