@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9NBE8YYD48YD9SXBSFH70AW
+subject: m0405bt6
+type: opened
+at: 2026-12-12T14:45:16Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: Carve the OAuth facade out of kiro-remote into an ark package
+  template: feature
+  template_version: 1
