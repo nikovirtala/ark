@@ -1,6 +1,25 @@
 # Factory: Design Doc
 
+> **Replaced by [The loop](06-loop-v1.md).** Only what the next section names still holds. Don't plan or build from the rest.
+
 Nov 18, 2026 · drafted by Claude for @Niko Virtala · revised Nov 23, 2026 after a review against draft's model and the deployment package · revised Nov 28, 2026 after a review against Notion's and Kiro's factory guides ([record](reviews/2026-11-27-factory-v1.md)) · revised Nov 29, 2026 after a review against Claude Ship · revised Nov 30, 2026 to place each kind in the system that decides it
+
+## What still holds
+
+| Part of this doc | Now |
+| --- | --- |
+| Release channels, promotion, circuit breaker, event format compatibility | Still the design for releasing ark itself, decided in ADR-0029, ADR-0030 and ADR-0031, and not built yet. See below the table for what they need from the parts that wait |
+| Triage and the trust boundary | The rule stays through ADR-0027. The triage pipeline waits |
+| Independent reviewer, shadow review and its bar, rules read from the default branch | In the loop, simplified |
+| Protected reproductions | In the loop, as locked acceptance tests |
+| Causes in every record, each system publishing its decisions | Unchanged: ADR-0025 and ADR-0028 |
+| Report tool, transcript sweep, known-issue lines | Wait until look-backs show that agents hit problems nobody records |
+| Dispatcher, queue, lanes, size limits, canary strings, most measures | Wait until something needs them |
+| The name, and zero papercuts as the goal | Gone |
+
+**Release safety can't rest on reports nobody files.** ADR-0031 holds back a release when the ring repository reports a problem with it, and two of the breaker's triggers are reports as well. Both were meant to read the automatic intake that now waits. Until it exists, the report is an issue, opened in ark by whoever hits the problem, naming the version. The replay, contract and compatibility checks don't need reports and work as designed. A ring with no such issues has shown nothing, so promotion says how much the ring used the release instead of treating silence as a pass.
+
+**Open:** ADR-0030 and ADR-0031 keep values in "the factory configuration", which no longer exists as a place. They fit in ark's own release configuration, to be decided when the channels are built.
 
 ## Context
 
