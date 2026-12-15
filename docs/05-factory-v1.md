@@ -1,5 +1,7 @@
 # Factory: Design Doc
 
+> **Replaced by [The loop](06-loop-v1.md).** Only the parts listed there under [What stays from the factory design](06-loop-v1.md#what-stays-from-the-factory-design) still hold, mainly release channels, the circuit breaker and event format compatibility. Don't plan or build from the rest.
+
 Nov 18, 2026 · drafted by Claude for @Niko Virtala · revised Nov 23, 2026 after a review against draft's model and the deployment package · revised Nov 28, 2026 after a review against Notion's and Kiro's factory guides ([record](reviews/2026-11-27-factory-v1.md)) · revised Nov 29, 2026 after a review against Claude Ship · revised Nov 30, 2026 to place each kind in the system that decides it
 
 ## Context

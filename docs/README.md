@@ -11,7 +11,8 @@ Follow this path from the top. Each step builds on the one before it.
 3. [The issues tool](02-issues-v1.md) (explanation). How the issue kind models work as living bodies plus an event log, and how it links to accepted decisions.
 4. [Agent setup](03-setup-v1.md) (explanation). How a repository wires the tools for coding agents: MCP servers, skills, hooks and permission rules.
 5. [The deployment member](04-deployment-v1.md) (explanation). How a project's pipeline deploys, checks, runs its one-off tasks and freezes itself on a failure, and what agents may do with it.
-6. [Factory](05-factory-v1.md) (explanation). How ark works its own issues: papercuts agents hit are fixed and in use before a second agent hits them, the ready backlog drains in between, and Niko reviews only changes to the frame.
+6. [The loop](06-loop-v1.md) (explanation). How work moves through a project that uses ark: decide, build, check, ship and learn, with a record from every step, sized to the work.
+7. [Factory](05-factory-v1.md) (history, partly in force). Replaced by the loop, except release channels, the circuit breaker and event format compatibility.
 
 ## Use the tools
 
