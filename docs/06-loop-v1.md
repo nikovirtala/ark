@@ -1,6 +1,6 @@
 # Design document: The loop
 
-Dec 16, 2026 · replaces [Factory](05-factory-v1.md), except the parts named under [What stays from the factory design](#what-stays-from-the-factory-design)
+Dec 16, 2026 · replaces [Factory](05-factory-v1.md), whose first section names what still holds there
 
 > **Decide** what's worth doing, and why.
 > **Build** it in small pieces.
@@ -8,7 +8,7 @@ Dec 16, 2026 · replaces [Factory](05-factory-v1.md), except the parts named und
 > **Ship** it, and watch it run.
 > **Learn** from what happened, and decide again.
 >
-> Every step leaves a record, and the next step starts from it. Small work goes round quickly. Bigger work stops to design and plan on the way.
+> Every step leaves a record, and the next step starts from it. Every step learns from what the next one sends back. Small work goes round quickly. Bigger work stops to design and plan on the way.
 
 ## Context and scope
 
@@ -17,7 +17,7 @@ This design describes how work moves through a project that uses ark: five steps
 **What exists.** adr records decisions and issues records work. Skills cover vision, design, planning and writing a coding agent's prompt. CI checks every pull request, and the deployment package ships, checks, rolls back and freezes. The weak end is after the prompt:
 
 - **Check.** Nothing stops an agent from changing the test that judges its work. The session that wrote the prompt often reviews the result, and its findings stay in a chat.
-- **Learn.** An issue closes in the pull request that does the work (ADR-0014), before anyone knows whether it worked. Nothing goes back to look.
+- **Learn.** An issue closes in the pull request that does the work (ADR-0014), before anyone knows whether it worked. Nothing goes back to look, and a correction made on the way is fixed and forgotten.
 
 **Why the factory design is replaced.** It described a production line for ark's own issues: queues, lanes, a dispatcher and fourteen measures. Its sound parts are ordinary engineering and don't need the metaphor, and its goal was about throughput in one repository. This design keeps those parts, and serves any project that uses ark.
 
@@ -27,7 +27,7 @@ Sources: the [factory design](05-factory-v1.md) and its [review](reviews/2026-11
 
 ## Why a design doc
 
-Three things are unclear enough to argue about: how to protect tests without stopping ordinary work, when a change can merge without a person, and where an outcome is recorded when the issue has already closed. The five steps themselves are not new.
+Four things are unclear enough to argue about: how to protect tests without stopping ordinary work, when a change can merge without a person, where an outcome is recorded when the issue has already closed, and how a step can learn without teaching itself the wrong thing.
 
 ## Goals and non-goals
 
@@ -62,11 +62,15 @@ flowchart TD
   check -->|routine| ship["Ship<br/>deploy, check, roll back on failure"]
   ship --> learn["Learn<br/>outcome on the issue"]
   learn -->|new or sharper issues| decide
+  build -.->|unclear or missing| decide
+  ship -.->|failed deploy| build
 ```
 
-Two mechanisms are new. **Check** gains locked acceptance tests and an independent reviewer. **Learn** gains the look-back: a short recurring session that records how shipped changes turned out, finds what went stale, and files what it learned as issues.
+The arrows that point back are returns, and they are what each step learns from.
 
-**The weakest part is Learn.** Every other step produces something the next one waits for, so skipping it hurts at once. Nothing waits for an outcome. It can quietly stop, or turn into a row of "worked" that nobody checked. The design is wrong if look-backs go on recording success for changes that are later reverted or fixed again.
+Three mechanisms are new. **Check** gains locked acceptance tests and an independent reviewer. **Every step** records what it sends back, so the step before it can improve. **Learn** gains the look-back: a short recurring session that records how shipped changes turned out, finds what went stale, and deals with what no single step can see.
+
+**The weakest part is the writing down.** A problem gets fixed whether or not anyone records it, and nothing waits for an outcome. Both can quietly stop, and outcomes can turn into a row of "worked" that nobody checked. So the look-back compares what was recorded with traces that exist anyway: review rounds, rollbacks and reverts. The design is wrong if it goes on recording success for changes that are later reverted or fixed again.
 
 ## Detailed design
 
@@ -78,7 +82,7 @@ Two mechanisms are new. **Check** gains locked acceptance tests and an independe
 | Build | One issue | A pull request with its evidence, and the prompt behind it | `coding-agent-feature-prompts`, `design-agent-prompts` |
 | Check | The pull request and its issue | A verdict with findings | None; part of `coding-agent-feature-prompts` |
 | Ship | A merged change | A deployment or release record | None; the project's pipeline |
-| Learn | Shipped changes and their signals | An outcome on the issue, and new issues | None; part of `coding-agent-feature-prompts` |
+| Learn | Shipped changes, their signals and returns | An outcome on the issue, and new issues | None; part of `coding-agent-feature-prompts` |
 
 **The loop can start with the records that exist.** The prompt goes in the pull request, the verdict is a review on it, and the outcome is a comment on the closed issue, which `issues comment` already allows. Dedicated kinds for prompts, verdicts and lessons can follow once real use shows what they must hold. Comments are harder to query than typed events, which is acceptable while there are few.
 
@@ -171,7 +175,44 @@ Routine changes also wait for a person at first. The reviewer only comments, and
 
 The project's own pipeline ships the change. The loop asks two things of it: a record of which commit shipped and whether its checks passed, and an issue for every failed deployment or alarm, naming the version that was running. With the deployment package, the run record already holds the first. Nothing does the second today. At first a person or the look-back opens that issue from the record, so the pipeline needs no right to write to the repository.
 
-### Learn: outcomes and the look-back
+### Every step learns
+
+**A step learns from what comes back to it, not from judging itself.** Language models correct their own reasoning poorly without outside feedback. The next step is that outside view: it is the first to suffer from what was missing.
+
+| Step | What comes back to it | For example |
+| --- | --- | --- |
+| Decide | Questions Build had to send back; changes that didn't work | The Done when left out the error case |
+| Build | Review findings, failed deployments | The same correction in two prompts |
+| Check | What got past it | An approved change was rolled back |
+| Ship | Failures found after a green deployment | A smoke check that should have existed |
+| Learn | Causes that return after they were dealt with | The lesson went into a skill and needed a check |
+
+**A return** is written down by whoever found the problem, when they find it: which step it goes back to, what was missing, and the likely cause in one line. It stays where the work is, as a review finding, a comment on the pull request or an outcome, and starts with `Returned to <step>:` so the next session can find it. Only what crosses from one step to another counts. A test that fails and gets fixed during Build is just work.
+
+**The first return is fixed. The second changes the step.** Whoever fixes a return first searches the issues and the earlier returns for the same cause:
+
+- **Nothing found:** fix it. The comment is the record.
+- **Found:** open one issue for the cause, link both returns, and propose a change to the check or the rule in a pull request of its own. This doesn't wait for a look-back.
+
+Reviewers and pipelines are often gone by the time something comes back to them, so this falls to whoever does the fixing. Opening the issue needs a person, which is the intended price: the second return is the point where someone should look.
+
+**A lesson goes as low as it can.** What can be checked mechanically becomes a check. What needs judgement becomes a line in the skill, `REVIEW.md` or `AGENTS.md` that the step already reads. Only what fits none of them is kept to read.
+
+**Steps propose and people decide.** A change never alters the rules it is judged by, unless its issue is the cause that rule answers, and then a person accepts it. Agents left to evolve on their own drift, and they copy stored experience closely, its mistakes included. So a step starts from accepted rules, never from raw returns.
+
+**Rules have to earn their place and can leave it.** Instructions aren't free: context files raised the cost of coding agents by over 20% without generally raising their success. So:
+
+- a rule names the cause it answers, and comes with the two returns replayed: at least one goes wrong without the rule, and neither does with it;
+- a skill's rules also get the full proof from `writing-skills` before its next release, which is too slow to ask of every proposal;
+- a rule that a check now covers leaves the text in the same pull request, and the check is the proof. A skill shared with projects that lack the check keeps the rule;
+- any other removal takes the same proof as an addition, because a cause may have stopped returning thanks to the rule;
+- rules change one at a time, since rewriting the whole text wears away its detail.
+
+A skill often lives in another repository than the work. The cause's issue then belongs where the skill is, and the returns link to it by its qualified id (ADR-0005).
+
+### Learn: what no single step can see
+
+Steps correct how the work is done. Learn asks whether it was the right work: did the change do what it was for, does one cause show up in several steps, and does a decision still hold? Argyris called these single-loop and double-loop learning.
 
 **An outcome is separate from closing.** An issue closes when the work is done, in the same pull request, as today. The outcome comes later, as one of three answers with its evidence:
 
@@ -185,56 +226,37 @@ Keeping the issue open until the outcome is known was the alternative. It would 
 
 1. records an outcome for each change that shipped since the last one;
 2. looks for docs and instructions that no longer match the code;
-3. sorts each miss by where it came from: the decision, the prompt, the agent, a skill or a missing check;
-4. files issues for what it found, grouped by cause;
-5. opens one pull request with all of it, which a person accepts.
+3. compares the recorded returns with review rounds, rollbacks and reverts, and looks for one cause behind several;
+4. names the decisions that the outcomes put in doubt;
+5. opens one pull request with the outcomes and issues, which a person accepts.
 
-It changes records and files issues. It doesn't fix code, so its pull request stays quick to read. The first rounds should be done by hand.
+It doesn't fix code, so its pull request stays quick to read. The first rounds should be done by hand.
 
-**A lesson goes as low as it can.** A miss that can be checked mechanically becomes a check. One that needs judgement becomes a line in a skill or in `REVIEW.md`. Only what fits neither is kept as a lesson to read. Each cause gets one issue. A miss is recorded as the outcome or the issue that reports it, and links to the cause's issue. The first miss is fixed and its cause recorded. The second link means the cause itself has to be dealt with, in a check if one can be written.
-
-**Text from agents stays untrusted until a person accepts it** (ADR-0027). Alarms, reports and transcripts can carry text an attacker wrote, so the look-back reads them as evidence and writes its own summary, and its issues become trusted when a person accepts its pull request. Until then, agent-written issue text reaches a prompt only as a checked Done when or a summary, never pasted.
+**Text from agents stays untrusted until a person accepts it** (ADR-0027). Alarms, returns and transcripts can carry text an attacker wrote, and a lesson is the most lasting place for it to end up. The look-back and the steps read them as evidence and write their own summary. Until a person accepts it, agent-written text reaches a prompt only as a checked Done when or a summary, never pasted.
 
 ### How the skills fit together
 
-Each skill states three things at the top: what it starts from, what it leaves, and which step comes next. With that, skills can be added, replaced or skipped without editing the others.
+Each skill states at the top what it starts from, what it leaves, which step comes next and what comes back to it. With that, skills can be added, replaced or skipped without editing the others.
 
 - **Nothing optional is required.** Build and Check need an issue with a Done when. They use a design or a plan if there is one.
 - **One entry skill** holds the five lines and the table in [Sizing the work](#sizing-the-work), and picks the step to start from.
-- **Review and learning become their own skills.** They are sections of `coding-agent-feature-prompts` today, so they are loaded only when someone writes a prompt.
+- **Review and the look-back become their own skills.** Both are sections of `coding-agent-feature-prompts` today, so they are loaded only when someone writes a prompt. That skill already asks whether a miss was the prompt's, the agent's or the skill's. The other steps' skills get the same short question.
 
 ### What the loop needs from ark's packaging
 
 One install gives a project the whole loop: the records, the skills and the way between them. Records of different kinds also have to link to each other and be read the same way. A separate design decides how ark gets there, and would replace the "single combined CLI" non-goal in [00-ark](00-ark-v1.md).
 
-### What stays from the factory design
-
-| Part of [05-factory](05-factory-v1.md) | Now |
-| --- | --- |
-| Release channels, promotion, circuit breaker, event format compatibility | Still the design for releasing ark itself, decided in ADR-0029, ADR-0030 and ADR-0031, and not built yet. See below for what they need from the parts that wait |
-| Triage and the trust boundary | The rule stays through ADR-0027. The triage pipeline waits |
-| Independent reviewer, shadow review and its bar, rules read from the default branch | Here, simplified |
-| Protected reproductions | Here, as locked acceptance tests |
-| Causes in every record, each system publishing its decisions | Unchanged: ADR-0025 and ADR-0028 |
-| Report tool, transcript sweep, known-issue lines | Wait until look-backs show that agents hit problems nobody records |
-| Dispatcher, queue, lanes, size limits, canary strings, most measures | Wait until something needs them |
-| The name, and zero papercuts as the goal | Gone |
-
-**Release safety can't rest on reports nobody files.** ADR-0031 holds back a release when the ring repository reports a problem with it, and two of the breaker's triggers are reports as well. Both were meant to read the automatic intake that now waits. Until it exists, the report is an issue, opened in ark by whoever hits the problem, naming the version. The replay, contract and compatibility checks don't need reports and work as designed. A ring with no such issues has shown nothing, so promotion says how much the ring used the release instead of treating silence as a pass.
-
-Accepted ADRs that mention the factory stay as they are. A decision that contradicts this design gets a successor.
-
 ## Requirements
 
 - **LOOP-1** Every change MUST start from an issue with a Done when that someone else can check.
 - **LOOP-2** A skill MUST work without a design, a plan or a vision unless producing one is its job.
-- **LOOP-3** Every skill MUST state what it starts from, what it leaves and which step comes next.
+- **LOOP-3** Every skill MUST state what it starts from, what it leaves, which step comes next and what comes back to it.
 - **LOOP-4** `plan-work` MUST be able to plan from existing issues, keeping their ids.
 - **LOOP-5** A backlog plan MUST give every issue it looked at a result with a reason: planned, sent to design, left for later or closed.
 - **LOOP-6** A pull request for a change MUST name its locked test or say why its Done when can't be one.
 - **LOOP-7** The record of a locked test failing MUST be written by an identity and code the branch can't change.
 - **LOOP-8** A lock MUST hold for its issue until a person releases it, however the branch is rewritten or replaced.
-- **LOOP-9** CI MUST fail a pull request whose locked test case differs from its record.
+- **LOOP-9** CI MUST fail a pull request whose locked test case differs from its record, or has no record of failing on an assertion.
 - **LOOP-10** CI MUST list every existing test, and every helper or fixture a locked test uses, that a pull request alters, renames or removes.
 - **LOOP-11** A pull request that ends with fewer test cases or a new skip MUST be approved by a person.
 - **LOOP-12** The reviewer MUST be a session that wrote neither the pull request nor its prompt.
@@ -242,13 +264,20 @@ Accepted ADRs that mention the factory stay as they are. A decision that contrad
 - **LOOP-14** A pull request that touches a listed path MUST be approved by a person, whatever the reviewer says.
 - **LOOP-15** Routine pull requests MUST wait for a person until the reviewer meets the bar.
 - **LOOP-16** A pull request that writes anything to the issue log other than a start, a stop, an assignment or a close MUST be approved by a person.
-- **LOOP-17** Agent-written issue text that no person accepted MUST NOT be pasted into a prompt.
+- **LOOP-17** Text that no person accepted, such as an agent's issue, a return or a log, MUST NOT be pasted into a prompt, a rule or a skill.
 - **LOOP-18** Every shipped change MUST have an outcome with its evidence by the second look-back after it shipped.
 - **LOOP-19** A failed deployment or an alarm MUST lead to an issue that names the version that was running.
 - **LOOP-20** The look-back MUST NOT change code.
-- **LOOP-21** By the second look-back after a second miss links to it, a cause's issue MUST be planned, sent to design, or closed with the check or rule that covers it.
+- **LOOP-21** By the second look-back after a second return links to it, a cause's issue MUST be planned, sent to design, or closed with the check or rule that covers it.
 - **LOOP-22** The entry skill and the records in ark's logs MUST NOT depend on one agent, forge or cloud.
 - **LOOP-23** A project SHOULD be able to set how often its look-back runs.
+- **LOOP-24** A problem that one step sends back to another MUST be recorded by whoever found it, naming the step and the likely cause.
+- **LOOP-25** A pull request MUST NOT change a rule or check that judges it, unless its issue is the cause that rule or check answers.
+- **LOOP-26** Whoever fixes a return MUST search issues and earlier returns for its cause first.
+- **LOOP-27** The second return with a cause MUST lead to an issue for that cause that links both.
+- **LOOP-28** A pull request that adds, changes or removes a rule MUST name the cause it answers and be accepted by a person where the rule lives.
+- **LOOP-29** A new check MUST replace the rules it covers in the same repository.
+- **LOOP-30** A change to a skill's rules SHOULD be proved against the version before it before the skill is released.
 
 ## Worked examples
 
@@ -260,16 +289,22 @@ Accepted ADRs that mention the factory stay as they are. A decision that contrad
 
 *Expected:* the test case is compared with the record for ?99, and CI fails with the name of the test and the difference. The reviewer's approval would not change that. If `main` had meanwhile changed another case in the same file, the rebase alone would still pass.
 
+**A step learns.** A deployment in longplay failed, and its log said only "Plan application failed." Ship returns it to Build: the log hid which model failed and why. Say it is fixed for that one tool, and the pull request notes the likely cause, "an error log loses its source". Later a second job fails as silently.
+
+*Expected:* the session that fixes the second failure searches, finds the first return, and opens one issue linking both. Its pull request adds lint rules and a scan that refuse code which drops an error, along with the fixes those rules demand, and a person accepts it. No skill gets a new line. longplay reached the same checks on its own (its ADR-0016); the loop makes getting there the rule.
+
 **Planning from the backlog.** A person asks for a plan for the issues about `index.md` conflicts: ?92, ?93 and ?95. Read one at a time, they are three features for the merge driver: one for `fixup` steps, one for older git versions and one for merging `main` into a branch. Read together, they share a cause. The committed index holds numbers that depend on history, so the driver has to know exactly which commit it is rendering for, and each issue is a case where it can't or isn't sure.
 
 *Expected:* no three-task plan. All three get the result "sent to design", with one question: should a generated index that depends on history be committed at all? That touches ADR-0010 and the proposal that extends it (f8nt1znv), so the answer is a decision before it is work.
 
 ## Alternatives considered
 
-- **Do nothing: keep the factory design and build it.** It is thorough, reviewed, and already has a draft plan of 50 tasks in ark alone. But most of that is machinery for running a line, built before a single change has gone all the way round by hand. Its goal also fits one repository. Choosing the new design costs that plan.
+- **Do nothing: keep the factory design and build it.** It is thorough, reviewed, and already has a draft plan of 50 tasks in ark alone. But most of that is machinery for running a line, built before a single change has gone all the way round by hand. Choosing the new design costs that plan.
 - **Trim the factory design in place.** Cheaper, and links keep working. The structure follows the line from intake to promotion, so what remained would still describe a factory, and agents reading it would keep building one.
 - **Adopt Superpowers as it is.** Its workflow is the model for how simply this one should read, and it is in use. It ends when the branch is finished, so nothing records whether the change worked, and its handovers happen inside one session, while these steps often run in different sessions and tools. Its ideas are used here, and its skills can still be installed beside these.
 - **Enforce the steps in a tool.** A state machine would make skipping impossible, Learn included. It would also have to know every reason to skip a step, and small work would pay for the rules of large work.
+- **Let only the look-back learn.** One place to learn is simpler, and it was this design's first version. Nothing waits for a look-back, so if it stopped, all learning would stop, and what was missing would be pieced together weeks later by a session that wasn't there.
+- **Let steps update their own rules.** Faster, and no person in the path. The research in [Prior art](#prior-art) shows the cost: mistakes get copied forward, and nobody sees the rules drift.
 - **Send every changed test to a person.** The simplest rule, and the strongest. The count above rules it out: people would approve by habit, and the approval would stop meaning anything.
 
 ## Prior art
@@ -277,10 +312,19 @@ Accepted ADRs that mention the factory stay as they are. A decision that contrad
 | Source | What is used | What is not |
 | --- | --- | --- |
 | Deming's plan, do, study, act | Comparing the result with what was expected, as a step of its own | Nothing; this is the loop's oldest ancestor |
+| Toyota's [jidoka](https://global.toyota/en/company/vision-and-philosophy/production-system/) | Anyone who finds a defect stops and signals it there, and the process is changed so it can't recur | Stopping the whole line: a return stops one change |
 | [Superpowers: the basic workflow](https://github.com/obra/superpowers#the-basic-workflow) | A workflow told in a few lines, a skill behind each step, a failing test first | Steps that are mandatory at every size |
 | [The AI-native SDLC](https://eldan.ai/writing/ai-native-sdlc), which collects practice from Anthropic, OpenAI and others | A file in git from every stage, tests the author can't edit, a fresh reviewer with a committed `REVIEW.md`, cleanup on a schedule | Three review tiers (its middle one, a human reviewer for ordinary work, is only the starting point here); a fixed set of files per change |
 | [AWS: AI-Driven Development Life Cycle](https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle) | People make the critical decisions | Approval in real time before each step, since work here runs unattended |
 | [Kiro: Building a software factory around human attention](https://kiro.dev/blog/software-factory-human-attention/) | Attention as the limit, autonomy earned from evidence, corrections that change skills | The factory |
+
+Research behind [Every step learns](#every-step-learns):
+
+- Models struggle to correct themselves without outside feedback, and sometimes get worse: [Huang et al.](https://arxiv.org/abs/2310.01798)
+- Agents repeat stored experience closely, so a wrong one spreads, and adding and deleting selectively beats keeping everything: [Xiong et al.](https://arxiv.org/abs/2505.16067)
+- Agents that evolve on their own can lose safety alignment as memory grows: [Shao et al.](https://arxiv.org/abs/2509.26354)
+- Context files for coding agents cost over 20% more and don't generally raise success, though agents do follow them: [Gloaguen et al.](https://arxiv.org/abs/2602.11988)
+- Small, structured updates keep detail that whole rewrites lose: [Zhang et al.](https://arxiv.org/abs/2510.04618)
 
 The factory design's own [prior art](05-factory-v1.md#prior-art) covers review, injection and release safety in more detail.
 
@@ -288,7 +332,7 @@ The factory design's own [prior art](05-factory-v1.md#prior-art) covers review, 
 
 - **Security.** The trust boundary is ADR-0027. The look-back and the reviewer read untrusted text, so neither gets credentials beyond its own pull request, and the paths in `CODEOWNERS` and the checks decide before either does.
 - **Privacy.** Records are as public as the repository. Outcomes hold counts, versions and links, never user data or log lines. What a recorded prompt may contain is open (Q-4).
-- **Observability.** The loop is watched through four numbers: changes past their second look-back without an outcome, outcomes by answer, causes with two or more misses, and the reviewer's verdicts against what people did. The first shows that Learn has stopped. The first three come from the issue log, and the last from the forge.
+- **Observability.** The loop is watched through four numbers: changes past their second look-back without an outcome, outcomes by answer, causes that returned after they were dealt with, and the reviewer's verdicts against what people did. The first shows that Learn has stopped, and the third that lessons don't hold. The number of returns is not a score: a step that gets fewer may only be hearing less.
 - **Agent use.** An agent that loads only the entry skill can find its step. Issues, decisions and outcomes are read and written through ark's MCP tools. Prompts and verdicts live on the pull request for now.
 - **What the forge must offer.** Reviews, required checks and a way to require a person for some paths. GitHub has all three, and the examples use its names.
 
@@ -297,10 +341,11 @@ The factory design's own [prior art](05-factory-v1.md#prior-art) covers review, 
 The project's owner decides each of these.
 
 - **Q-1** Where do the loop's skills live? adr's and issues' skills are served by ark over MCP (ADR-0032), and the others live in nikovirtala/skills. *Recommended:* ark ships the entry, review and look-back skills, because the loop is ark's to explain. Skills that are useful without ark stay where they are.
-- **Q-2** Does the lock hold in practice, and where is its record kept? *Recommended:* a trial before this is accepted, with a rebase over an edited file, an autosquash, a cancelled run, a replaced pull request and a forged record. Start with a check result written by a small app of its own.
+- **Q-2** Does the lock hold in practice, and where is its record kept? *Recommended:* a trial before this is accepted, with a rebase over an edited file, an autosquash, a replaced pull request and a forged record, and with a cancelled run, which has to fail for want of a record. Start with a check result written by a small app of its own.
 - **Q-3** What starts a look-back, and how often? *Recommended:* by hand at first. After that weekly, skipped when nothing shipped, using whatever scheduler the project has.
 - **Q-4** Does a prompt get its own kind, and what must never be written into one in a public repository? [Pull request #151](https://github.com/nikovirtala/ark/pull/151) opens an issue that asks the same. *Recommended:* keep prompts in the pull request until a look-back has missed one it needed.
 - **Q-5** Is closing an issue safe to leave to the routine route? Its reason is text an agent wrote. *Recommended:* yes, with closing reasons never pasted into a prompt, like all unaccepted issue text.
-- **Q-6** Where do the release values that ADR-0030 and ADR-0031 keep in "the factory configuration" live now? *Recommended:* in ark's own release configuration, decided when the channels are built.
+- **Q-6** Withdrawn: the release values are named as open in [05-factory](05-factory-v1.md#what-still-holds).
+- **Q-7** Who decides that two returns have the same cause? Too broad a cause makes every second return a rule change, and too narrow a one never repeats. *Recommended:* whoever fixes the second return proposes the link, and the person who accepts the issue judges it.
 
-**Decisions to record as ADRs** when this design is accepted: the loop serves any project that uses ark; routine changes merge without a person once the reviewer meets the bar; an outcome is recorded apart from closing an issue; changed tests take the three levels above; and only text in an issue, not its start or close, needs a person.
+**Decisions to record as ADRs** when this design is accepted: the loop serves any project that uses ark; routine changes merge without a person once the reviewer meets the bar; an outcome is recorded apart from closing an issue; changed tests take the three levels above; every step records what it sends back, a second return with the same cause changes a check or a rule; and only text in an issue, not its start or close, needs a person.
