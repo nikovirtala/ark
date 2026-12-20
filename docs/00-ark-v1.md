@@ -1,5 +1,7 @@
 # ark: Design Doc
 
+> **Packaging, versioning and surfaces replaced by [One ark package](design/ark-package.md).** The ledger model, the envelope and the shared conventions still hold.
+
 Oct 22, 2026 · @Niko Virtala
 
 ## Summary
