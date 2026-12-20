@@ -7,6 +7,7 @@ This directory holds ark's design docs and its live decision and work logs. Read
 Follow this path from the top. Each step builds on the one before it.
 
 1. [What ark is and why](00-ark-v1.md) (explanation). Read this first: the problem ark solves, the mechanism-vs-meaning split between ledger and its kinds, the monorepo layout, and the roadmap.
+   [One ark package](design/ark-package.md) (explanation) replaces its packaging, versioning and surfaces: one package and one MCP server, kinds that declare their own write verbs, and reads and links that work the same for every kind.
 2. [The adr tool](01-adr-v1.md) (explanation). How the decision kind models architecture decisions as frozen bodies plus an append-only event log.
 3. [The issues tool](02-issues-v1.md) (explanation). How the issue kind models work as living bodies plus an event log, and how it links to accepted decisions.
 4. [Agent setup](03-setup-v1.md) (explanation). How a repository wires the tools for coding agents: MCP servers, skills, hooks and permission rules.
