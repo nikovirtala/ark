@@ -48,6 +48,7 @@
 | ft8n3yjf | [Let agents read deployments, and leave deploying to people](decisions/ft8n3yjf-let-agents-read-deployments-and-leave-deploying-to-people.md) | proposed | 2026-11-21 |
 | sn05krfv | [Write a generic agent setup and read ark's specifics from \[setup\]](decisions/sn05krfv-write-a-generic-agent-setup-and-read-arks-specifics-from.md) | proposed | 2026-11-28 |
 | f8nt1znv | [Resolve a generated index.md's conflicts with a merge driver](decisions/f8nt1znv-resolve-a-generated-index-mds-conflicts-with-a-merge-driver.md) | proposed | 2026-11-28 |
+| hdfh4bjh | [Ship ark as one package, with ledger bundled inside it](decisions/hdfh4bjh-ship-ark-as-one-package-with-ledger-bundled-inside-it.md) | proposed | 2026-12-20 |
 
 ## Superseded and deprecated
 
