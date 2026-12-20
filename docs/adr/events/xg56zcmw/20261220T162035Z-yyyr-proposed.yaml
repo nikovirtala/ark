@@ -1,0 +1,19 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAA42HFJP04YPWY85E7HYYYR
+subject: xg56zcmw
+type: proposed
+at: 2026-12-20T16:20:35Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Keep each kind apart from CLI and MCP code inside the ark package
+  template: nygard
+  template_version: 1
+  supersedes:
+    - fv88cd54
