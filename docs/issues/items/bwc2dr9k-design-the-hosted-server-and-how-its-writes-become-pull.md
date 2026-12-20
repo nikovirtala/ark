@@ -7,7 +7,7 @@ Two things keep a person from deciding away from a computer.
 
 **Agents open pull requests as the person.** With `accept_requires_human = "review"` ([ADR-0020](../../adr/decisions/yv3sfp9m-let-a-code-owners-pull-request-approval-stand-for-a-humans.md), to be built in ?63) the yes that counts is a code owner's approval, which a phone can give. But GitHub doesn't let the author of a pull request [approve it](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews). An agent that pushes with the person's credentials makes the person the author, so in a repository with one owner nobody can approve. The history doesn't show who proposed and who decided, either.
 
-The single-package design ([#160](https://github.com/nikovirtala/ark/pull/160), a draft) makes ark's server something a host can mount, and leaves running it to a design of its own. No issue holds that work yet.
+The single-package design ([#160](https://github.com/nikovirtala/ark/pull/160), a draft) makes ark's server something a host can mount, and leaves running it to this one.
 
 ## Proposal
 Write the hosted server's design, and settle in it how writes become pull requests, and whose they are. The three belong together: the hosted server is what reaches a phone, it has no checkout, so its writes must become pull requests, and those are only approvable when an agent's identity opens them.
@@ -18,7 +18,14 @@ What it should make possible, from start to end:
 2. They ask the agent to accept it. The server writes the accepted event to a branch, as the agent acting for the signed-in person, and opens a pull request under an identity of its own.
 3. The person approves that pull request on GitHub. That approval is the yes. The decision takes effect when it merges.
 
-**Already listed in #160,** under "What the hosted design must settle", and not repeated here: the branch a session works on, the order of writes, which version runs where, who the person is, committed indexes, and access.
+**From the single-package design,** because each of these would break an accepted decision if guessed there:
+
+- **The branch a session works on.** Writes must not reach the default branch directly, and a session must read its own writes: open an issue, then comment on it. So it reads and writes one branch, and the hosted design says what a session is when each request may get a fresh server, and how its writes become a pull request.
+- **The order of writes.** Today a server runs its calls one at a time, so two writes through it never interleave. A host that builds a server per request gets a queue per request, so it has to put the writes to one branch in order itself.
+- **Which version runs where.** ark's own repository runs the previous release (ADR-0017) and the ring runs `next` (ADR-0031), so the channel is chosen per repository, not `latest` for all.
+- **Who the person is.** A verified email from the token becomes `on_behalf_of`, a second resolver next to ADR-0007's, needing its own ADR. The client's name is the client's claim, as it is today. A person whose token email differs from their local address loses the own-proposal rule (ADR-0013) between the two deliveries unless the two are tied together.
+- **Committed indexes.** A log with `[log] index = "committed"`, as both of ark's own have, regenerates `index.md` with every write (ADR-0010), so any two branches that write to it conflict there. That's already true locally; a merge driver (proposed in f8nt1znv) treats the symptom, and GitHub doesn't run one. Concurrent hosted sessions make it the normal case. The cheap way out exists: `index = "none"`, the default, which draft and kiro-remote use. It costs the status and numbers people see when browsing the log on GitHub, and the numbers in shallow clones, so the hosted design decides whether hosting requires it or a view derived from the log is published some other way.
+- **Access.** Sign-in (kiro-remote's OAuth facade, which the issue in #158 proposes to carve out, is the candidate), repository access per person, including `[[sources]]` the person may not read, and hosting itself.
 
 **To settle as well:**
 
@@ -37,6 +44,6 @@ What it should make possible, from start to end:
 
 ## Done when
 - #160 is accepted, so there is one package and a server that a host can mount.
-- A design document under docs/ answers the six questions above and the six listed in #160, names the prior art it builds on (GitHub's own hosted MCP server and kiro-remote among them), and is reviewed.
-- The decisions it makes are recorded as ADRs and accepted, including the resolver for the signed-in person that #160 asks for.
+- A design document under docs/ answers the six questions and the six points above, names the prior art it builds on (GitHub's own hosted MCP server and kiro-remote among them), and is reviewed.
+- The decisions it makes are recorded as ADRs and accepted, including the resolver for the signed-in person.
 - The implementation work is planned as issues that this one parents.
