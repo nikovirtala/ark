@@ -2,12 +2,7 @@ import { eventType, setEventType } from "@nikovirtala/ledger";
 
 /** A decision's computed status. */
 export type DecisionStatus =
-  | "proposed"
-  | "accepted"
-  | "rejected"
-  | "withdrawn"
-  | "deprecated"
-  | "superseded";
+  "proposed" | "accepted" | "rejected" | "withdrawn" | "deprecated" | "superseded";
 
 /** Every status, in lifecycle order. */
 export const DECISION_STATUSES: readonly DecisionStatus[] = Object.freeze([

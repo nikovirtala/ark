@@ -5,13 +5,7 @@
  */
 
 export type DeploymentState =
-  | "error"
-  | "failure"
-  | "inactive"
-  | "in_progress"
-  | "queued"
-  | "pending"
-  | "success";
+  "error" | "failure" | "inactive" | "in_progress" | "queued" | "pending" | "success";
 
 export interface CreateDeploymentInput {
   readonly ref: string;
