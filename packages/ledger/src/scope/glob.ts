@@ -51,8 +51,7 @@ type Part = Token | { readonly k: "group"; readonly alts: readonly (readonly Tok
 
 /** A compiled segment: a globstar, or every token sequence its brace groups expand to. */
 type Compiled =
-  | { readonly globstar: true }
-  | { readonly globstar: false; readonly seqs: Token[][] };
+  { readonly globstar: true } | { readonly globstar: false; readonly seqs: Token[][] };
 
 interface Scanned {
   readonly parts: Part[];

@@ -12,9 +12,7 @@ import { ENVELOPE_VERSION } from "./version.js";
  * of type `freezeOn`, which records the body hash in `data[hashField]` (default `body_sha256`).
  */
 export type BodyPolicy =
-  | "none"
-  | "mutable"
-  | { readonly freezeOn: string; readonly hashField?: string };
+  "none" | "mutable" | { readonly freezeOn: string; readonly hashField?: string };
 
 export interface EventTypeSchema {
   /** JSON Schema (draft 2020-12) of the event's `data`; must stay open at the top level. */

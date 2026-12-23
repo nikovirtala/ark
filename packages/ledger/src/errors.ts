@@ -28,12 +28,7 @@ export type LedgerErrorCode =
   | "commit-failed";
 
 export type JsonValue =
-  | null
-  | boolean
-  | number
-  | string
-  | readonly JsonValue[]
-  | { readonly [k: string]: JsonValue };
+  null | boolean | number | string | readonly JsonValue[] | { readonly [k: string]: JsonValue };
 
 export class LedgerError extends Error {
   override name = "LedgerError";

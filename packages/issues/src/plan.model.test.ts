@@ -34,8 +34,7 @@ interface Model {
 
 /** A command's candidate events as the model expects them, or `"usage"` for an exit-2 input. */
 type Candidate =
-  | readonly { type: string; data: Record<string, unknown>; reason?: string }[]
-  | "usage";
+  readonly { type: string; data: Record<string, unknown>; reason?: string }[] | "usage";
 
 const pick = (m: Model, i: number) => (i < m.subjects.length ? (m.subjects[i] as string) : UNKNOWN);
 
