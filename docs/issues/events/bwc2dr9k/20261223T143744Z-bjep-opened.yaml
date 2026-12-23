@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAHNCCBNWFYFXQ1MW9J2BJEP
+subject: bwc2dr9k
+type: opened
+at: 2026-12-23T14:37:44Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Design the hosted server and how its writes become pull requests
+  template: feature
+  template_version: 1
