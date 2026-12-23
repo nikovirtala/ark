@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAH2Y92HK32BKEGKGAHG91NX
+subject: w2ebbkcy
+type: closed
+at: 2026-12-23T09:15:28Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko@example.invalid
+reason: Closed at 2.6.0, the current release, which includes 2.5.0. ledger pins @modelcontextprotocol/server 2.6.0 and adr and issues pin @modelcontextprotocol/client 2.6.0, installed with the release-age guard on and no minimumReleaseAgeExclude. The MCP unit and end-to-end tests of ledger, adr and issues pass with no change to an expectation. 2.6.0 deprecates SkillCatalog.attach, so serveMcp passes the catalog in the extensions option.
+data:
+  resolution: done
