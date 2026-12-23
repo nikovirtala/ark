@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAHNM8JYY6HN9X9BVGPXJ9S2
+subject: drbn3222
+type: linked
+at: 2026-12-23T14:42:02Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  to: bwc2dr9k
+  rel: relates-to
