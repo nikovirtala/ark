@@ -204,10 +204,10 @@ export async function serveMcp(spec: McpServerSpec, o: McpServeOptions = {}): Pr
         ...(prompts.length > 0 ? { prompts: { listChanged: false } } : {}),
       },
       ...(instructions === undefined ? {} : { instructions }),
+      ...(catalog === null ? {} : { extensions: [catalog] }),
     },
   );
   const server = mcp.server;
-  catalog?.attach(mcp);
   const context = (): McpContext => {
     const client = server.getClientVersion();
     return {
