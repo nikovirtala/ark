@@ -1,0 +1,26 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAQJ1PJNY4A1YZFBSKWTHE0F
+subject: r3gkqnvs
+type: commented
+at: 2026-12-25T21:34:55Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: |-
+    Evidence from a day of work on kiro-remote (2026-12-25), where one assistant wrote the prompts and ran the reviews for a dozen Kiro sessions.
+
+    **The prompts were gone the same day, not after a week.** The sender's conversation was compacted while the work ran, and the exact texts went with it. Eight pull requests (kiro-remote #61 to #64, #68, #69, #71, #72) were then given to fresh reviewers without the prompts. The reviewers can hold the code against the design and the issues, and can't tell whether the prompt was at fault. For a ninth (#73) the sender wrote the prompt out again from its context. It looks word for word, and nothing can check it: question 1.
+
+    **A review needs the prompt now, not only the learning loop later.** The code-review skill gives the reviewer the prompt, compares it with the design, and asks for each finding whether the prompt, the agent or the skill caused it. Without a recorded prompt that step can't be done. So a reader of the record is an agent that reviews the pull request before it merges, and the record has to be complete by then, follow-ups included.
+
+    **The follow-ups carried the lessons.** On #69 the first prompt didn't name the 29 second limit of the function that the change runs in. The change could wait up to 60 seconds there, and only a follow-up said so. A second follow-up corrected a finished task that could go back to working. Neither is recorded anywhere but in the sender's chat.
+
+    **Provenance was missing where it mattered.** The sender worked from an older version of coding-agent-feature-prompts, which told it to review the results of its own prompts, while the version in the repository already asked for a fresh reviewer. Nothing in the prompts said which version wrote them.
+
+    Until the kind exists, prompts sent to Kiro for kiro-remote are kept in the pull request's description, follow-ups included. That is a stopgap: the sender writes it, it can be edited, and it doesn't live in the repository.
