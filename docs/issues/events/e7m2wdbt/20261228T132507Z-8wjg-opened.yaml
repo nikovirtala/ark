@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD70EZMWFF9XE2XJGH8WJG
+subject: e7m2wdbt
+type: opened
+at: 2026-12-28T13:25:07Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 2.3 Take a deployment patch through both channels
+  template: task
+  template_version: 1
+  parent: xa34twhh

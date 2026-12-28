@@ -13,7 +13,6 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?1 | [Garbage-collect unused source caches](items/65qt4pp3-garbage-collect-unused-source-caches.md) |  |  | 2026-10-26 |
-| ?45 | [Share qualified-reference checks in ledger](items/f0eskrvw-share-qualified-reference-checks-in-ledger.md) |  |  | 2026-10-31 |
 | ?49 | [Use ledger's ListedTemplate in adr's and issues' templates JSON types](items/am7ghfmb-use-ledgers-listedtemplate-in-adrs-and-issues-templates-json.md) |  |  | 2026-10-31 |
 | ?50 | [Test lookupPaths' exclude globs and symlinked cwd](items/b3ny9n1w-test-lookuppaths-exclude-globs-and-symlinked-cwd.md) |  |  | 2026-10-31 |
 | ?48 | [Test that issues reads an adr.toml with bad keys it doesn't read](items/1dxqyzxt-test-that-issues-reads-an-adr-toml-with-bad-keys-it-doesnt.md) |  |  | 2026-10-31 |
@@ -63,13 +62,79 @@
 | ?112 | [Record the reviews a change goes through, as an ark kind](items/0t30esh1-record-the-reviews-a-change-goes-through-as-an-ark-kind.md) |  |  | 2026-12-23 |
 | ?113 | [Design the hosted server and how its writes become pull requests](items/bwc2dr9k-design-the-hosted-server-and-how-its-writes-become-pull.md) |  |  | 2026-12-23 |
 | ?115 | [Say when a proposal supersedes a decision that isn't accepted](items/wwnkepxx-say-when-a-proposal-supersedes-a-decision-that-isnt-accepted.md) |  | type:bug | 2026-12-26 |
+| ?124 | [1.1 Compare the commands with the published 0.12.0](items/fhtwwesp-1-1-compare-the-commands-with-the-published-0-12-0.md) |  |  | 2026-12-28 |
+| ?128 | [1.6 Build ledger's MCP server per connection, from several specs](items/anttk3rv-1-6-build-ledgers-mcp-server-per-connection-from-several.md) |  |  | 2026-12-28 |
+| ?129 | [2.1 Publish releases to next](items/ykencjj3-2-1-publish-releases-to-next.md) |  |  | 2026-12-28 |
+| ?132 | [2.4 Decide when ark's own pins move with two channels](items/6vm1max5-2-4-decide-when-arks-own-pins-move-with-two-channels.md) |  | needs-niko | 2026-12-28 |
 
 ## Blocked
 
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
+| ?45 | [1.3 Share qualified-reference checks in ledger](items/f0eskrvw-share-qualified-reference-checks-in-ledger.md) |  |  | 2026-10-31 |
 | ?65 | [Import decisions made before the log with adr import](items/zw2a7vx4-import-decisions-made-before-the-log-with-adr-import.md) |  |  | 2026-11-14 |
 | ?76 | [Write the setup for GitHub Copilot](items/22qmqt5y-write-the-setup-for-github-copilot.md) |  |  | 2026-11-14 |
+| ?125 | [1.2 Compare the servers and the refusals with 0.12.0](items/9hnttbk1-1-2-compare-the-servers-and-the-refusals-with-0-12-0.md) |  |  | 2026-12-28 |
+| ?126 | [1.4 Let kinds declare relations, and resolve links in ledger](items/e0q7ta55-1-4-let-kinds-declare-relations-and-resolve-links-in-ledger.md) |  |  | 2026-12-28 |
+| ?127 | [1.5 Read issues' links to decisions through ledger](items/k57fbs4q-1-5-read-issues-links-to-decisions-through-ledger.md) |  |  | 2026-12-28 |
+| ?130 | [2.2 Move latest from promote.yml](items/1ckftnzn-2-2-move-latest-from-promote-yml.md) |  |  | 2026-12-28 |
+| ?131 | [2.3 Take a deployment patch through both channels](items/e7m2wdbt-2-3-take-a-deployment-patch-through-both-channels.md) |  | needs-niko | 2026-12-28 |
+| ?133 | [3.1 Stop naming package paths in CI and scripts](items/psn5hexe-3-1-stop-naming-package-paths-in-ci-and-scripts.md) |  |  | 2026-12-28 |
+| ?134 | [3.2 Move adr into packages/ark](items/nc7q419c-3-2-move-adr-into-packages-ark.md) |  |  | 2026-12-28 |
+| ?135 | [3.3 Move issues into packages/ark](items/vnmb4ape-3-3-move-issues-into-packages-ark.md) |  |  | 2026-12-28 |
+| ?136 | [3.4 Close the boundaries between the kinds](items/x7wet808-3-4-close-the-boundaries-between-the-kinds.md) |  |  | 2026-12-28 |
+| ?137 | [3.5 Add the ark command, with adr and issues as its aliases](items/450mqbdq-3-5-add-the-ark-command-with-adr-and-issues-as-its-aliases.md) |  |  | 2026-12-28 |
+| ?138 | [3.6 Serve every kind from one ark mcp](items/znjswp20-3-6-serve-every-kind-from-one-ark-mcp.md) |  |  | 2026-12-28 |
+| ?139 | [3.7 Bundle ledger, and test the packed package](items/w2c3tk8j-3-7-bundle-ledger-and-test-the-packed-package.md) |  |  | 2026-12-28 |
+| ?140 | [4.1 Resolve what people write into a record of any kind](items/7hs3dnb4-4-1-resolve-what-people-write-into-a-record-of-any-kind.md) |  |  | 2026-12-28 |
+| ?141 | [4.2 Show any record with ark show](items/srn0fdsn-4-2-show-any-record-with-ark-show.md) |  |  | 2026-12-28 |
+| ?142 | [4.3 List records of every kind with ark list](items/74g4dqkj-4-3-list-records-of-every-kind-with-ark-list.md) |  |  | 2026-12-28 |
+| ?143 | [4.4 Search every log with ark search](items/wtndyrbk-4-4-search-every-log-with-ark-search.md) |  |  | 2026-12-28 |
+| ?144 | [4.5 Look up paths and templates for every kind](items/nckwc004-4-5-look-up-paths-and-templates-for-every-kind.md) |  |  | 2026-12-28 |
+| ?145 | [4.6 Link and unlink records of any kind](items/4500xrf3-4-6-link-and-unlink-records-of-any-kind.md) |  |  | 2026-12-28 |
+| ?146 | [4.7 Run the suite commands over every log](items/yfs9r7bs-4-7-run-the-suite-commands-over-every-log.md) |  |  | 2026-12-28 |
+| ?147 | [4.8 Read links to plans, and write none](items/tqyeygnj-4-8-read-links-to-plans-and-write-none.md) |  |  | 2026-12-28 |
+| ?148 | [4.9 Replace the old read and link tools](items/pwrbp6dq-4-9-replace-the-old-read-and-link-tools.md) |  |  | 2026-12-28 |
+| ?149 | [5.1 Register one tool in the git hooks and merge drivers](items/y6hkh1ye-5-1-register-one-tool-in-the-git-hooks-and-merge-drivers.md) |  |  | 2026-12-28 |
+| ?150 | [5.2 Write one server entry with ark init](items/0s97y6rg-5-2-write-one-server-entry-with-ark-init.md) |  |  | 2026-12-28 |
+| ?151 | [5.3 Rewrite the harness hook scripts with ark init](items/6qka63ys-5-3-rewrite-the-harness-hook-scripts-with-ark-init.md) |  |  | 2026-12-28 |
+| ?152 | [5.4 Move skill files and pointers with ark init](items/hamfdtyq-5-4-move-skill-files-and-pointers-with-ark-init.md) |  |  | 2026-12-28 |
+| ?153 | [5.5 Report what a move leaves behind](items/cqj7jcek-5-5-report-what-a-move-leaves-behind.md) |  |  | 2026-12-28 |
+| ?154 | [5.6 Say when the server is behind latest](items/25cq7atj-5-6-say-when-the-server-is-behind-latest.md) |  |  | 2026-12-28 |
+| ?155 | [5.7 Rehearse the move on copies of real repositories](items/n5f5x7dx-5-7-rehearse-the-move-on-copies-of-real-repositories.md) |  |  | 2026-12-28 |
+| ?156 | [6.1 Check a release before it is promoted](items/nkb23tva-6-1-check-a-release-before-it-is-promoted.md) |  |  | 2026-12-28 |
+| ?157 | [6.2 Write the documentation for one package](items/ensxgm5f-6-2-write-the-documentation-for-one-package.md) |  |  | 2026-12-28 |
+| ?158 | [6.3 Publish ark 0.1.0 to next](items/taeyhxg5-6-3-publish-ark-0-1-0-to-next.md) |  | needs-niko | 2026-12-28 |
+| ?159 | [6.4 Move kiro-remote to ark@next](items/2xmpkjt7-6-4-move-kiro-remote-to-ark-next.md) |  | needs-niko | 2026-12-28 |
+| ?160 | [6.5 Promote 0.1 and deprecate the old packages](items/fxarq9bc-6-5-promote-0-1-and-deprecate-the-old-packages.md) |  | needs-niko | 2026-12-28 |
+| ?161 | [6.6 Move draft to ark](items/p6wa10wk-6-6-move-draft-to-ark.md) |  |  | 2026-12-28 |
+| ?162 | [6.7 Move skills to ark](items/wprpj5qy-6-7-move-skills-to-ark.md) |  |  | 2026-12-28 |
+| ?163 | [6.8 Move artifact to ark](items/bprjxs9x-6-8-move-artifact-to-ark.md) |  |  | 2026-12-28 |
+| ?164 | [6.9 Move my-shared-kiro-crew to ark](items/t0p73t8y-6-9-move-my-shared-kiro-crew-to-ark.md) |  |  | 2026-12-28 |
+| ?165 | [6.10 Move cdk-shared-kiro-crew-host to ark](items/8jww6x8z-6-10-move-cdk-shared-kiro-crew-host-to-ark.md) |  |  | 2026-12-28 |
+| ?166 | [6.11 Move longplay to ark](items/s8zhvraj-6-11-move-longplay-to-ark.md) |  |  | 2026-12-28 |
+| ?167 | [6.12 Move blog to ark](items/g8byc6jn-6-12-move-blog-to-ark.md) |  |  | 2026-12-28 |
+| ?168 | [6.13 Move from-mirror-to-map to ark](items/epnkeqxb-6-13-move-from-mirror-to-map-to-ark.md) |  |  | 2026-12-28 |
+| ?169 | [6.14 Move ark's own repository to ark](items/qt5rt141-6-14-move-arks-own-repository-to-ark.md) |  |  | 2026-12-28 |
+| ?170 | [7.1 Generate a command and a tool from a declared verb](items/gvbhchhf-7-1-generate-a-command-and-a-tool-from-a-declared-verb.md) |  |  | 2026-12-28 |
+| ?171 | [7.2 Declare adr's other write verbs](items/n15pc7k5-7-2-declare-adrs-other-write-verbs.md) |  |  | 2026-12-28 |
+| ?172 | [7.3 Declare issues' verbs that are one event](items/sq22ph3s-7-3-declare-issues-verbs-that-are-one-event.md) |  |  | 2026-12-28 |
+| ?173 | [7.4 Declare issues' other write verbs](items/23ng0e77-7-4-declare-issues-other-write-verbs.md) |  |  | 2026-12-28 |
+| ?174 | [7.5 Show that a new kind is only a declaration](items/txqg8jya-7-5-show-that-a-new-kind-is-only-a-declaration.md) |  |  | 2026-12-28 |
+| ?175 | [7.6 Release the declared verbs](items/1n0kjdta-7-6-release-the-declared-verbs.md) |  | needs-niko | 2026-12-28 |
+
+## Open
+
+| Issue | Title | Assignees | Labels | Since |
+| --- | --- | --- | --- | --- |
+| ?116 | [Plan: ark-package — one ark package with one MCP server](items/texg9zc3-plan-ark-package-one-ark-package-with-one-mcp-server.md) |  |  | 2026-12-28 |
+| ?117 | [Phase 1: Prove the uncertain parts](items/3yjkwqp9-phase-1-prove-the-uncertain-parts.md) |  |  | 2026-12-28 |
+| ?118 | [Phase 2: Release through next and latest](items/xa34twhh-phase-2-release-through-next-and-latest.md) |  | needs-niko, parallel | 2026-12-28 |
+| ?119 | [Phase 3: One package, one server](items/zwx9za98-phase-3-one-package-one-server.md) |  |  | 2026-12-28 |
+| ?120 | [Phase 4: Read and link any record](items/wm14jwmk-phase-4-read-and-link-any-record.md) |  |  | 2026-12-28 |
+| ?121 | [Phase 5: Move a repository with one command](items/cqjs8wrg-phase-5-move-a-repository-with-one-command.md) |  |  | 2026-12-28 |
+| ?122 | [Phase 6: Release 0.1.0 and switch](items/p2yayyzz-phase-6-release-0-1-0-and-switch.md) |  | cutover, needs-niko | 2026-12-28 |
+| ?123 | [Phase 7: Declare the write verbs](items/4q1gkdtq-phase-7-declare-the-write-verbs.md) |  | needs-niko | 2026-12-28 |
 
 ## Recently closed
 
@@ -96,4 +161,4 @@
 | ?46 | [Share the MCP schema and argument helpers in ledger/mcp](items/4134kcnt-share-the-mcp-schema-and-argument-helpers-in-ledger-mcp.md) | nikovirtala@users.noreply.github.com |  | 2026-10-31 |
 | ?39 | [Share the config keys adr and issues both read in ledger](items/bdxj8s17-share-the-config-keys-adr-and-issues-both-read-in-ledger.md) | nikovirtala@users.noreply.github.com |  | 2026-10-31 |
 
-<!-- ledger-index/v1 numbers: 65qt4pp3=1 pcmzc2dz=2 1w06qws8=3 6930v8w9=4 f4f25st2=5 jdpc6bn7=6 m5xh8bkd=7 cqpzxvcs=8 984qb8rg=9 wy4r966a=10 vpq5v23q=11 3gyr85xq=12 0megpv2e=13 qy2ch92c=14 516asy8r=15 s3v2jada=16 f3my0702=17 1fgqfkf3=18 exnj9tym=19 wedm13pe=20 7n5e4nkf=21 bd0nsd5s=22 j897bps4=23 688fexss=24 na46n52h=25 def9qp6q=26 0vckaxpf=27 9v1rd2xt=28 mvz52a5s=29 c181sywx=30 vg2acrhm=31 66c2zs20=32 5z5rsn65=33 tcwy0e79=34 g84z3z2t=35 r2nj95bs=36 838e32bj=37 7zzt1n0x=38 bdxj8s17=39 g4nkb621=40 hw8h6qt0=41 g0qddk0t=42 nb1rxznb=43 bstz5kyj=44 f0eskrvw=45 4134kcnt=46 1e6ygf2s=47 1dxqyzxt=48 am7ghfmb=49 b3ny9n1w=50 vw51h1jx=51 86tbn2ym=52 6h2mvcse=53 489m7ag1=54 ww9n0z55=55 ja27z1g7=56 rhb2vwnt=57 8706c0vk=58 cxas6afn=59 ram953kt=60 t9vg1qty=61 m1wr4sj5=62 enawzck5=63 8sts9vt4=64 zw2a7vx4=65 rkk6e8ez=66 g16n0509=67 v61hnnfb=68 1ekmrqax=69 2bewx0nv=70 wg6ga7sd=71 gb0dft28=72 95yvfzr2=73 d37cvwm7=74 paf917nq=75 22qmqt5y=76 kwcjqe6c=77 qpcdxp42=78 gx4hdsde=79 690hzw0j=80 31n4csh4=81 5bxmyspv=82 73arqfty=83 acc99x0k=84 vgpy8v9m=85 az32q93t=86 8tyz4jed=87 1b8j22n2=88 yzeb0ghr=89 8y1dbkqj=90 23ddcbh8=91 y7705wtm=92 2hsytc9g=93 y2s1wmtf=94 22v6zrpw=95 m4n2267e=96 yjbtpxx7=97 gbkg87xg=98 01kv9s2r=99 x4c2bsqv=100 r6pmfd94=101 z6c5794b=102 an9xfqb9=103 3pbmv61v=104 t9bq27j9=105 4tajgqxa=106 zfsvytyf=107 b7cgeg7k=108 3kfm031h=109 w2ebbkcy=110 r3gkqnvs=111 0t30esh1=112 bwc2dr9k=113 drbn3222=114 wwnkepxx=115 -->
+<!-- ledger-index/v1 numbers: 65qt4pp3=1 pcmzc2dz=2 1w06qws8=3 6930v8w9=4 f4f25st2=5 jdpc6bn7=6 m5xh8bkd=7 cqpzxvcs=8 984qb8rg=9 wy4r966a=10 vpq5v23q=11 3gyr85xq=12 0megpv2e=13 qy2ch92c=14 516asy8r=15 s3v2jada=16 f3my0702=17 1fgqfkf3=18 exnj9tym=19 wedm13pe=20 7n5e4nkf=21 bd0nsd5s=22 j897bps4=23 688fexss=24 na46n52h=25 def9qp6q=26 0vckaxpf=27 9v1rd2xt=28 mvz52a5s=29 c181sywx=30 vg2acrhm=31 66c2zs20=32 5z5rsn65=33 tcwy0e79=34 g84z3z2t=35 r2nj95bs=36 838e32bj=37 7zzt1n0x=38 bdxj8s17=39 g4nkb621=40 hw8h6qt0=41 g0qddk0t=42 nb1rxznb=43 bstz5kyj=44 f0eskrvw=45 4134kcnt=46 1e6ygf2s=47 1dxqyzxt=48 am7ghfmb=49 b3ny9n1w=50 vw51h1jx=51 86tbn2ym=52 6h2mvcse=53 489m7ag1=54 ww9n0z55=55 ja27z1g7=56 rhb2vwnt=57 8706c0vk=58 cxas6afn=59 ram953kt=60 t9vg1qty=61 m1wr4sj5=62 enawzck5=63 8sts9vt4=64 zw2a7vx4=65 rkk6e8ez=66 g16n0509=67 v61hnnfb=68 1ekmrqax=69 2bewx0nv=70 wg6ga7sd=71 gb0dft28=72 95yvfzr2=73 d37cvwm7=74 paf917nq=75 22qmqt5y=76 kwcjqe6c=77 qpcdxp42=78 gx4hdsde=79 690hzw0j=80 31n4csh4=81 5bxmyspv=82 73arqfty=83 acc99x0k=84 vgpy8v9m=85 az32q93t=86 8tyz4jed=87 1b8j22n2=88 yzeb0ghr=89 8y1dbkqj=90 23ddcbh8=91 y7705wtm=92 2hsytc9g=93 y2s1wmtf=94 22v6zrpw=95 m4n2267e=96 yjbtpxx7=97 gbkg87xg=98 01kv9s2r=99 x4c2bsqv=100 r6pmfd94=101 z6c5794b=102 an9xfqb9=103 3pbmv61v=104 t9bq27j9=105 4tajgqxa=106 zfsvytyf=107 b7cgeg7k=108 3kfm031h=109 w2ebbkcy=110 r3gkqnvs=111 0t30esh1=112 bwc2dr9k=113 drbn3222=114 wwnkepxx=115 texg9zc3=116 3yjkwqp9=117 xa34twhh=118 zwx9za98=119 wm14jwmk=120 cqjs8wrg=121 p2yayyzz=122 4q1gkdtq=123 fhtwwesp=124 9hnttbk1=125 e0q7ta55=126 k57fbs4q=127 anttk3rv=128 ykencjj3=129 1ckftnzn=130 e7m2wdbt=131 6vm1max5=132 psn5hexe=133 nc7q419c=134 vnmb4ape=135 x7wet808=136 450mqbdq=137 znjswp20=138 w2c3tk8j=139 7hs3dnb4=140 srn0fdsn=141 74g4dqkj=142 wtndyrbk=143 nckwc004=144 4500xrf3=145 yfs9r7bs=146 tqyeygnj=147 pwrbp6dq=148 y6hkh1ye=149 0s97y6rg=150 6qka63ys=151 hamfdtyq=152 cqj7jcek=153 25cq7atj=154 n5f5x7dx=155 nkb23tva=156 ensxgm5f=157 taeyhxg5=158 2xmpkjt7=159 fxarq9bc=160 p6wa10wk=161 wprpj5qy=162 bprjxs9x=163 t0p73t8y=164 8jww6x8z=165 s8zhvraj=166 g8byc6jn=167 epnkeqxb=168 qt5rt141=169 gvbhchhf=170 n15pc7k5=171 sq22ph3s=172 23ng0e77=173 txqg8jya=174 1n0kjdta=175 -->

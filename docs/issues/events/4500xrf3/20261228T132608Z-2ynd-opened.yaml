@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD8VG42H6VM9PZ29BR2YND
+subject: 4500xrf3
+type: opened
+at: 2026-12-28T13:26:08Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 4.6 Link and unlink records of any kind
+  template: task
+  template_version: 1
+  parent: wm14jwmk

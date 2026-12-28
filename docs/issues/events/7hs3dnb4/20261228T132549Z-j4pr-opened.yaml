@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD88XDS9B5YFYE3NFWJ4PR
+subject: 7hs3dnb4
+type: opened
+at: 2026-12-28T13:25:49Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 4.1 Resolve what people write into a record of any kind
+  template: task
+  template_version: 1
+  parent: wm14jwmk

@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD8QNW7HTS3B27KAH2GD59
+subject: nckwc004
+type: linked
+at: 2026-12-28T13:26:04Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  to: srn0fdsn
+  rel: depends-on

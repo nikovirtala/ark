@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD792K0SQYYQE27VAX52JH
+subject: psn5hexe
+type: opened
+at: 2026-12-28T13:25:16Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 3.1 Stop naming package paths in CI and scripts
+  template: task
+  template_version: 1
+  parent: zwx9za98

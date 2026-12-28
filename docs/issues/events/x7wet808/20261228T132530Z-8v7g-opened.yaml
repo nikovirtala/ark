@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD7Q45P0T23J5T0C5Q8V7G
+subject: x7wet808
+type: opened
+at: 2026-12-28T13:25:30Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 3.4 Close the boundaries between the kinds
+  template: task
+  template_version: 1
+  parent: zwx9za98

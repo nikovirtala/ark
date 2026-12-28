@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYDBE5GKGEM7XE3WDCAJH9Y
+subject: t0p73t8y
+type: opened
+at: 2026-12-28T13:27:32Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 6.9 Move my-shared-kiro-crew to ark
+  template: task
+  template_version: 1
+  parent: p2yayyzz

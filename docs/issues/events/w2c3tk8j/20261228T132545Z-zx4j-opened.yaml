@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD85E2AKNCXMB1RTEJZX4J
+subject: w2c3tk8j
+type: opened
+at: 2026-12-28T13:25:45Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 3.7 Bundle ledger, and test the packed package
+  template: task
+  template_version: 1
+  parent: zwx9za98

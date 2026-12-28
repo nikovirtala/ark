@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYDB8KMH1G8SX3WCSQ9P0Z6
+subject: p6wa10wk
+type: opened
+at: 2026-12-28T13:27:27Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 6.6 Move draft to ark
+  template: task
+  template_version: 1
+  parent: p2yayyzz

@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD8KYQFMB8AWWH279DX93W
+subject: wtndyrbk
+type: opened
+at: 2026-12-28T13:26:00Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 4.4 Search every log with ark search
+  template: task
+  template_version: 1
+  parent: wm14jwmk
