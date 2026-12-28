@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAZ6GP1E703PQPHBQFF0RX1K
+subject: qt5rt141
+type: commented
+at: 2026-12-28T20:47:19Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "From ?179 (release.yml and RELEASING.md, #176): when the first attempt of a release publishes some packages and the rest fail (a trusted publisher missing), a rerun sees the first attempt's packages as already published, so the publish step's `published-packages` output lacks them and self-update never bumps ark's pins for them (adr and issues are the pins; scripts/bump-ark-pins.mjs reads only that output). RELEASING.md, Troubleshooting, tells the owner to bump those pins by hand with the same script. When the self-update job moves here (ADR-0038), it could take the packages from the git tags or the registry instead of the publish output, so a rerun loses nothing; not done in #176 on purpose."
