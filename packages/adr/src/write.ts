@@ -7,6 +7,7 @@ import {
   bodySha256,
   type ComposeInput,
   checkReason,
+  checkReference,
   checkText,
   chooseTemplate,
   compileKind,
@@ -24,7 +25,6 @@ import {
   InvalidArgumentError,
   indexReader,
   invalidateGitOperation,
-  isSourceName,
   isSubjectId,
   joinActions,
   type WritePlan as LedgerWritePlan,
@@ -62,7 +62,13 @@ import {
   DRAFT_ACTION,
   UPDATE_ACTION,
 } from "./commit-actions.js";
-import { type AdrSource, adrKind, type DecisionView, type LinkRel } from "./kind.js";
+import {
+  type AdrSource,
+  adrKind,
+  type DecisionView,
+  type ForeignDecision,
+  type LinkRel,
+} from "./kind.js";
 import {
   type DecisionLog,
   type DecisionsRead,
@@ -986,6 +992,12 @@ export function planNote(
   );
 }
 
+/** A configured source as `planLink` checks a target against it. */
+interface LinkSource extends AdrSource {
+  /** The `kind` of its `[[sources]]` entry, when known. */
+  readonly kind: string | undefined;
+}
+
 const LINK_RELS: readonly LinkRel[] = ["relates-to", "refines", "depends-on"];
 
 export interface LinkInput {
@@ -1025,29 +1037,49 @@ export async function planLink(
   let described: string;
   let named: string;
   let foreignNote: string | null = null;
-  const at = target.indexOf(":");
-  if (at >= 0) {
-    const source = target.slice(0, at);
-    const local = target.slice(at + 1);
-    if (!isSourceName(source) || !isSubjectId(local)) {
+  const configured = new Map<string, LinkSource>(
+    (o.sources ?? []).map((name) => {
+      const cached = o.logs?.get(name);
+      return [
+        name,
+        {
+          subjects: cached?.subjects ?? null,
+          commit: cached?.commit ?? null,
+          kind: o.kinds?.get(name),
+        },
+      ];
+    }),
+  );
+  // A local target is resolved below by number or id (`resolveDecision`), so `local` is never
+  // asked: it says no, and any `local-*` result only means the target has no `:`.
+  const checked = checkReference<ForeignDecision, LinkSource>(target, {
+    local: { has: () => false, folded: () => false },
+    sources: configured,
+  });
+  if (
+    checked.result !== "local-missing" &&
+    checked.result !== "local-unfolded" &&
+    checked.result !== "found-local"
+  ) {
+    if (checked.result === "malformed-source" || !checked.idValid) {
       throw new UsageError(`invalid decision ${JSON.stringify(input.to)}`);
     }
-    if (!(o.sources ?? []).includes(source)) {
-      throw new UsageError(`unknown source ${source}; add a [[sources]] entry named ${source}`);
+    if (checked.result === "unknown-source") {
+      throw new UsageError(
+        `unknown source ${checked.source}; add a [[sources]] entry named ${checked.source}`,
+      );
     }
-    const kind = o.kinds?.get(source);
+    const kind = checked.log?.kind;
     if (kind !== undefined && kind !== "adr") {
-      throw new UsageError(`source ${source} has kind ${kind}, which adr doesn't read`);
+      throw new UsageError(`source ${checked.source} has kind ${kind}, which adr doesn't read`);
     }
-    const cached = o.logs?.get(source);
-    if (cached?.subjects !== null && cached?.subjects !== undefined) {
-      if (!cached.subjects.has(local)) {
-        throw new UsageError(
-          `${target} is not in source ${source} (pinned at ${(cached.commit ?? "").slice(0, 12)})`,
-        );
-      }
-    } else if (o.logs !== undefined) {
-      foreignNote = `${source} not fetched; the reference isn't checked`;
+    if (checked.result === "not-in-source") {
+      throw new UsageError(
+        `${target} is not in source ${checked.source} (pinned at ${(checked.log.commit ?? "").slice(0, 12)})`,
+      );
+    }
+    if (checked.result === "unchecked" && o.logs !== undefined) {
+      foreignNote = `${checked.source} not fetched; the reference isn't checked`;
     }
     to = target;
     shown = target;

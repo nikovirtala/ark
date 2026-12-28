@@ -1,4 +1,9 @@
-import type { FoldedLog, FoldedSubject, KindFinding } from "@nikovirtala/ledger";
+import {
+  checkReference,
+  type FoldedLog,
+  type FoldedSubject,
+  type KindFinding,
+} from "@nikovirtala/ledger";
 import type { DecisionState } from "./reduce.js";
 import type { DecisionEvents, DecisionStatus } from "./schemas.js";
 
@@ -49,9 +54,6 @@ export function invariants(subject: Subject, options: AdrOptions): readonly Kind
   );
 }
 
-/** Qualified ids (`<source>:<id>`) name decisions in other logs. */
-const isQualified = (ref: string) => ref.includes(":");
-
 /**
  * Cross-subject rules: `decision/reference-missing` for a local `supersedes`, `superseded.by` or
  * `linked.to` naming no subject in the log; `decision/superseded-by-unaccepted` when the target of
@@ -66,47 +68,56 @@ export function relate(log: Log, options?: AdrOptions): readonly KindFinding[] {
   const sources = options?.sources ?? null;
   const isAccepted = (id: string) =>
     log.subjects.get(id)?.applied.some((a) => a.event.type === "accepted") ?? false;
-  const foreign = (subject: string, event: string, ref: string, what: string) => {
-    if (sources === null) return;
-    const at = ref.indexOf(":");
-    const name = ref.slice(0, at);
-    const id = ref.slice(at + 1);
-    const source = sources.get(name);
-    if (source === undefined) {
-      out.push({
-        severity: "error",
-        rule: "decision/unknown-source",
-        message: `${what} ${ref}, whose source ${name} isn't in [[sources]]`,
-        subject,
-        event,
-      });
-      return;
-    }
-    if (source.subjects === null || source.subjects.has(id)) return;
-    out.push({
-      severity: "error",
-      rule: "decision/reference-missing",
-      message: `${what} ${ref}, which is not in source ${name} at ${(source.commit ?? "").slice(0, 12)}`,
-      subject,
-      event,
+  /**
+   * Reports a reference that names nothing; returns whether it is local and missing, and whether
+   * it is qualified, so `superseded.by` knows what else to check.
+   */
+  const check = (subject: string, event: string, ref: string, what: string) => {
+    const r = checkReference<ForeignDecision, AdrSource>(ref, {
+      local: { has: (id) => log.subjects.has(id), folded: () => true },
+      sources,
     });
-  };
-  const missing = (subject: string, event: string, ref: string, what: string) => {
-    if (isQualified(ref)) {
-      foreign(subject, event, ref, what);
-      return false;
+    switch (r.result) {
+      case "local-missing":
+        out.push({
+          severity: "error",
+          rule: "decision/reference-missing",
+          message: `${what} ${ref}, which is not in the log`,
+          subject,
+          event,
+          related: [ref],
+        });
+        return { missing: true, qualified: false };
+      case "local-unfolded":
+      case "found-local":
+        return { missing: false, qualified: false };
+      case "malformed-source":
+      case "unknown-source":
+        out.push({
+          severity: "error",
+          rule: "decision/unknown-source",
+          message: `${what} ${ref}, whose source ${r.source} isn't in [[sources]]`,
+          subject,
+          event,
+        });
+        break;
+      case "not-in-source":
+        out.push({
+          severity: "error",
+          rule: "decision/reference-missing",
+          message: `${what} ${ref}, which is not in source ${r.source} at ${(r.log.commit ?? "").slice(0, 12)}`,
+          subject,
+          event,
+        });
+        break;
+      case "unchecked":
+      case "found":
+        break;
     }
-    if (log.subjects.has(ref)) return false;
-    out.push({
-      severity: "error",
-      rule: "decision/reference-missing",
-      message: `${what} ${ref}, which is not in the log`,
-      subject,
-      event,
-      related: [ref],
-    });
-    return true;
+    return { missing: false, qualified: true };
   };
+  const missing = (subject: string, event: string, ref: string, what: string) =>
+    check(subject, event, ref, what).missing;
 
   for (const [id, s] of log.subjects) {
     for (const { event } of s.applied) {
@@ -116,7 +127,8 @@ export function relate(log: Log, options?: AdrOptions): readonly KindFinding[] {
           break;
         case "superseded": {
           const by = event.data.by;
-          if (missing(id, event.id, by, "superseded by") || isQualified(by)) break;
+          const r = check(id, event.id, by, "superseded by");
+          if (r.missing || r.qualified) break;
           if (!isAccepted(by)) {
             out.push({
               severity: "error",
