@@ -1,4 +1,4 @@
-# Phase 3: One package, one server
+# ark-package/3 One package, one server
 
 ## Goal
 adr and issues live in `packages/ark` as kinds, behind the binaries `ark`, `adr` and `issues`, and `ark mcp` serves both. Tool names are still today's. Nothing is published.

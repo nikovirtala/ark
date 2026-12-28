@@ -1,4 +1,4 @@
-# 6.6 Move draft to ark
+# ark-package/6.6 Move draft to ark
 
 ## Goal
 `draft` runs one `ark` server from `latest`.

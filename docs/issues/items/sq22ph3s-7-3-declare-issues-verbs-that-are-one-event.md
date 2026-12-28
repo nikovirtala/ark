@@ -1,4 +1,4 @@
-# 7.3 Declare issues' verbs that are one event
+# ark-package/7.3 Declare issues' verbs that are one event
 
 ## Goal
 `comment`, `start`, `stop`, `label`, `assign` and `scope` are declared, and `ready` as a read of its own.

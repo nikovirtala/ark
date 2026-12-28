@@ -1,4 +1,4 @@
-# 3.5 Add the ark command, with adr and issues as its aliases
+# ark-package/3.5 Add the ark command, with adr and issues as its aliases
 
 ## Goal
 `ark adr …` and `ark issues …` run the two tools, and the binaries `adr` and `issues` run the same code.

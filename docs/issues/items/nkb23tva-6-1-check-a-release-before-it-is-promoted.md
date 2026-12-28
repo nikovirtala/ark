@@ -1,4 +1,4 @@
-# 6.1 Check a release before it is promoted
+# ark-package/6.1 Check a release before it is promoted
 
 ## Goal
 `promote.yml` runs the server three times the way an agent uses it, and lets the old and the new version write one log, before it moves `latest`.

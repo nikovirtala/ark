@@ -1,4 +1,4 @@
-# 4.1 Resolve what people write into a record of any kind
+# ark-package/4.1 Resolve what people write into a record of any kind
 
 ## Goal
 Each kind declares the forms of ref it accepts, and one resolver tries them all.

@@ -1,4 +1,4 @@
-# 1.3 Share qualified-reference checks in ledger
+# ark-package/1.3 Share qualified-reference checks in ledger
 
 ## Goal
 Move the part of the relation code that adr and issues share into ledger: checking a local or `<source>:<id>` reference against the log and the cached sources. The supersession chain and the issue graph stay in the tools.

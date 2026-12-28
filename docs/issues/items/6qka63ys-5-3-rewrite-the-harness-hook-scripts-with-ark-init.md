@@ -1,4 +1,4 @@
-# 5.3 Rewrite the harness hook scripts with ark init
+# ark-package/5.3 Rewrite the harness hook scripts with ark init
 
 ## Goal
 Session start, before-edit and Kiro's protect-logs run ark, for every kind the repository has.

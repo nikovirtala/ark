@@ -1,4 +1,4 @@
-# 4.5 Look up paths and templates for every kind
+# ark-package/4.5 Look up paths and templates for every kind
 
 ## Goal
 `ark for` and `ark templates`, with `ark_for` and `ark_templates`.

@@ -1,4 +1,4 @@
-# 3.4 Close the boundaries between the kinds
+# ark-package/3.4 Close the boundaries between the kinds
 
 ## Goal
 One test holds the rule of ADR-0036 for every kind, and the package exports only its binaries.

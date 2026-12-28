@@ -1,4 +1,4 @@
-# Phase 1: Prove the uncertain parts
+# ark-package/1 Prove the uncertain parts
 
 ## Goal
 The relation layer moves into ledger, and ledger's server is built per connection from the specs of several kinds, both inside today's packages. A comparison with the published 0.12.0 shows that nobody can tell.

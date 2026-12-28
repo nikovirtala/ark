@@ -1,4 +1,4 @@
-# 6.10 Move cdk-shared-kiro-crew-host to ark
+# ark-package/6.10 Move cdk-shared-kiro-crew-host to ark
 
 ## Goal
 `cdk-shared-kiro-crew-host` runs one `ark` server from `latest`.

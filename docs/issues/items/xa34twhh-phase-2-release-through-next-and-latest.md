@@ -1,4 +1,4 @@
-# Phase 2: Release through next and latest
+# ark-package/2 Release through next and latest
 
 ## Goal
 The channels of ADR-0029, built and used once for real before ark needs them. The release that goes through them is a patch of `@nikovirtala/deployment`, which stays a package of its own and needs the channels anyway, so adr and issues don't have to be set up for a channel shortly before they end.

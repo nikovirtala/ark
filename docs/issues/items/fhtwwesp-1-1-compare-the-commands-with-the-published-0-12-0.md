@@ -1,4 +1,4 @@
-# 1.1 Compare the commands with the published 0.12.0
+# ark-package/1.1 Compare the commands with the published 0.12.0
 
 ## Goal
 A script runs the published adr and issues 0.12.0 and the workspace build side by side on copies of the same repositories, and fails on any difference. It is what later tasks prove "nothing changed" with.

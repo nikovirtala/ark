@@ -1,4 +1,4 @@
-# 7.5 Show that a new kind is only a declaration
+# ark-package/7.5 Show that a new kind is only a declaration
 
 ## Goal
 The hand-written registration is gone, and an example kind proves the goal of the design.

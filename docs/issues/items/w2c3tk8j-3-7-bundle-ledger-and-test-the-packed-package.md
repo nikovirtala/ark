@@ -1,4 +1,4 @@
-# 3.7 Bundle ledger, and test the packed package
+# ark-package/3.7 Bundle ledger, and test the packed package
 
 ## Goal
 The tarball of `@nikovirtala/ark` works by itself: ledger is inside, and CI installs and runs it as a user would.

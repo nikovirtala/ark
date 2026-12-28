@@ -1,4 +1,4 @@
-# 4.7 Run the suite commands over every log
+# ark-package/4.7 Run the suite commands over every log
 
 ## Goal
 `ark verify`, `index`, `sources`, `hooks run` and `hooks trailers` work on every log at once.

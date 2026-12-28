@@ -1,4 +1,4 @@
-# 1.6 Build ledger's MCP server per connection, from several specs
+# ark-package/1.6 Build ledger's MCP server per connection, from several specs
 
 ## Goal
 `serveMcp` becomes a factory that takes the specs of several kinds, a repository, a person and a fallback agent name, and builds one server. stdio is one caller of it.

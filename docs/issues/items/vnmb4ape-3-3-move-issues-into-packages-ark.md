@@ -1,4 +1,4 @@
-# 3.3 Move issues into packages/ark
+# ark-package/3.3 Move issues into packages/ark
 
 ## Goal
 issues' sources move to `packages/ark/src/kinds/issues`, and `packages/issues` is gone.

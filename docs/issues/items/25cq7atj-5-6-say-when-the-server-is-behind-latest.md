@@ -1,4 +1,4 @@
-# 5.6 Say when the server is behind latest
+# ark-package/5.6 Say when the server is behind latest
 
 ## Goal
 At start the server compares its version with npm's `latest`, and says so in its answers when it is behind.

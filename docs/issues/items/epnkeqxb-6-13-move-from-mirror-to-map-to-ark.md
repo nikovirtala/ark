@@ -1,4 +1,4 @@
-# 6.13 Move from-mirror-to-map to ark
+# ark-package/6.13 Move from-mirror-to-map to ark
 
 ## Goal
 `from-mirror-to-map` runs one `ark` server from `latest`.

@@ -1,4 +1,4 @@
-# 6.14 Move ark's own repository to ark
+# ark-package/6.14 Move ark's own repository to ark
 
 ## Goal
 ark's agents, hooks and CI run the released ark, pinned to an exact version.

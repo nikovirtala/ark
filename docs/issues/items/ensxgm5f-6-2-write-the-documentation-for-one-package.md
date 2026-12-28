@@ -1,4 +1,4 @@
-# 6.2 Write the documentation for one package
+# ark-package/6.2 Write the documentation for one package
 
 ## Goal
 The READMEs, the pages and the agent instructions describe ark as it is.

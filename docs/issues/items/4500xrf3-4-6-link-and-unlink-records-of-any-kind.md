@@ -1,4 +1,4 @@
-# 4.6 Link and unlink records of any kind
+# ark-package/4.6 Link and unlink records of any kind
 
 ## Goal
 `ark link`, `ark unlink`, `ark_link` and `ark_unlink` check the declaration of 1.4 and write through the starting kind.

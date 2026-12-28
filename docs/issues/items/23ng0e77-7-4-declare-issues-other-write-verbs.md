@@ -1,4 +1,4 @@
-# 7.4 Declare issues' other write verbs
+# ark-package/7.4 Declare issues' other write verbs
 
 ## Goal
 `open`, `update` and `close` are declared, and `reopen` and `work` for the CLI only.

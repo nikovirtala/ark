@@ -1,4 +1,4 @@
-# Phase 7: Declare the write verbs
+# ark-package/7 Declare the write verbs
 
 ## Goal
 Each kind declares its write verbs, and the CLI commands and MCP tools are generated from the declarations. This is what makes the next kind cheap.

@@ -1,4 +1,4 @@
-# 4.3 List records of every kind with ark list
+# ark-package/4.3 List records of every kind with ark list
 
 ## Goal
 `ark list` and `ark_list` list every kind, with the filters each kind declares.

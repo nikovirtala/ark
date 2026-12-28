@@ -1,4 +1,4 @@
-# 6.8 Move artifact to ark
+# ark-package/6.8 Move artifact to ark
 
 ## Goal
 `artifact` runs one `ark` server from `latest`.

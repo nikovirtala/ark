@@ -23,13 +23,13 @@ Designs: [design doc](docs/design/ark-package.md) says what is built, [Moving to
 
 **Side by side.** These touch different files, so they can run at the same time once what they depend on is on `main`:
 
-- 1.1, 1.6, 2.1 and 2.4. After 1.1: 1.2 beside the chain 1.3, 1.4, 1.5. 3.1 waits for 2.1, since both change `release.yml`.
+- 1.1, 1.3, 1.6, 2.1 and 2.4. 1.3 merges after 1.1, once the comparison has run on it. Then 1.4 and 1.5, one after the other, beside 1.2. 3.1 waits for 2.1, since both change `release.yml`.
 - 3.2 and 3.3 run alone, one after the other. Nothing else is open while the files move.
 - 4.1 and then 4.7 beside the rest of the phase (both add commands to `cli.ts`). After 4.1: 4.2 and 4.8. After those two: 4.3, 4.5 and 4.6.
 - 5.1 beside 4.2 to 4.6. 5.6 beside 5.1 to 5.5, but not beside 4.9. 6.1 beside 5.1 to 5.6 (5.7 also changes `ci.yml`), and 6.2 beside 5.7.
 - 6.6 to 6.13, each in its own repository.
 
-**Handing over.** `issues ready` gives the order. A task starts when what it depends on is on `main`, whatever its phase. Each gets one prompt, written with the coding-agent-feature-prompts skill, and its own session. Branches are `ark-package/<id>-<slug>`, titles `<type>(ark-package/<id>): …`. The pull request shows the evidence its Done when asks for, holds the prompts it was built from, has passing checks, and closes its issue with a reason that says how each condition was met. A fresh agent reviews it. A finding holds the merge only if a person can run into it in normal use, it loses work, or it makes a sentence in a decision or design untrue; the rest become issues. A gate is checked when the last task of its phase has merged, and the next pull request closes the phase with the evidence.
+**Handing over.** `issues ready` gives the order. A task starts when what it depends on is on `main`, whatever its phase. Each gets one prompt, written with the coding-agent-feature-prompts skill, and its own session. Phases and tasks carry the plan's name in their titles, `ark-package/1` and `ark-package/1.1`, since the next plan has a 1.1 too. In the plan's own texts, a bare 1.1 is this plan's. Branches are `ark-package/<id>-<slug>`, titles `<type>(ark-package/<id>): …`. The pull request shows the evidence its Done when asks for, holds the prompts it was built from, has passing checks, and closes its issue with a reason that says how each condition was met. A fresh agent reviews it. A finding holds the merge only if a person can run into it in normal use, it loses work, or it makes a sentence in a decision or design untrue; the rest become issues. A gate is checked when the last task of its phase has merged, and the next pull request closes the phase with the evidence.
 
 **Not built here, on purpose**
 

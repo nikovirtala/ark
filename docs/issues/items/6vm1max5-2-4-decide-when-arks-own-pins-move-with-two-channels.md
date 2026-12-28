@@ -1,4 +1,4 @@
-# 2.4 Decide when ark's own pins move with two channels
+# ark-package/2.4 Decide when ark's own pins move with two channels
 
 ## Goal
 A decision says which release ark's own agents run, now that a published version isn't yet a promoted one.
