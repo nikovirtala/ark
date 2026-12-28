@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       packages: ${{ steps.select.outputs.packages }}
+      parity: ${{ steps.parity.outputs.parity }}
+      self: ${{ steps.parity.outputs.self }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,6 +59,19 @@ jobs:
               console.log(JSON.stringify(ps.map((p) => require("path").basename(p.path)).sort()))')
           echo "packages: $packages" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "packages=$packages" >>"$GITHUB_OUTPUT"
+      # The comparison with the published 0.12.0 (scripts/parity/) runs on every push to main, as the
+      # tests do, and on a pull request unless every file it changes is a document or a log; its
+      # self-comparison only when what it depends on changed (scripts/parity/select.mjs has the
+      # lists). A git error fails the job instead of skipping it.
+      - name: Select the parity comparison
+        id: parity
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          answer=$(node scripts/parity/select.mjs "$EVENT" "$BASE_REF")
+          echo "$answer" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$answer" >>"$GITHUB_OUTPUT"
 
   verify:
     name: lint, build and verify
@@ -167,6 +182,167 @@ jobs:
           PACKAGE: ${{ matrix.package }}
         run: pnpm --filter "./packages/$PACKAGE" run test --maxWorkers=6
 
+  # adr and issues 0.12.0 from npm and the workspace build, side by side on copies of the same
+  # repositories, must print, exit and write the same (scripts/parity/, ark-package/1.1). The list
+  # is split into shards that each take about as long as the slowest test job; `parity` joins
+  # their results and fails unless together they made every run.
+  parity-shard:
+    needs: select
+    if: needs.select.outputs.parity == 'true'
+    runs-on: ubuntu-24.04-arm
+    # About three times what a shard takes.
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # ark's own repository is one of those compared, with its issue numbers from main.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: pnpm
+      # npm's own cache for the baseline's install, keyed by its lockfile, so that a short outage
+      # of the registry doesn't fail a shard.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: scripts/parity/baseline-locks/*.json
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Compare shard ${{ matrix.shard }} of 5 with the published 0.12.0
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: pnpm parity --shard "$SHARD/5" --results "$RUNNER_TEMP/parity/shard-$SHARD.json" --timings
+      - name: Keep the shard's result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parity-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/parity/shard-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          # A shard that is run again replaces its result. Archived (the default), the artifact's
+          # name is `name`; with `archive: false` it would be the file's (release.yml).
+          overwrite: true
+
+  parity:
+    name: parity
+    needs: [select, parity-shard]
+    if: ${{ !cancelled() && needs.select.outputs.parity == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: parity-shard-*
+          path: ${{ runner.temp }}/parity
+      # Every shard is there, together they made every run, and every allowed difference was used.
+      - name: Join the shards' results
+        run: node scripts/parity/combine.mjs "$RUNNER_TEMP/parity"
+
+  # The comparison's own tests: that it notices what it must, refuses what it must, and that the
+  # cases follow the tools' --help. The slow files have jobs of their own, so that none takes
+  # longer than a shard.
+  parity-tests:
+    name: parity tests (${{ matrix.files.name }})
+    needs: select
+    if: needs.select.outputs.parity == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        files:
+          - name: unit
+            files: >-
+              scripts/parity/cases.test.mjs scripts/parity/check-results.test.mjs
+              scripts/parity/diff.test.mjs
+              scripts/parity/env.test.mjs scripts/parity/main.test.mjs
+              scripts/parity/normalise.test.mjs scripts/parity/observation.test.mjs
+              scripts/parity/runner.test.mjs scripts/parity/select.test.mjs
+              scripts/parity/shard.test.mjs
+          - name: changed builds
+            files: scripts/parity/parity.test.mjs
+          - name: order of issues start and adr accept
+            files: scripts/parity/order-start.test.mjs scripts/parity/order-accept.test.mjs
+          - name: order of issues new
+            files: scripts/parity/order-new.test.mjs scripts/parity/order-new-breaks.test.mjs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: pnpm
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: scripts/parity/baseline-locks/*.json
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Test ${{ matrix.files.name }}
+        env:
+          FILES: ${{ matrix.files.files }}
+        # $FILES unquoted: one word per file.
+        run: node --test $FILES
+
+  # The baseline against itself: one case of every shape of every command, and a version bump.
+  # They don't depend on the workspace build, so they run only when select says self=true.
+  parity-self:
+    name: parity self (${{ matrix.files.name }})
+    needs: select
+    if: needs.select.outputs.self == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        files:
+          - name: part 1
+            files: scripts/parity/self-shapes-1.test.mjs
+          - name: part 2
+            files: scripts/parity/self-shapes-2.test.mjs
+          - name: version bump
+            files: scripts/parity/self.test.mjs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: pnpm
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: scripts/parity/baseline-locks/*.json
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Test ${{ matrix.files.name }}
+        env:
+          FILES: ${{ matrix.files.files }}
+        # $FILES unquoted: one word per file.
+        run: node --test $FILES
+
   # Lint Markdown with markdownlint-cli2 (config: .markdownlint-cli2.jsonc). It locks in
   # documentation quality for the human- and agent-facing docs; generated and vendored Markdown
   # is excluded by the config's ignores. markdownlint-cli2 runs through npx on the pinned Node,
@@ -191,16 +367,29 @@ jobs:
   # to have, and fails unless every job above passed (or, with nothing to test, was skipped).
   check:
     if: ${{ always() }}
-    needs: [select, verify, test, docs-lint]
+    needs: [select, verify, test, docs-lint, parity-shard, parity, parity-tests, parity-self]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - env:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      # The decision is in scripts/parity/check-results.mjs, whose test runs it over
+      # every combination of results that matters, and runs this step as GitHub does.
+      - name: Decide from the results of the jobs
+        env:
           SELECT: ${{ needs.select.result }}
           VERIFY: ${{ needs.verify.result }}
           TEST: ${{ needs.test.result }}
           DOCS_LINT: ${{ needs.docs-lint.result }}
           PACKAGES: ${{ needs.select.outputs.packages }}
-        run: |
-          echo "select: $SELECT, verify: $VERIFY, test: $TEST, docs-lint: $DOCS_LINT (packages: ${PACKAGES:-none})"
-          [ "$SELECT" = success ] && [ "$VERIFY" = success ] && [ "$DOCS_LINT" = success ] || exit 1
-          [ "$TEST" = success ] || { [ "$TEST" = skipped ] && [ "$PACKAGES" = '[]' ]; }
+          PARITY_SHARDS: ${{ needs.parity-shard.result }}
+          PARITY: ${{ needs.parity.result }}
+          PARITY_TESTS: ${{ needs.parity-tests.result }}
+          PARITY_SELECTED: ${{ needs.select.outputs.parity }}
+          PARITY_SELF: ${{ needs.parity-self.result }}
+          SELF_SELECTED: ${{ needs.select.outputs.self }}
+        run: node scripts/parity/check-results.mjs
