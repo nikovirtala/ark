@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD69WKF08W3KS3453GCWNY
+subject: e0q7ta55
+type: opened
+at: 2026-12-28T13:24:44Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 1.4 Let kinds declare relations, and resolve links in ledger
+  template: task
+  template_version: 1
+  parent: 3yjkwqp9

@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD5MKPM6R11NG2FDJ3BD1H
+subject: zwx9za98
+type: opened
+at: 2026-12-28T13:24:22Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: "Phase 3: One package, one server"
+  template: task
+  template_version: 1
+  parent: texg9zc3

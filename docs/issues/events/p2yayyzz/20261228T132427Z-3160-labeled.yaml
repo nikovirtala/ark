@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD5SNYS008HC39R1XY3160
+subject: p2yayyzz
+type: labeled
+at: 2026-12-28T13:24:27Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - cutover
+    - needs-niko

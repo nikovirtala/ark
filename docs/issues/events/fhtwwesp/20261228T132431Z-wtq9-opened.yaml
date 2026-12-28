@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD5WZ5ZZMPKB4X3Z40WTQ9
+subject: fhtwwesp
+type: opened
+at: 2026-12-28T13:24:31Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 1.1 Compare the commands with the published 0.12.0
+  template: task
+  template_version: 1
+  parent: 3yjkwqp9

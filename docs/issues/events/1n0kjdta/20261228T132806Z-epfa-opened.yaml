@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYDCEXFZ8QEPNQD5SP4EPFA
+subject: 1n0kjdta
+type: opened
+at: 2026-12-28T13:28:06Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 7.6 Release the declared verbs
+  template: task
+  template_version: 1
+  parent: 4q1gkdtq

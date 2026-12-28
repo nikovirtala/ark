@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYDBQDAYPTQ30YXNH9F18SM
+subject: qt5rt141
+type: opened
+at: 2026-12-28T13:27:42Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 6.14 Move ark's own repository to ark
+  template: task
+  template_version: 1
+  parent: p2yayyzz

@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD6QW3VG5WJSV8A5H6ETY1
+subject: ykencjj3
+type: opened
+at: 2026-12-28T13:24:58Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 2.1 Publish releases to next
+  template: task
+  template_version: 1
+  parent: xa34twhh

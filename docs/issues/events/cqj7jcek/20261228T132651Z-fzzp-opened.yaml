@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYDA69WJ6GXMVBWD9PKFZZP
+subject: cqj7jcek
+type: opened
+at: 2026-12-28T13:26:51Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 5.5 Report what a move leaves behind
+  template: task
+  template_version: 1
+  parent: cqjs8wrg

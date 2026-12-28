@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD66FHZEC8JQGM860CFKK5
+subject: f0eskrvw
+type: commented
+at: 2026-12-28T13:24:41Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: Task 1.3 of the ark-package plan. ARK-51 builds on it (task 1.4). Its Goal and Done when below stand. The comparison of 1.1 finds no difference.

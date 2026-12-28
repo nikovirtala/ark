@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYD5YHAGZ15GA0A6QGRSAEA
+subject: 9hnttbk1
+type: opened
+at: 2026-12-28T13:24:32Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: 1.2 Compare the servers and the refusals with 0.12.0
+  template: task
+  template_version: 1
+  parent: 3yjkwqp9
