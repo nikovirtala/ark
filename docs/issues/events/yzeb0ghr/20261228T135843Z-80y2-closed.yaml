@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYF4H7QHJW4GMHHDA0B80Y2
+subject: yzeb0ghr
+type: closed
+at: 2026-12-28T13:58:43Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Decision f8nt1znv is accepted, which was the last condition open. The others were met by pull request #134: a rebase whose only conflict is index.md completes with the driver and index --check passes, for issues and adr; a test reproduces the blog#32 case; without the driver, doctor and init say how to install it."
+data:
+  resolution: done
