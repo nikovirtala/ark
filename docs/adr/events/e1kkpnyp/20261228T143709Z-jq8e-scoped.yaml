@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAYHAWMP4BQDKPEVN8JEJQ8E
+subject: e1kkpnyp
+type: scoped
+at: 2026-12-28T14:37:09Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - .github/workflows/release.yml
