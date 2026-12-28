@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYW9TP3AM73FR2QDKEXY6H2
+subject: 1ckftnzn
+type: closed
+at: 2026-12-28T17:48:48Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Tests against a registry on this machine: packages/ledger/src/surfaces/promote.test.ts runs scripts/promote.mjs, the script the workflow runs, with npm 11.21.3 (the version the workflow installs) against localRegistry and a small stand-in for GitHub's API. It covers promote, move back, the move that changes nothing, each refusal of the checks by name with no write after it (the ring that doesn't run @next among them: pinned 0.12.0, no entry, one file off, disabled entry, unreadable file, GitHub error, empty ring note), the registry changing between the two jobs, and latest not showing the version in time. The workflow has no publish step, and a test fails when one of its jobs could run npm, pnpm, yarn or changeset publish (stage publish too), has more permissions than named, runs on another trigger, or when the script imports anything but node: modules; each guard was broken on purpose and failed (see the pull request). RELEASING.md has the owner's steps for the second trusted publisher of adr, issues and deployment, and Flow has promoting and moving back with gh workflow run commands, how to watch the run and what it prints; the commands by hand stay as the way out, and a test checks that the commands name the workflow's inputs. ADR-0029's scope has promote.yml."
+data:
+  resolution: done
