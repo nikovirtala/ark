@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYZWEGB08MW8WVSEFJCVVV8
+subject: 7rz9jwrk
+type: scoped
+at: 2026-12-28T18:51:24Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - .github/workflows/release.yml
+    - RELEASING.md
