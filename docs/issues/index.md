@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
+| ?45 | [ark-package/1.3 Share qualified-reference checks in ledger](items/f0eskrvw-share-qualified-reference-checks-in-ledger.md) | nikovirtala@users.noreply.github.com |  | 2026-12-28 |
 | ?132 | [ark-package/2.4 Decide when ark's own pins move with two channels](items/6vm1max5-2-4-decide-when-arks-own-pins-move-with-two-channels.md) | nikovirtala@users.noreply.github.com | needs-niko | 2026-12-28 |
 
 ## Ready
@@ -13,7 +14,6 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?1 | [Garbage-collect unused source caches](items/65qt4pp3-garbage-collect-unused-source-caches.md) |  |  | 2026-10-26 |
-| ?45 | [ark-package/1.3 Share qualified-reference checks in ledger](items/f0eskrvw-share-qualified-reference-checks-in-ledger.md) |  |  | 2026-10-31 |
 | ?49 | [Use ledger's ListedTemplate in adr's and issues' templates JSON types](items/am7ghfmb-use-ledgers-listedtemplate-in-adrs-and-issues-templates-json.md) |  |  | 2026-10-31 |
 | ?50 | [Test lookupPaths' exclude globs and symlinked cwd](items/b3ny9n1w-test-lookuppaths-exclude-globs-and-symlinked-cwd.md) |  |  | 2026-10-31 |
 | ?48 | [Test that issues reads an adr.toml with bad keys it doesn't read](items/1dxqyzxt-test-that-issues-reads-an-adr-toml-with-bad-keys-it-doesnt.md) |  |  | 2026-10-31 |
