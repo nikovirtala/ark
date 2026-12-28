@@ -4,7 +4,7 @@
 A script runs the published adr and issues 0.12.0 and the workspace build side by side on copies of the same repositories, and fails on any difference. It is what later tasks prove "nothing changed" with.
 
 ## Notes
-Touches `scripts/parity/` (new), one step in the `lint, build and verify` job of `.github/workflows/ci.yml` (branch protection requires that job by name, so it keeps it), `AGENTS.md`.
+Touches `scripts/parity/` (new), jobs of their own in `.github/workflows/ci.yml` (`parity-shard`, `parity`, `parity tests`, which the required `check` job waits for, so branch protection needs no change; this replaces the one step in `lint, build and verify` that the first prompt asked for), `AGENTS.md`.
 
 - Compares stdout, stderr, exit code and the files written, for every command of both tools, in text and `--json`: reads, `--ref`, `--source`, `verify`, and writes. Ids, times and versions in the output are normalised, and nothing else is.
 - It is how ARK-3, ARK-6 and ARK-9 are checked in every later task.
