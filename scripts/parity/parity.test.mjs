@@ -407,8 +407,8 @@ describe("a change in the candidate's build is found", () => {
     ],
     adrNumberAsTyped: [
       "issues",
-      `if (name === "adr") return \`adr:${interp("resolveDecision(read, rest)")}\`;`,
-      `if (name === "adr") return \`adr:${interp("rest")}\`;`,
+      `if (r.source === "adr") return \`adr:${interp("resolveDecision(read, r.id)")}\`;`,
+      `if (r.source === "adr") return \`adr:${interp("r.id")}\`;`,
     ],
     noEffective: [
       "issues",
