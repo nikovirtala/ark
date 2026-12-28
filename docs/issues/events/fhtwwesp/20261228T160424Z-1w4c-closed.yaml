@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYPANHRXPPJ9Q6RM21E1W4C
+subject: fhtwwesp
+type: closed
+at: 2026-12-28T16:04:24Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "CI runs it: the new step 'Compare adr and issues with the published 0.12.0 (parity)' in 'lint, build and verify' ran 2,354 runs of both tools against the published 0.12.0 and reported 0 differences (run 52330111386); this pull request changes nothing under packages/*/src, so main prints, exits and writes what 0.12.0 does. A test changes one word of one message in a copy of the candidate's build, and also an exit code, a written field and a link target, and the comparison fails each time, names the command and shows both outputs (scripts/parity/parity.test.mjs, 'a change in the candidate's build is found'). AGENTS.md says in two lines what it is and how to run it. The pull request says how long it takes in CI: 600 s for the comparison and 117 s for its tests, with what takes the time. All in pull request #174."
+data:
+  resolution: done
