@@ -1,4 +1,4 @@
-# Phase 5: Move a repository with one command
+# ark-package/5 Move a repository with one command
 
 ## Goal
 `ark init`, `ark doctor` and `ark hooks install` take a repository and its clones over.

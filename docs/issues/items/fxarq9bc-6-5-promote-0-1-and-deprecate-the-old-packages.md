@@ -1,4 +1,4 @@
-# 6.5 Promote 0.1 and deprecate the old packages
+# ark-package/6.5 Promote 0.1 and deprecate the old packages
 
 ## Goal
 `latest` moves to ark's first release, and adr, issues and ledger point to it.

@@ -1,4 +1,4 @@
-# 4.9 Replace the old read and link tools
+# ark-package/4.9 Replace the old read and link tools
 
 ## Goal
 `ark mcp` drops the thirteen tools that the shared verbs replace and teaches the new ones, and `adr mcp` and `issues mcp` say where to go.

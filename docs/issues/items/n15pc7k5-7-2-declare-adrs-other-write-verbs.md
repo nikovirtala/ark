@@ -1,4 +1,4 @@
-# 7.2 Declare adr's other write verbs
+# ark-package/7.2 Declare adr's other write verbs
 
 ## Goal
 `propose`, `update-draft`, `accept`, `reject`, `deprecate`, `supersede` and `scope` are declared.

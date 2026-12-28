@@ -1,4 +1,4 @@
-# 5.7 Rehearse the move on copies of real repositories
+# ark-package/5.7 Rehearse the move on copies of real repositories
 
 ## Goal
 A test takes draft and kiro-remote at a pinned commit through the whole move.

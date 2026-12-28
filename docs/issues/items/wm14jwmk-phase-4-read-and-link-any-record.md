@@ -1,4 +1,4 @@
-# Phase 4: Read and link any record
+# ark-package/4 Read and link any record
 
 ## Goal
 The shared verbs, on the CLI and over MCP, the suite commands over every log, and links to plans read but never written.

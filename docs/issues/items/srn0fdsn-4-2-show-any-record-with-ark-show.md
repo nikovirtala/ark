@@ -1,4 +1,4 @@
-# 4.2 Show any record with ark show
+# ark-package/4.2 Show any record with ark show
 
 ## Goal
 `ark show` and `ark_show` return `ark-record/v1`: one header for every kind, with links from both sides, and the kind's own document under `data`.

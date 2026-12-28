@@ -1,4 +1,4 @@
-# 2.2 Move latest from promote.yml
+# ark-package/2.2 Move latest from promote.yml
 
 ## Goal
 A workflow that a person starts moves `latest` to a version that is on `next`, or back to an earlier one, and can't publish.

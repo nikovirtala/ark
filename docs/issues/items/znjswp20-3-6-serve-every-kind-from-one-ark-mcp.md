@@ -1,4 +1,4 @@
-# 3.6 Serve every kind from one ark mcp
+# ark-package/3.6 Serve every kind from one ark mcp
 
 ## Goal
 `ark mcp` serves the kinds the repository has, from one list of kinds, with today's tool names.

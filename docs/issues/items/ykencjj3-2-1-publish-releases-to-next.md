@@ -1,4 +1,4 @@
-# 2.1 Publish releases to next
+# ark-package/2.1 Publish releases to next
 
 ## Goal
 `release.yml` publishes with the dist-tag `next`, so a merge no longer moves `latest`.

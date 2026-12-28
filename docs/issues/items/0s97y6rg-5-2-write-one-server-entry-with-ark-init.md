@@ -1,4 +1,4 @@
-# 5.2 Write one server entry with ark init
+# ark-package/5.2 Write one server entry with ark init
 
 ## Goal
 `ark init` writes one `ark` entry per harness for every kind the repository has, in place of the pieces that adr's and issues' init wrote.

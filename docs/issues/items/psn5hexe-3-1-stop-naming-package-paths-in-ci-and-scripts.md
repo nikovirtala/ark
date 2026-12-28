@@ -1,4 +1,4 @@
-# 3.1 Stop naming package paths in CI and scripts
+# ark-package/3.1 Stop naming package paths in CI and scripts
 
 ## Goal
 The scripts and workflows run the tools by name, and the check of ark's committed setup runs the pinned releases, so moving the files changes little in either.

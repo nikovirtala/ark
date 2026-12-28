@@ -1,4 +1,4 @@
-# Phase 6: Release 0.1.0 and switch
+# ark-package/6 Release 0.1.0 and switch
 
 ## Goal
 0.1.0 goes to `next`, kiro-remote runs it first, then `latest`, then the other repositories, and ark's own repository last.

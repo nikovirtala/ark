@@ -1,4 +1,4 @@
-# 7.6 Release the declared verbs
+# ark-package/7.6 Release the declared verbs
 
 ## Goal
 The release with the generated commands goes through `next` and the ring to `latest`.

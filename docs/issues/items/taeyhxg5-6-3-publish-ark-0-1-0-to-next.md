@@ -1,4 +1,4 @@
-# 6.3 Publish ark 0.1.0 to next
+# ark-package/6.3 Publish ark 0.1.0 to next
 
 ## Goal
 `@nikovirtala/ark` becomes public with a changeset for 0.1.0, and ledger becomes private.

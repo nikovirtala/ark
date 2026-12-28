@@ -1,4 +1,4 @@
-# 5.4 Move skill files and pointers with ark init
+# ark-package/5.4 Move skill files and pointers with ark init
 
 ## Goal
 Harnesses that read skill files get `ark`, `adr` and `issues`, old copies go, and the lines in `AGENTS.md` name what exists.

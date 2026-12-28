@@ -1,4 +1,4 @@
-# 6.7 Move skills to ark
+# ark-package/6.7 Move skills to ark
 
 ## Goal
 `skills` runs one `ark` server from `latest`.

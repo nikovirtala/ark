@@ -1,4 +1,4 @@
-# 3.2 Move adr into packages/ark
+# ark-package/3.2 Move adr into packages/ark
 
 ## Goal
 `packages/adr` becomes `packages/ark`, with adr's sources under `src/kinds/adr`. Files move and paths change, and nothing else does.

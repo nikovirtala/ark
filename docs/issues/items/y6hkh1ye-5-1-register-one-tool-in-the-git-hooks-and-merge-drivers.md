@@ -1,4 +1,4 @@
-# 5.1 Register one tool in the git hooks and merge drivers
+# ark-package/5.1 Register one tool in the git hooks and merge drivers
 
 ## Goal
 `ark hooks install` leaves one registration, `ark`, and points the clone's two merge drivers at it.

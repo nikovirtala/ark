@@ -1,4 +1,4 @@
-# 2.3 Take a deployment patch through both channels
+# ark-package/2.3 Take a deployment patch through both channels
 
 ## Goal
 `@nikovirtala/deployment` gets a patch release that goes to `next`, to `latest`, back, and forward again.

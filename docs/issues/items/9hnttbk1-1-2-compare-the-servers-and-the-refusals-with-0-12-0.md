@@ -1,4 +1,4 @@
-# 1.2 Compare the servers and the refusals with 0.12.0
+# ark-package/1.2 Compare the servers and the refusals with 0.12.0
 
 ## Goal
 The comparison also covers both MCP servers, and everything that an agent is refused.

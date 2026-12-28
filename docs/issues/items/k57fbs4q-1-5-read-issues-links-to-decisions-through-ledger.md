@@ -1,4 +1,4 @@
-# 1.5 Read issues' links to decisions through ledger
+# ark-package/1.5 Read issues' links to decisions through ledger
 
 ## Goal
 issues finds decisions, checks targets and shows references through the relation layer, and its library stops reading adr's kind.

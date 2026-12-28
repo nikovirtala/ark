@@ -1,4 +1,4 @@
-# 4.8 Read links to plans, and write none
+# ark-package/4.8 Read links to plans, and write none
 
 ## Goal
 `plan:…` is a target that issues can read, one release before anything writes it.

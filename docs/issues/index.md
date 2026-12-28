@@ -12,6 +12,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?1 | [Garbage-collect unused source caches](items/65qt4pp3-garbage-collect-unused-source-caches.md) |  |  | 2026-10-26 |
+| ?45 | [ark-package/1.3 Share qualified-reference checks in ledger](items/f0eskrvw-share-qualified-reference-checks-in-ledger.md) |  |  | 2026-10-31 |
 | ?49 | [Use ledger's ListedTemplate in adr's and issues' templates JSON types](items/am7ghfmb-use-ledgers-listedtemplate-in-adrs-and-issues-templates-json.md) |  |  | 2026-10-31 |
 | ?50 | [Test lookupPaths' exclude globs and symlinked cwd](items/b3ny9n1w-test-lookuppaths-exclude-globs-and-symlinked-cwd.md) |  |  | 2026-10-31 |
 | ?48 | [Test that issues reads an adr.toml with bad keys it doesn't read](items/1dxqyzxt-test-that-issues-reads-an-adr-toml-with-bad-keys-it-doesnt.md) |  |  | 2026-10-31 |
@@ -61,79 +62,78 @@
 | ?112 | [Record the reviews a change goes through, as an ark kind](items/0t30esh1-record-the-reviews-a-change-goes-through-as-an-ark-kind.md) |  |  | 2026-12-23 |
 | ?113 | [Design the hosted server and how its writes become pull requests](items/bwc2dr9k-design-the-hosted-server-and-how-its-writes-become-pull.md) |  |  | 2026-12-23 |
 | ?115 | [Say when a proposal supersedes a decision that isn't accepted](items/wwnkepxx-say-when-a-proposal-supersedes-a-decision-that-isnt-accepted.md) |  | type:bug | 2026-12-26 |
-| ?124 | [1.1 Compare the commands with the published 0.12.0](items/fhtwwesp-1-1-compare-the-commands-with-the-published-0-12-0.md) |  |  | 2026-12-28 |
-| ?128 | [1.6 Build ledger's MCP server per connection, from several specs](items/anttk3rv-1-6-build-ledgers-mcp-server-per-connection-from-several.md) |  |  | 2026-12-28 |
-| ?129 | [2.1 Publish releases to next](items/ykencjj3-2-1-publish-releases-to-next.md) |  |  | 2026-12-28 |
-| ?132 | [2.4 Decide when ark's own pins move with two channels](items/6vm1max5-2-4-decide-when-arks-own-pins-move-with-two-channels.md) |  | needs-niko | 2026-12-28 |
+| ?124 | [ark-package/1.1 Compare the commands with the published 0.12.0](items/fhtwwesp-1-1-compare-the-commands-with-the-published-0-12-0.md) |  |  | 2026-12-28 |
+| ?128 | [ark-package/1.6 Build ledger's MCP server per connection, from several specs](items/anttk3rv-1-6-build-ledgers-mcp-server-per-connection-from-several.md) |  |  | 2026-12-28 |
+| ?129 | [ark-package/2.1 Publish releases to next](items/ykencjj3-2-1-publish-releases-to-next.md) |  |  | 2026-12-28 |
+| ?132 | [ark-package/2.4 Decide when ark's own pins move with two channels](items/6vm1max5-2-4-decide-when-arks-own-pins-move-with-two-channels.md) |  | needs-niko | 2026-12-28 |
 
 ## Blocked
 
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
-| ?45 | [1.3 Share qualified-reference checks in ledger](items/f0eskrvw-share-qualified-reference-checks-in-ledger.md) |  |  | 2026-10-31 |
 | ?65 | [Import decisions made before the log with adr import](items/zw2a7vx4-import-decisions-made-before-the-log-with-adr-import.md) |  |  | 2026-11-14 |
 | ?76 | [Write the setup for GitHub Copilot](items/22qmqt5y-write-the-setup-for-github-copilot.md) |  |  | 2026-11-14 |
-| ?125 | [1.2 Compare the servers and the refusals with 0.12.0](items/9hnttbk1-1-2-compare-the-servers-and-the-refusals-with-0-12-0.md) |  |  | 2026-12-28 |
-| ?126 | [1.4 Let kinds declare relations, and resolve links in ledger](items/e0q7ta55-1-4-let-kinds-declare-relations-and-resolve-links-in-ledger.md) |  |  | 2026-12-28 |
-| ?127 | [1.5 Read issues' links to decisions through ledger](items/k57fbs4q-1-5-read-issues-links-to-decisions-through-ledger.md) |  |  | 2026-12-28 |
-| ?130 | [2.2 Move latest from promote.yml](items/1ckftnzn-2-2-move-latest-from-promote-yml.md) |  |  | 2026-12-28 |
-| ?131 | [2.3 Take a deployment patch through both channels](items/e7m2wdbt-2-3-take-a-deployment-patch-through-both-channels.md) |  | needs-niko | 2026-12-28 |
-| ?133 | [3.1 Stop naming package paths in CI and scripts](items/psn5hexe-3-1-stop-naming-package-paths-in-ci-and-scripts.md) |  |  | 2026-12-28 |
-| ?134 | [3.2 Move adr into packages/ark](items/nc7q419c-3-2-move-adr-into-packages-ark.md) |  |  | 2026-12-28 |
-| ?135 | [3.3 Move issues into packages/ark](items/vnmb4ape-3-3-move-issues-into-packages-ark.md) |  |  | 2026-12-28 |
-| ?136 | [3.4 Close the boundaries between the kinds](items/x7wet808-3-4-close-the-boundaries-between-the-kinds.md) |  |  | 2026-12-28 |
-| ?137 | [3.5 Add the ark command, with adr and issues as its aliases](items/450mqbdq-3-5-add-the-ark-command-with-adr-and-issues-as-its-aliases.md) |  |  | 2026-12-28 |
-| ?138 | [3.6 Serve every kind from one ark mcp](items/znjswp20-3-6-serve-every-kind-from-one-ark-mcp.md) |  |  | 2026-12-28 |
-| ?139 | [3.7 Bundle ledger, and test the packed package](items/w2c3tk8j-3-7-bundle-ledger-and-test-the-packed-package.md) |  |  | 2026-12-28 |
-| ?140 | [4.1 Resolve what people write into a record of any kind](items/7hs3dnb4-4-1-resolve-what-people-write-into-a-record-of-any-kind.md) |  |  | 2026-12-28 |
-| ?141 | [4.2 Show any record with ark show](items/srn0fdsn-4-2-show-any-record-with-ark-show.md) |  |  | 2026-12-28 |
-| ?142 | [4.3 List records of every kind with ark list](items/74g4dqkj-4-3-list-records-of-every-kind-with-ark-list.md) |  |  | 2026-12-28 |
-| ?143 | [4.4 Search every log with ark search](items/wtndyrbk-4-4-search-every-log-with-ark-search.md) |  |  | 2026-12-28 |
-| ?144 | [4.5 Look up paths and templates for every kind](items/nckwc004-4-5-look-up-paths-and-templates-for-every-kind.md) |  |  | 2026-12-28 |
-| ?145 | [4.6 Link and unlink records of any kind](items/4500xrf3-4-6-link-and-unlink-records-of-any-kind.md) |  |  | 2026-12-28 |
-| ?146 | [4.7 Run the suite commands over every log](items/yfs9r7bs-4-7-run-the-suite-commands-over-every-log.md) |  |  | 2026-12-28 |
-| ?147 | [4.8 Read links to plans, and write none](items/tqyeygnj-4-8-read-links-to-plans-and-write-none.md) |  |  | 2026-12-28 |
-| ?148 | [4.9 Replace the old read and link tools](items/pwrbp6dq-4-9-replace-the-old-read-and-link-tools.md) |  |  | 2026-12-28 |
-| ?149 | [5.1 Register one tool in the git hooks and merge drivers](items/y6hkh1ye-5-1-register-one-tool-in-the-git-hooks-and-merge-drivers.md) |  |  | 2026-12-28 |
-| ?150 | [5.2 Write one server entry with ark init](items/0s97y6rg-5-2-write-one-server-entry-with-ark-init.md) |  |  | 2026-12-28 |
-| ?151 | [5.3 Rewrite the harness hook scripts with ark init](items/6qka63ys-5-3-rewrite-the-harness-hook-scripts-with-ark-init.md) |  |  | 2026-12-28 |
-| ?152 | [5.4 Move skill files and pointers with ark init](items/hamfdtyq-5-4-move-skill-files-and-pointers-with-ark-init.md) |  |  | 2026-12-28 |
-| ?153 | [5.5 Report what a move leaves behind](items/cqj7jcek-5-5-report-what-a-move-leaves-behind.md) |  |  | 2026-12-28 |
-| ?154 | [5.6 Say when the server is behind latest](items/25cq7atj-5-6-say-when-the-server-is-behind-latest.md) |  |  | 2026-12-28 |
-| ?155 | [5.7 Rehearse the move on copies of real repositories](items/n5f5x7dx-5-7-rehearse-the-move-on-copies-of-real-repositories.md) |  |  | 2026-12-28 |
-| ?156 | [6.1 Check a release before it is promoted](items/nkb23tva-6-1-check-a-release-before-it-is-promoted.md) |  |  | 2026-12-28 |
-| ?157 | [6.2 Write the documentation for one package](items/ensxgm5f-6-2-write-the-documentation-for-one-package.md) |  |  | 2026-12-28 |
-| ?158 | [6.3 Publish ark 0.1.0 to next](items/taeyhxg5-6-3-publish-ark-0-1-0-to-next.md) |  | needs-niko | 2026-12-28 |
-| ?159 | [6.4 Move kiro-remote to ark@next](items/2xmpkjt7-6-4-move-kiro-remote-to-ark-next.md) |  | needs-niko | 2026-12-28 |
-| ?160 | [6.5 Promote 0.1 and deprecate the old packages](items/fxarq9bc-6-5-promote-0-1-and-deprecate-the-old-packages.md) |  | needs-niko | 2026-12-28 |
-| ?161 | [6.6 Move draft to ark](items/p6wa10wk-6-6-move-draft-to-ark.md) |  |  | 2026-12-28 |
-| ?162 | [6.7 Move skills to ark](items/wprpj5qy-6-7-move-skills-to-ark.md) |  |  | 2026-12-28 |
-| ?163 | [6.8 Move artifact to ark](items/bprjxs9x-6-8-move-artifact-to-ark.md) |  |  | 2026-12-28 |
-| ?164 | [6.9 Move my-shared-kiro-crew to ark](items/t0p73t8y-6-9-move-my-shared-kiro-crew-to-ark.md) |  |  | 2026-12-28 |
-| ?165 | [6.10 Move cdk-shared-kiro-crew-host to ark](items/8jww6x8z-6-10-move-cdk-shared-kiro-crew-host-to-ark.md) |  |  | 2026-12-28 |
-| ?166 | [6.11 Move longplay to ark](items/s8zhvraj-6-11-move-longplay-to-ark.md) |  |  | 2026-12-28 |
-| ?167 | [6.12 Move blog to ark](items/g8byc6jn-6-12-move-blog-to-ark.md) |  |  | 2026-12-28 |
-| ?168 | [6.13 Move from-mirror-to-map to ark](items/epnkeqxb-6-13-move-from-mirror-to-map-to-ark.md) |  |  | 2026-12-28 |
-| ?169 | [6.14 Move ark's own repository to ark](items/qt5rt141-6-14-move-arks-own-repository-to-ark.md) |  |  | 2026-12-28 |
-| ?170 | [7.1 Generate a command and a tool from a declared verb](items/gvbhchhf-7-1-generate-a-command-and-a-tool-from-a-declared-verb.md) |  |  | 2026-12-28 |
-| ?171 | [7.2 Declare adr's other write verbs](items/n15pc7k5-7-2-declare-adrs-other-write-verbs.md) |  |  | 2026-12-28 |
-| ?172 | [7.3 Declare issues' verbs that are one event](items/sq22ph3s-7-3-declare-issues-verbs-that-are-one-event.md) |  |  | 2026-12-28 |
-| ?173 | [7.4 Declare issues' other write verbs](items/23ng0e77-7-4-declare-issues-other-write-verbs.md) |  |  | 2026-12-28 |
-| ?174 | [7.5 Show that a new kind is only a declaration](items/txqg8jya-7-5-show-that-a-new-kind-is-only-a-declaration.md) |  |  | 2026-12-28 |
-| ?175 | [7.6 Release the declared verbs](items/1n0kjdta-7-6-release-the-declared-verbs.md) |  | needs-niko | 2026-12-28 |
+| ?125 | [ark-package/1.2 Compare the servers and the refusals with 0.12.0](items/9hnttbk1-1-2-compare-the-servers-and-the-refusals-with-0-12-0.md) |  |  | 2026-12-28 |
+| ?126 | [ark-package/1.4 Let kinds declare relations, and resolve links in ledger](items/e0q7ta55-1-4-let-kinds-declare-relations-and-resolve-links-in-ledger.md) |  |  | 2026-12-28 |
+| ?127 | [ark-package/1.5 Read issues' links to decisions through ledger](items/k57fbs4q-1-5-read-issues-links-to-decisions-through-ledger.md) |  |  | 2026-12-28 |
+| ?130 | [ark-package/2.2 Move latest from promote.yml](items/1ckftnzn-2-2-move-latest-from-promote-yml.md) |  |  | 2026-12-28 |
+| ?131 | [ark-package/2.3 Take a deployment patch through both channels](items/e7m2wdbt-2-3-take-a-deployment-patch-through-both-channels.md) |  | needs-niko | 2026-12-28 |
+| ?133 | [ark-package/3.1 Stop naming package paths in CI and scripts](items/psn5hexe-3-1-stop-naming-package-paths-in-ci-and-scripts.md) |  |  | 2026-12-28 |
+| ?134 | [ark-package/3.2 Move adr into packages/ark](items/nc7q419c-3-2-move-adr-into-packages-ark.md) |  |  | 2026-12-28 |
+| ?135 | [ark-package/3.3 Move issues into packages/ark](items/vnmb4ape-3-3-move-issues-into-packages-ark.md) |  |  | 2026-12-28 |
+| ?136 | [ark-package/3.4 Close the boundaries between the kinds](items/x7wet808-3-4-close-the-boundaries-between-the-kinds.md) |  |  | 2026-12-28 |
+| ?137 | [ark-package/3.5 Add the ark command, with adr and issues as its aliases](items/450mqbdq-3-5-add-the-ark-command-with-adr-and-issues-as-its-aliases.md) |  |  | 2026-12-28 |
+| ?138 | [ark-package/3.6 Serve every kind from one ark mcp](items/znjswp20-3-6-serve-every-kind-from-one-ark-mcp.md) |  |  | 2026-12-28 |
+| ?139 | [ark-package/3.7 Bundle ledger, and test the packed package](items/w2c3tk8j-3-7-bundle-ledger-and-test-the-packed-package.md) |  |  | 2026-12-28 |
+| ?140 | [ark-package/4.1 Resolve what people write into a record of any kind](items/7hs3dnb4-4-1-resolve-what-people-write-into-a-record-of-any-kind.md) |  |  | 2026-12-28 |
+| ?141 | [ark-package/4.2 Show any record with ark show](items/srn0fdsn-4-2-show-any-record-with-ark-show.md) |  |  | 2026-12-28 |
+| ?142 | [ark-package/4.3 List records of every kind with ark list](items/74g4dqkj-4-3-list-records-of-every-kind-with-ark-list.md) |  |  | 2026-12-28 |
+| ?143 | [ark-package/4.4 Search every log with ark search](items/wtndyrbk-4-4-search-every-log-with-ark-search.md) |  |  | 2026-12-28 |
+| ?144 | [ark-package/4.5 Look up paths and templates for every kind](items/nckwc004-4-5-look-up-paths-and-templates-for-every-kind.md) |  |  | 2026-12-28 |
+| ?145 | [ark-package/4.6 Link and unlink records of any kind](items/4500xrf3-4-6-link-and-unlink-records-of-any-kind.md) |  |  | 2026-12-28 |
+| ?146 | [ark-package/4.7 Run the suite commands over every log](items/yfs9r7bs-4-7-run-the-suite-commands-over-every-log.md) |  |  | 2026-12-28 |
+| ?147 | [ark-package/4.8 Read links to plans, and write none](items/tqyeygnj-4-8-read-links-to-plans-and-write-none.md) |  |  | 2026-12-28 |
+| ?148 | [ark-package/4.9 Replace the old read and link tools](items/pwrbp6dq-4-9-replace-the-old-read-and-link-tools.md) |  |  | 2026-12-28 |
+| ?149 | [ark-package/5.1 Register one tool in the git hooks and merge drivers](items/y6hkh1ye-5-1-register-one-tool-in-the-git-hooks-and-merge-drivers.md) |  |  | 2026-12-28 |
+| ?150 | [ark-package/5.2 Write one server entry with ark init](items/0s97y6rg-5-2-write-one-server-entry-with-ark-init.md) |  |  | 2026-12-28 |
+| ?151 | [ark-package/5.3 Rewrite the harness hook scripts with ark init](items/6qka63ys-5-3-rewrite-the-harness-hook-scripts-with-ark-init.md) |  |  | 2026-12-28 |
+| ?152 | [ark-package/5.4 Move skill files and pointers with ark init](items/hamfdtyq-5-4-move-skill-files-and-pointers-with-ark-init.md) |  |  | 2026-12-28 |
+| ?153 | [ark-package/5.5 Report what a move leaves behind](items/cqj7jcek-5-5-report-what-a-move-leaves-behind.md) |  |  | 2026-12-28 |
+| ?154 | [ark-package/5.6 Say when the server is behind latest](items/25cq7atj-5-6-say-when-the-server-is-behind-latest.md) |  |  | 2026-12-28 |
+| ?155 | [ark-package/5.7 Rehearse the move on copies of real repositories](items/n5f5x7dx-5-7-rehearse-the-move-on-copies-of-real-repositories.md) |  |  | 2026-12-28 |
+| ?156 | [ark-package/6.1 Check a release before it is promoted](items/nkb23tva-6-1-check-a-release-before-it-is-promoted.md) |  |  | 2026-12-28 |
+| ?157 | [ark-package/6.2 Write the documentation for one package](items/ensxgm5f-6-2-write-the-documentation-for-one-package.md) |  |  | 2026-12-28 |
+| ?158 | [ark-package/6.3 Publish ark 0.1.0 to next](items/taeyhxg5-6-3-publish-ark-0-1-0-to-next.md) |  | needs-niko | 2026-12-28 |
+| ?159 | [ark-package/6.4 Move kiro-remote to ark@next](items/2xmpkjt7-6-4-move-kiro-remote-to-ark-next.md) |  | needs-niko | 2026-12-28 |
+| ?160 | [ark-package/6.5 Promote 0.1 and deprecate the old packages](items/fxarq9bc-6-5-promote-0-1-and-deprecate-the-old-packages.md) |  | needs-niko | 2026-12-28 |
+| ?161 | [ark-package/6.6 Move draft to ark](items/p6wa10wk-6-6-move-draft-to-ark.md) |  |  | 2026-12-28 |
+| ?162 | [ark-package/6.7 Move skills to ark](items/wprpj5qy-6-7-move-skills-to-ark.md) |  |  | 2026-12-28 |
+| ?163 | [ark-package/6.8 Move artifact to ark](items/bprjxs9x-6-8-move-artifact-to-ark.md) |  |  | 2026-12-28 |
+| ?164 | [ark-package/6.9 Move my-shared-kiro-crew to ark](items/t0p73t8y-6-9-move-my-shared-kiro-crew-to-ark.md) |  |  | 2026-12-28 |
+| ?165 | [ark-package/6.10 Move cdk-shared-kiro-crew-host to ark](items/8jww6x8z-6-10-move-cdk-shared-kiro-crew-host-to-ark.md) |  |  | 2026-12-28 |
+| ?166 | [ark-package/6.11 Move longplay to ark](items/s8zhvraj-6-11-move-longplay-to-ark.md) |  |  | 2026-12-28 |
+| ?167 | [ark-package/6.12 Move blog to ark](items/g8byc6jn-6-12-move-blog-to-ark.md) |  |  | 2026-12-28 |
+| ?168 | [ark-package/6.13 Move from-mirror-to-map to ark](items/epnkeqxb-6-13-move-from-mirror-to-map-to-ark.md) |  |  | 2026-12-28 |
+| ?169 | [ark-package/6.14 Move ark's own repository to ark](items/qt5rt141-6-14-move-arks-own-repository-to-ark.md) |  |  | 2026-12-28 |
+| ?170 | [ark-package/7.1 Generate a command and a tool from a declared verb](items/gvbhchhf-7-1-generate-a-command-and-a-tool-from-a-declared-verb.md) |  |  | 2026-12-28 |
+| ?171 | [ark-package/7.2 Declare adr's other write verbs](items/n15pc7k5-7-2-declare-adrs-other-write-verbs.md) |  |  | 2026-12-28 |
+| ?172 | [ark-package/7.3 Declare issues' verbs that are one event](items/sq22ph3s-7-3-declare-issues-verbs-that-are-one-event.md) |  |  | 2026-12-28 |
+| ?173 | [ark-package/7.4 Declare issues' other write verbs](items/23ng0e77-7-4-declare-issues-other-write-verbs.md) |  |  | 2026-12-28 |
+| ?174 | [ark-package/7.5 Show that a new kind is only a declaration](items/txqg8jya-7-5-show-that-a-new-kind-is-only-a-declaration.md) |  |  | 2026-12-28 |
+| ?175 | [ark-package/7.6 Release the declared verbs](items/1n0kjdta-7-6-release-the-declared-verbs.md) |  | needs-niko | 2026-12-28 |
 
 ## Open
 
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?116 | [Plan: ark-package — one ark package with one MCP server](items/texg9zc3-plan-ark-package-one-ark-package-with-one-mcp-server.md) |  |  | 2026-12-28 |
-| ?117 | [Phase 1: Prove the uncertain parts](items/3yjkwqp9-phase-1-prove-the-uncertain-parts.md) |  |  | 2026-12-28 |
-| ?118 | [Phase 2: Release through next and latest](items/xa34twhh-phase-2-release-through-next-and-latest.md) |  | needs-niko, parallel | 2026-12-28 |
-| ?119 | [Phase 3: One package, one server](items/zwx9za98-phase-3-one-package-one-server.md) |  |  | 2026-12-28 |
-| ?120 | [Phase 4: Read and link any record](items/wm14jwmk-phase-4-read-and-link-any-record.md) |  |  | 2026-12-28 |
-| ?121 | [Phase 5: Move a repository with one command](items/cqjs8wrg-phase-5-move-a-repository-with-one-command.md) |  |  | 2026-12-28 |
-| ?122 | [Phase 6: Release 0.1.0 and switch](items/p2yayyzz-phase-6-release-0-1-0-and-switch.md) |  | cutover, needs-niko | 2026-12-28 |
-| ?123 | [Phase 7: Declare the write verbs](items/4q1gkdtq-phase-7-declare-the-write-verbs.md) |  | needs-niko | 2026-12-28 |
+| ?117 | [ark-package/1 Prove the uncertain parts](items/3yjkwqp9-phase-1-prove-the-uncertain-parts.md) |  |  | 2026-12-28 |
+| ?118 | [ark-package/2 Release through next and latest](items/xa34twhh-phase-2-release-through-next-and-latest.md) |  | needs-niko, parallel | 2026-12-28 |
+| ?119 | [ark-package/3 One package, one server](items/zwx9za98-phase-3-one-package-one-server.md) |  |  | 2026-12-28 |
+| ?120 | [ark-package/4 Read and link any record](items/wm14jwmk-phase-4-read-and-link-any-record.md) |  |  | 2026-12-28 |
+| ?121 | [ark-package/5 Move a repository with one command](items/cqjs8wrg-phase-5-move-a-repository-with-one-command.md) |  |  | 2026-12-28 |
+| ?122 | [ark-package/6 Release 0.1.0 and switch](items/p2yayyzz-phase-6-release-0-1-0-and-switch.md) |  | cutover, needs-niko | 2026-12-28 |
+| ?123 | [ark-package/7 Declare the write verbs](items/4q1gkdtq-phase-7-declare-the-write-verbs.md) |  | needs-niko | 2026-12-28 |
 
 ## Recently closed
 

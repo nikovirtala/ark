@@ -1,4 +1,4 @@
-# 1.4 Let kinds declare relations, and resolve links in ledger
+# ark-package/1.4 Let kinds declare relations, and resolve links in ledger
 
 ## Goal
 A kind declares the relations its records may start, and ledger follows links in both directions from those declarations.

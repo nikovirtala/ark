@@ -1,4 +1,4 @@
-# 6.12 Move blog to ark
+# ark-package/6.12 Move blog to ark
 
 ## Goal
 `blog` runs one `ark` server from `latest`.

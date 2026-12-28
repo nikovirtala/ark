@@ -1,4 +1,4 @@
-# 6.4 Move kiro-remote to ark@next
+# ark-package/6.4 Move kiro-remote to ark@next
 
 ## Goal
 The ring runs ark first.

@@ -1,4 +1,4 @@
-# 7.1 Generate a command and a tool from a declared verb
+# ark-package/7.1 Generate a command and a tool from a declared verb
 
 ## Goal
 A kind can declare a write verb, and ark builds the CLI command, the MCP tool and its input schema from it. adr's `note` and `withdraw` go first.

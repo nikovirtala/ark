@@ -1,4 +1,4 @@
-# 6.9 Move my-shared-kiro-crew to ark
+# ark-package/6.9 Move my-shared-kiro-crew to ark
 
 ## Goal
 `my-shared-kiro-crew` runs one `ark` server from `latest`.
