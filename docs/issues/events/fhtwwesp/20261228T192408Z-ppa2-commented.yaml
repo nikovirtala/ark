@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAZ1RCDWW0CCC5ATEZ3APPA2
+subject: fhtwwesp
+type: commented
+at: 2026-12-28T19:24:08Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: 'The review of #174 moved the comparison out of lint, build and verify into jobs of its own (parity-shard 1 to 5, parity, parity tests), which the required check job waits for. Where the close reason says "the new step in lint, build and verify", read those jobs; the evidence in the pull request is from them.'
