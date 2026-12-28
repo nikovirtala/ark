@@ -5,8 +5,6 @@
 
 | Decision | Title | Status | Since |
 | --- | --- | --- | --- |
-| ADR-0001 | [Keep ark's tools in one monorepo](decisions/gyspf3an-keep-ark-s-tools-in-one-monorepo.md) | accepted | 2026-10-23 |
-| ADR-0002 | [Build ledger as the shared core for event-sourced records](decisions/c6qyr1jz-build-ledger-as-the-shared-core-for-event-sourced-records.md) | accepted | 2026-10-23 |
 | ADR-0003 | [Use one shared event envelope, ledger/v1, for every kind](decisions/9z41kzez-use-one-shared-event-envelope-ledger-v1-for-every-kind.md) | accepted | 2026-10-23 |
 | ADR-0004 | [Share exit codes and failing findings across ark tools](decisions/ew1emghd-share-exit-codes-and-failing-findings-across-ark-tools.md) | accepted | 2026-10-23 |
 | ADR-0005 | [Qualify ids in other logs with the source name](decisions/28dj3jdc-qualify-ids-in-other-logs-with-the-source-name.md) | accepted | 2026-10-23 |
@@ -36,6 +34,7 @@
 | ADR-0031 | [Run one ring repository's ark tools from next](decisions/wf97wpac-run-one-ring-repositorys-ark-tools-from-next.md) | accepted | 2026-11-28 |
 | ADR-0032 | [Serve adr's and issues' skills through the MCP Skills extension on the v2 SDK](decisions/afxyze6v-serve-adrs-and-issues-skills-through-the-mcp-skills.md) | accepted | 2026-12-09 |
 | ADR-0033 | [Stop writing SKILL.md for harnesses that load served skills and remove what init wrote](decisions/x8sdhctx-stop-writing-skill-md-for-harnesses-that-load-served-skills.md) | accepted | 2026-12-11 |
+| ADR-0034 | [Ship ark as one package, with ledger bundled inside it](decisions/hdfh4bjh-ship-ark-as-one-package-with-ledger-bundled-inside-it.md) | accepted | 2026-12-28 |
 
 ## Proposed
 
@@ -48,7 +47,6 @@
 | ft8n3yjf | [Let agents read deployments, and leave deploying to people](decisions/ft8n3yjf-let-agents-read-deployments-and-leave-deploying-to-people.md) | proposed | 2026-11-21 |
 | sn05krfv | [Write a generic agent setup and read ark's specifics from \[setup\]](decisions/sn05krfv-write-a-generic-agent-setup-and-read-arks-specifics-from.md) | proposed | 2026-11-28 |
 | f8nt1znv | [Resolve a generated index.md's conflicts with a merge driver](decisions/f8nt1znv-resolve-a-generated-index-mds-conflicts-with-a-merge-driver.md) | proposed | 2026-11-28 |
-| hdfh4bjh | [Ship ark as one package, with ledger bundled inside it](decisions/hdfh4bjh-ship-ark-as-one-package-with-ledger-bundled-inside-it.md) | proposed | 2026-12-20 |
 | th6xp188 | [Let each kind declare its verbs, and share the reads across kinds](decisions/th6xp188-let-each-kind-declare-its-verbs-and-share-the-reads-across.md) | proposed | 2026-12-20 |
 | xg56zcmw | [Keep each kind apart from CLI and MCP code inside the ark package](decisions/xg56zcmw-keep-each-kind-apart-from-cli-and-mcp-code-inside-the-ark.md) | proposed | 2026-12-20 |
 
@@ -56,6 +54,8 @@
 
 | Decision | Title | Status | Since |
 | --- | --- | --- | --- |
+| ADR-0001 | [Keep ark's tools in one monorepo](decisions/gyspf3an-keep-ark-s-tools-in-one-monorepo.md) | superseded by ADR-0034 | 2026-12-28 |
+| ADR-0002 | [Build ledger as the shared core for event-sourced records](decisions/c6qyr1jz-build-ledger-as-the-shared-core-for-event-sourced-records.md) | superseded by ADR-0034 | 2026-12-28 |
 | ADR-0008 | [Use Conventional Commits for --commit messages and ark's history](decisions/q76pmwsw-use-conventional-commits-for-commit-messages-and-arks.md) | superseded by ADR-0022 | 2026-11-14 |
 | ADR-0009 | [Require Node 24 or newer for every ark package](decisions/5v1w33jg-require-node-24-or-newer-for-every-ark-package.md) | superseded by ADR-0018 | 2026-11-14 |
 
@@ -66,4 +66,4 @@
 | 4djbfgzc | [Stop the fold at an unknown event type](decisions/4djbfgzc-stop-the-fold-at-an-unknown-event-type.md) | withdrawn | 2026-11-23 |
 | 50gsp714 | [Trust an issue's text by who wrote it](decisions/50gsp714-trust-an-issues-text-by-who-wrote-it.md) | withdrawn | 2026-11-23 |
 
-<!-- ledger-index/v1 numbers: gyspf3an=1 c6qyr1jz=2 9z41kzez=3 ew1emghd=4 28dj3jdc=5 fv88cd54=6 e2ye7ng3=7 q76pmwsw=8 5v1w33jg=9 btjpf9g1=10 rg1aka5e=11 28dd1x6r=12 htb7aax6=13 8gs2s4at=14 553365xh=15 dhpvv3yt=16 jgdhvxtq=17 xske65j7=18 wkq8vyps=19 yv3sfp9m=20 27h9h6y7=21 4yen2hj2=22 pbptc6ny=23 a48jn9nd=24 9t6n5jc6=25 rkxw7ynh=26 teyqf2j9=27 6wh6egkw=28 va08e4c3=29 0j5y197e=30 wf97wpac=31 afxyze6v=32 x8sdhctx=33 -->
+<!-- ledger-index/v1 numbers: gyspf3an=1 c6qyr1jz=2 9z41kzez=3 ew1emghd=4 28dj3jdc=5 fv88cd54=6 e2ye7ng3=7 q76pmwsw=8 5v1w33jg=9 btjpf9g1=10 rg1aka5e=11 28dd1x6r=12 htb7aax6=13 8gs2s4at=14 553365xh=15 dhpvv3yt=16 jgdhvxtq=17 xske65j7=18 wkq8vyps=19 yv3sfp9m=20 27h9h6y7=21 4yen2hj2=22 pbptc6ny=23 a48jn9nd=24 9t6n5jc6=25 rkxw7ynh=26 teyqf2j9=27 6wh6egkw=28 va08e4c3=29 0j5y197e=30 wf97wpac=31 afxyze6v=32 x8sdhctx=33 hdfh4bjh=34 -->
