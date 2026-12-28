@@ -114,6 +114,37 @@ describe("relate", () => {
     ]);
   });
 
+  it("reports a stored source name that isn't a valid one as unknown only when sources are loaded", async () => {
+    const longName = `${"a".repeat(33)}`;
+    const p = proposed(B, [`${longName}:${MISSING}`, `${longName}-x:${MISSING}`]);
+    const log = await foldFiles(decisionFiles([subject(B, p)]));
+    expect(adrKind.def.relate?.(log, adrKind.def.options)).toEqual([]);
+    const sources = new Map([["platform", { commit: null, subjects: null }]]);
+    const fs = adrKind.def.relate?.(log, { acceptRequiresHuman: true, sources }) ?? [];
+    expect(fs.map((f) => [f.rule, f.message])).toEqual([
+      [
+        "decision/unknown-source",
+        `supersedes ${longName}:${MISSING}, whose source ${longName} isn't in [[sources]]`,
+      ],
+      [
+        "decision/unknown-source",
+        `supersedes ${longName}-x:${MISSING}, whose source ${longName}-x isn't in [[sources]]`,
+      ],
+    ]);
+  });
+
+  it("checks a local reference whether or not sources are loaded, and never as a source", async () => {
+    const sources = new Map([["platform", { commit: null, subjects: null }]]);
+    const log = await foldFiles(decisionFiles([subject(B, proposed(B, [MISSING, A]))]));
+    for (const options of [adrKind.def.options, { acceptRequiresHuman: true, sources }]) {
+      const fs = adrKind.def.relate?.(log, options) ?? [];
+      expect(fs.map((f) => [f.rule, f.message, f.related])).toEqual([
+        ["decision/reference-missing", `supersedes ${MISSING}, which is not in the log`, [MISSING]],
+        ["decision/reference-missing", `supersedes ${A}, which is not in the log`, [A]],
+      ]);
+    }
+  });
+
   it("finds nothing in a consistent log", async () => {
     expect(
       await relateOf(

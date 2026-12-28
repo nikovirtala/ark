@@ -37,6 +37,7 @@ import {
   followScopeRenames,
   type PlanContext,
   type ProposeInput,
+  planLink,
   planUpdateDraft,
   proposeDecision,
   scopeDecision,
@@ -1047,5 +1048,119 @@ describe("proposeDecision with auto_commit", () => {
       "template/guidance-left",
     ]);
     expect(await porcelain(r)).toBe(before);
+  });
+});
+
+describe("planLink, qualified targets", () => {
+  const A = "a7c2m9xd";
+  const ID = "k3f9q8a1";
+  const GONE = "r4tw9xd1";
+
+  async function setup() {
+    const tree = new MemoryTree({
+      ...decisionFiles([
+        {
+          id: A,
+          events: [decisionEvent(A, "proposed", { data: proposedData("Use Aurora") })],
+          body: "# Use Aurora\n",
+          slug: "use-aurora",
+        },
+      ]),
+      [TEMPLATE]: BUILTIN_TEMPLATES.nygard ?? "",
+    });
+    const read = await readDecisionsFrom(tree, {
+      layout: LAYOUT,
+      adr: DEFAULT_ADR_CONFIG,
+      numbering: NO_NUMBERING,
+    });
+    const c: PlanContext = {
+      now: () => Date.parse("2026-06-01T00:00:00Z"),
+      templates: treeTemplates(tree, "docs/adr/templates"),
+      builtins: BUILTIN_TEMPLATES,
+    };
+    return { read, c };
+  }
+  const logs = new Map([
+    [
+      "platform",
+      {
+        commit: "c".repeat(40),
+        subjects: new Map([[ID, { status: "accepted" as const, display: "ADR-0001", title: "T" }]]),
+      },
+    ],
+    ["uncached", { commit: null, subjects: null }],
+  ]);
+  const sources = ["platform", "uncached", "tracker"];
+  const kinds = new Map([
+    ["platform", "adr"],
+    ["uncached", "adr"],
+    ["tracker", "issues"],
+  ]);
+  const refusal = async (
+    to: string,
+    o: Parameters<typeof planLink>[3] = { sources, kinds, logs },
+  ) => {
+    const { read, c } = await setup();
+    try {
+      await planLink(read, { id: A, to, actor: HUMAN }, c, o);
+    } catch (e) {
+      expect(e).toBeInstanceOf(UsageError);
+      return (e as Error).message;
+    }
+    throw new Error("expected a UsageError");
+  };
+
+  it("refuses a bad source name or id part first, even for an unknown source", async () => {
+    for (const to of [
+      `unknown:12`,
+      `platform:12`,
+      `platform:${ID.toUpperCase()}`,
+      `Platform:${ID}`,
+      `${"a".repeat(33)}:${ID}`,
+      `:${ID}`,
+      `tracker:12`,
+    ]) {
+      expect(await refusal(to), to).toBe(`invalid decision ${JSON.stringify(to)}`);
+    }
+  });
+
+  it("refuses an unknown source, then a source of another kind, then an id the cache lacks", async () => {
+    expect(await refusal(`unknown:${ID}`)).toBe(
+      "unknown source unknown; add a [[sources]] entry named unknown",
+    );
+    expect(await refusal(`tracker:${ID}`)).toBe(
+      "source tracker has kind issues, which adr doesn't read",
+    );
+    expect(await refusal(`platform:${GONE}`)).toBe(
+      `platform:${GONE} is not in source platform (pinned at ${"c".repeat(12)})`,
+    );
+  });
+
+  it("writes a link into a cached source that holds the id, and notes an uncached one", async () => {
+    const { read, c } = await setup();
+    const plan = async (to: string, o: Parameters<typeof planLink>[3]) => {
+      const r = await planLink(read, { id: A, to, actor: HUMAN }, c, o);
+      if (!r.ok) throw new Error(JSON.stringify(r.findings));
+      return r.plan;
+    };
+    const ok = await plan(`platform:${ID}`, { sources, kinds, logs });
+    expect(ok.notes ?? []).toEqual([]);
+    expect(ok.events.map((e) => e.data)).toEqual([{ to: `platform:${ID}`, rel: "relates-to" }]);
+    const uncached = await plan(`uncached:${GONE}`, { sources, kinds, logs });
+    expect(uncached.notes).toEqual(["uncached not fetched; the reference isn't checked"]);
+    const noLogs = await plan(`uncached:${GONE}`, { sources, kinds });
+    expect(noLogs.notes ?? []).toEqual([]);
+    expect(noLogs.events.map((e) => e.data)).toEqual([
+      { to: `uncached:${GONE}`, rel: "relates-to" },
+    ]);
+  });
+
+  it("checks the kind of an uncached source, and takes a source with no known kind", async () => {
+    expect(await refusal(`tracker:${ID}`, { sources, kinds, logs: new Map() })).toBe(
+      "source tracker has kind issues, which adr doesn't read",
+    );
+    const { read, c } = await setup();
+    const r = await planLink(read, { id: A, to: `platform:${GONE}`, actor: HUMAN }, c, { sources });
+    expect(r.ok).toBe(true);
   });
 });
