@@ -13,6 +13,10 @@ Follow this path from the top. Each step builds on the one before it.
 5. [The deployment member](04-deployment-v1.md) (explanation). How a project's pipeline deploys, checks, runs its one-off tasks and freezes itself on a failure, and what agents may do with it.
 6. [Factory](05-factory-v1.md) (explanation). How ark works its own issues: papercuts agents hit are fixed and in use before a second agent hits them, the ready backlog drains in between, and Niko reviews only changes to the frame.
 
+Designs that are proposed or being built live in [design/](design/):
+
+- [Plans as a kind of record](design/plan-kind.md) (explanation, proposed). What a plan, a phase, a gate and a task are in ark, and how they are numbered.
+
 ## Use the tools
 
 Each package README is the usage reference for its tool. Reach for these when you want commands, flags and configuration rather than rationale.
