@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYN29HTZ2NA2P8ANGYC2JWM
+subject: f0eskrvw
+type: closed
+at: 2026-12-28T15:42:21Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "ledger exports checkReference and ReferenceCheck (packages/ledger/src/sources/check-reference.ts) with unit tests for every result, idValid false on each qualified result, a 33-character source name, and a malformed name with sources === null giving unchecked; the ledger README says when to use checkReference, parseQualifiedId and resolveQualifiedId. adr's relate and planLink and issues' relate and resolveTarget call it, and none splits at ':' or checks a source name or id part itself. No existing assertion changed: the tests added first pass on the old code, and the full pnpm test passes after. resolveQualifiedId stays as it is: it checks raw trees asynchronously and reports malformed before unknown-source."
+data:
+  resolution: done
