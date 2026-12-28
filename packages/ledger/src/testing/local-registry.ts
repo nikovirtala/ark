@@ -53,62 +53,155 @@ export interface LocalRegistry {
   readonly url: string;
   /** Every request's decoded path, in order. */
   readonly requests: readonly string[];
+  /** The method and decoded path of every request that changed something, in order. */
+  readonly writes: readonly string[];
+  /** The package's dist-tags now, or `undefined` for a name the registry doesn't hold. */
+  distTags(name: string): Readonly<Record<string, string>> | undefined;
+  /** The package's versions now, in the order they were added; empty for an unknown name. */
+  versions(name: string): readonly string[];
   close(): Promise<void>;
 }
 
+interface Stored {
+  readonly versions: Map<string, RegistryPackage>;
+  readonly tags: Map<string, string>;
+}
+
+const DIST_TAGS_PATH = /^\/-\/package\/(.+)\/dist-tags(?:\/([^/]+))?$/;
+
+async function readBody(req: AsyncIterable<Buffer | string>): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 /**
- * A registry on the loopback interface that serves exactly `packages` (packuments and tarballs)
- * and answers 404 for anything else, so `npx` resolves only what a test published and never
- * reaches the network.
+ * A registry on the loopback interface that serves `packages` (packuments and tarballs) and
+ * answers 404 for anything else, so `npx` resolves only what a test published and never reaches
+ * the network. The last version of a package is on `latest`.
+ *
+ * It also takes what `npm publish` sends (`PUT /<name>`, which keeps the dist-tag the publish
+ * names and refuses a version that exists) and what `npm dist-tag` sends (`GET`, `PUT` and
+ * `DELETE` under `/-/package/<name>/dist-tags`), and accepts any credentials. A package whose
+ * first publish names a tag gets only that tag; the real registry may differ, so keep a
+ * placeholder on `latest` where that matters.
  */
 export async function localRegistry(packages: readonly RegistryPackage[]): Promise<LocalRegistry> {
   const requests: string[] = [];
-  const byName = new Map<string, RegistryPackage[]>();
-  for (const p of packages) byName.set(p.name, [...(byName.get(p.name) ?? []), p]);
-  const server = createServer((req, res) => {
+  const writes: string[] = [];
+  const store = new Map<string, Stored>();
+  const add = (p: RegistryPackage, tag: string | undefined) => {
+    const entry = store.get(p.name) ?? { versions: new Map(), tags: new Map() };
+    entry.versions.set(p.version, p);
+    if (tag !== undefined) entry.tags.set(tag, p.version);
+    store.set(p.name, entry);
+  };
+  for (const p of packages) add(p, "latest");
+  const server = createServer(async (req, res) => {
     const path = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
+    const method = req.method ?? "GET";
     requests.push(path);
     const send = (status: number, body: string | Uint8Array, type = "application/json") => {
       res.writeHead(status, { "content-type": type });
       res.end(body);
     };
+    const json = (status: number, body: unknown) => send(status, JSON.stringify(body));
     const { port } = server.address() as AddressInfo;
     const base = `http://127.0.0.1:${port}`;
-    const name = path.slice(1);
-    const versions = byName.get(name);
-    if (versions !== undefined) {
-      const entries = versions.map((p) => {
-        const file = `${p.name.split("/").pop()}-${p.version}.tgz`;
-        return [
-          p.version,
-          {
-            ...p.manifest,
-            dist: {
-              tarball: `${base}/${p.name}/-/${file}`,
-              integrity: `sha512-${createHash("sha512").update(p.tarball).digest("base64")}`,
-              shasum: createHash("sha1").update(p.tarball).digest("hex"),
-            },
-          },
-        ] as const;
+    const packument = (name: string, entry: Stored) =>
+      JSON.stringify({
+        name,
+        "dist-tags": Object.fromEntries(entry.tags),
+        versions: Object.fromEntries(
+          [...entry.versions.values()].map((p) => {
+            const file = `${p.name.split("/").pop()}-${p.version}.tgz`;
+            return [
+              p.version,
+              {
+                ...p.manifest,
+                dist: {
+                  tarball: `${base}/${p.name}/-/${file}`,
+                  integrity: `sha512-${createHash("sha512").update(p.tarball).digest("base64")}`,
+                  shasum: createHash("sha1").update(p.tarball).digest("hex"),
+                },
+              },
+            ];
+          }),
+        ),
       });
-      const latest = entries.at(-1)?.[0];
-      send(
-        200,
-        JSON.stringify({ name, "dist-tags": { latest }, versions: Object.fromEntries(entries) }),
-      );
-      return;
+
+    const tagPath = DIST_TAGS_PATH.exec(path);
+    if (tagPath !== null) {
+      const entry = store.get(tagPath[1] as string);
+      const tag = tagPath[2];
+      if (entry === undefined) return json(404, { error: "not found" });
+      if (method === "GET" && tag === undefined) return json(200, Object.fromEntries(entry.tags));
+      if (method === "PUT" && tag !== undefined) {
+        const version = JSON.parse(await readBody(req)) as string;
+        if (!entry.versions.has(version)) return json(404, { error: "version not found" });
+        writes.push(`${method} ${path}`);
+        entry.tags.set(tag, version);
+        return json(200, Object.fromEntries(entry.tags));
+      }
+      if (method === "DELETE" && tag !== undefined) {
+        writes.push(`${method} ${path}`);
+        entry.tags.delete(tag);
+        return json(200, Object.fromEntries(entry.tags));
+      }
+      return json(405, { error: "method not allowed" });
     }
-    const tarball = packages.find(
-      (p) => path === `/${p.name}/-/${p.name.split("/").pop()}-${p.version}.tgz`,
-    );
-    if (tarball !== undefined) send(200, tarball.tarball, "application/octet-stream");
-    else send(404, JSON.stringify({ error: "not found" }));
+
+    const name = path.slice(1);
+    if (method === "PUT" && !path.includes("/-/")) {
+      const body = JSON.parse(await readBody(req)) as {
+        versions: Record<string, Record<string, unknown>>;
+        "dist-tags"?: Record<string, string>;
+        _attachments: Record<string, { data: string }>;
+      };
+      const [version, manifest] = Object.entries(body.versions)[0] ?? [];
+      const attachment = Object.values(body._attachments)[0];
+      if (version === undefined || manifest === undefined || attachment === undefined) {
+        return json(400, { error: "no version to publish" });
+      }
+      if (store.get(name)?.versions.has(version)) {
+        return json(403, {
+          error: `You cannot publish over the previously published versions: ${version}.`,
+        });
+      }
+      writes.push(`${method} ${path}`);
+      const { dist: _dist, ...rest } = manifest;
+      const tag = Object.entries(body["dist-tags"] ?? {}).find(([, v]) => v === version)?.[0];
+      add(
+        {
+          name,
+          version,
+          manifest: rest,
+          tarball: Buffer.from(attachment.data, "base64"),
+        },
+        tag,
+      );
+      return json(200, { success: true });
+    }
+    const entry = store.get(name);
+    if (method === "GET" && entry !== undefined) return send(200, packument(name, entry));
+    const tarball = [...store.values()]
+      .flatMap((e) => [...e.versions.values()])
+      .find((p) => path === `/${p.name}/-/${p.name.split("/").pop()}-${p.version}.tgz`);
+    if (method === "GET" && tarball !== undefined) {
+      send(200, tarball.tarball, "application/octet-stream");
+    } else json(404, { error: "not found" });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
   return {
     url: `http://127.0.0.1:${port}`,
     requests,
+    writes,
+    distTags: (name) => {
+      const entry = store.get(name);
+      return entry === undefined ? undefined : Object.fromEntries(entry.tags);
+    },
+    versions: (name) => [...(store.get(name)?.versions.keys() ?? [])],
     close: () =>
       new Promise<void>((resolve, reject) => {
         server.close((e) => (e === undefined ? resolve() : reject(e)));
