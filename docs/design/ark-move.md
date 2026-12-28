@@ -31,7 +31,7 @@ This design covers the package's version, its first release, what `ark init` cha
 **The channels come first.** ADR-0029 (publish to `next`, promote to `latest`) and ADR-0031 (one ring repository runs `next`) are accepted, but not built. On 28 December 2026 `release.yml` publishes straight to `latest`, there is no `promote.yml`, npm has no `next` tag for adr, issues or ledger, `init` pins exact versions, and kiro-remote, the ring, pins 0.12.0. With one package a bad release reaches every kind, and the channels are the main thing that stops it, so building them is a precondition of ark's first release, not part of this design:
 
 - `release.yml` publishes to `next`, and only there;
-- `promote.yml` moves `latest` forward once ADR-0029's promotion checks pass, and back, with a trusted publisher that can only move dist-tags;
+- `promote.yml` moves `latest` forward once ADR-0029's promotion checks pass, and back, with a trusted publisher that isn't given the right to publish (npm lets every new trusted publisher stage a package, which a maintainer then has to approve, so it can't publish by itself);
 - `init` writes `@latest` MCP entries in repositories other than ark;
 - a server compares its version with `latest` when it starts, and says so when it's behind.
 
