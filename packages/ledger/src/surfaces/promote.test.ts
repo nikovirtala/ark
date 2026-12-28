@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -19,7 +19,9 @@ import {
  * runs the script the workflow runs, as a process, against a registry on this machine and a
  * small server that stands for GitHub's API, with the npm version the workflow installs
  * (installed once into a directory of its own, as the parity check installs the published 0.12.0).
- * The ring, GitHub and the registry are stand-ins on this machine; only that install reaches the network.
+ * The ring, GitHub and the registry are stand-ins on this machine. The one thing that reaches the
+ * network is that install of npm from the real registry, once per checkout (`pinnedNpm`); with no
+ * network and no earlier install, `beforeAll` fails and says so.
  */
 const run = promisify(execFile);
 const SCRIPT = new URL("../../../../scripts/promote.mjs", import.meta.url);
@@ -42,6 +44,18 @@ const promote = (await import(SCRIPT.href)) as {
   clean(text: unknown, max?: number): string;
   logLine(line: unknown): { log: string; summary: string };
   runChecks(checks: Check[], ctx: unknown): Promise<unknown[]>;
+  readTags(
+    registry: string,
+    name: string,
+    fetchImpl?: typeof fetch,
+    timeoutMs?: number,
+  ): Promise<{ exists: boolean; tags: Record<string, string> }>;
+  readRegistry(
+    registry: string,
+    name: string,
+    fetchImpl?: typeof fetch,
+    timeoutMs?: number,
+  ): Promise<{ exists: boolean; tags: Record<string, string>; versions: Record<string, unknown> }>;
 };
 
 const WORKFLOW_TEXT = readFileSync(new URL(".github/workflows/promote.yml", ROOT), "utf8");
@@ -49,27 +63,55 @@ const WORKFLOW_TEXT = readFileSync(new URL(".github/workflows/promote.yml", ROOT
 const NPM_VERSION = /npm install --global npm@(\d+\.\d+\.\d+)\b/.exec(WORKFLOW_TEXT)?.[1] ?? "";
 
 /**
+ * Where the workflow's npm is kept between runs: inside this checkout (`node_modules/.cache`),
+ * which belongs to whoever runs the tests. The shared temporary directory is not used: a directory
+ * there with a name anyone can predict could be made by another user, and `npm` from it would run
+ * with this user's rights.
+ */
+const NPM_CACHE = new URL(`node_modules/.cache/ark-promote-npm-${NPM_VERSION}`, ROOT).pathname;
+
+/** Whether `dir` is ours alone: owned by this user, and not writable by group or others. */
+function isPrivate(dir: string): boolean {
+  const { uid, mode } = statSync(dir);
+  const me = process.getuid?.();
+  return (me === undefined || uid === me) && (mode & 0o022) === 0;
+}
+
+/**
  * The workflow's npm, installed once into a directory of its own (reused by later runs), so that
  * the tests run that version and the repository's own npm, which the runner decides, stays out of
  * it. Returns the path of its `npm-cli.js`.
+ *
+ * A directory left by an earlier run is used only when it is ours alone (`isPrivate`: owned by this
+ * user, closed to group and others, as the install below leaves it); otherwise it is removed and
+ * installed again. An install that fails leaves nothing behind.
  */
 async function pinnedNpm(): Promise<string> {
-  const dir = join(tmpdir(), `ark-promote-npm-${NPM_VERSION}`);
-  const cli = join(dir, "node_modules", "npm", "bin", "npm-cli.js");
-  if (existsSync(cli)) return cli;
-  const staging = await mkdtemp(`${dir}-`);
-  await writeFile(join(staging, "package.json"), '{"private":true}\n');
-  await run(
-    "npm",
-    ["install", "--no-audit", "--no-fund", "--ignore-scripts", `npm@${NPM_VERSION}`],
-    {
-      cwd: staging,
-    },
-  );
+  const cli = join(NPM_CACHE, "node_modules", "npm", "bin", "npm-cli.js");
+  if (existsSync(NPM_CACHE)) {
+    if (existsSync(cli) && isPrivate(NPM_CACHE)) return cli;
+    await rm(NPM_CACHE, { recursive: true, force: true });
+  }
+  await mkdir(dirname(NPM_CACHE), { recursive: true });
+  const staging = await mkdtemp(`${NPM_CACHE}-`);
   try {
-    await rename(staging, dir);
-  } catch {
-    // Another worker installed it first.
+    await writeFile(join(staging, "package.json"), '{"private":true}\n');
+    await run(
+      "npm",
+      ["install", "--no-audit", "--no-fund", "--ignore-scripts", `npm@${NPM_VERSION}`],
+      { cwd: staging },
+    );
+    await chmod(staging, 0o700);
+    try {
+      await rename(staging, NPM_CACHE);
+    } catch {
+      // Another worker installed it first; theirs stays, and ours goes in the `finally`.
+    }
+  } catch (err) {
+    throw new Error(
+      `can't install npm@${NPM_VERSION} for the tests, which needs the network once: ${(err as Error).message}`,
+    );
+  } finally {
     await rm(staging, { recursive: true, force: true });
   }
   return cli;
@@ -380,6 +422,9 @@ describe("promote: the moves", () => {
       expect(r.move?.summary).toContain(
         "gh workflow run promote.yml -f package=adr -f version=0.1.0 -f direction=move-back",
       );
+      // After a move back, `next` still names the bad version: say how to deprecate it.
+      expect(r.move?.summary).toContain("deprecate the bad version, so that no promotion takes it");
+      expect(r.move?.summary).toContain(`npm deprecate ${ADR}@0.2.0 "REASON"`);
       // The ring's files are read from its default branch, with the token.
       expect(ring.requests).toContain(
         "/repos/nikovirtala/kiro-remote/contents/.mcp.json?ref=trunk",
@@ -1020,6 +1065,33 @@ describe("promote: latest doesn't show the version", () => {
     }
   }, 60_000);
 
+  it("reads the dist-tags after the move, never the packument, which a cache may hold", async () => {
+    const fx = await fixture(PROMOTABLE);
+    // The packument says latest is 0.1.0 for as long as the test runs, as a cache that is behind
+    // the write does. The dist-tags are current.
+    const cached = await proxy(fx.registry, ADR, () => true, "packument");
+    try {
+      const r = await script("move", {
+        version: "0.2.0",
+        registry: cached.url,
+        expectedLatest: "0.1.0",
+        env: { PROMOTE_VERIFY_LIMIT_MS: "2000", PROMOTE_VERIFY_INTERVAL_MS: "20" },
+      });
+      expect(r.code, r.output).toBe(0);
+      expect(r.outputs.moved).toBe("true");
+      // One read of the packument, before the move, for the versions; none after the write.
+      expect(cached.state.reads).toBe(1);
+      const afterWrite = fx
+        .newRequests()
+        .slice(fx.newRequests().findIndex((p) => p.endsWith("/dist-tags/latest")) + 1);
+      expect(afterWrite.length).toBeGreaterThan(0);
+      expect(afterWrite.every((p) => p === `/-/package/${ADR}/dist-tags`)).toBe(true);
+    } finally {
+      await cached.close();
+      await fx.registry.close();
+    }
+  }, 60_000);
+
   it("waits until the registry shows it, within the limit", async () => {
     const fx = await fixture(PROMOTABLE);
     // The reads before the move and the first two after it still show the old latest.
@@ -1061,11 +1133,19 @@ describe("promote: a rerun of the move job after the registry was slow", () => {
       expect(first.outputs.moved).toBeUndefined();
       expect(fx.newWrites()).toEqual([`PUT /-/package/${ADR}/dist-tags/latest`]);
 
-      // The rerun, with the same inputs and the same EXPECTED_LATEST, now that the registry shows it.
-      const rerun = await script("move", { ...call, registry: fx.registry.url });
+      // The rerun (the second attempt of the run), with the same inputs and the same
+      // EXPECTED_LATEST, now that the registry shows it.
+      const rerun = await script("move", {
+        ...call,
+        registry: fx.registry.url,
+        env: { GITHUB_RUN_ATTEMPT: "2" },
+      });
       expect(rerun.code, rerun.output).toBe(0);
       expect(rerun.outputs).toEqual({ moved: "true", package: "adr", from: "0.1.0", to: "0.2.0" });
-      expect(rerun.output).toContain("an earlier attempt of this run moved it");
+      expect(rerun.output).toContain(
+        "this run moved it, or someone else did since its first attempt (this is attempt 2)",
+      );
+      expect(rerun.output).not.toContain("an earlier attempt of this run moved it");
       expect(rerun.summary).toContain("Moved latest of @nikovirtala/adr from 0.1.0 to 0.2.0");
       expect(rerun.summary).toContain("-f version=0.1.0 -f direction=move-back");
       expect(fx.newWrites(), "the rerun writes nothing").toHaveLength(1);
@@ -1075,7 +1155,54 @@ describe("promote: a rerun of the move job after the registry was slow", () => {
     }
   }, 60_000);
 
-  it("reports a move back the same way, and says to deprecate the bad version", async () => {
+  it("says that someone else moved it, and reports no move, in a first attempt", async () => {
+    // The checks saw latest on 0.1.0; before the approval someone moved it to 0.2.0 themselves.
+    for (const attempt of [undefined, "1", "", "0", "x"]) {
+      const fx = await fixture({ versions: ["0.1.0", "0.2.0"], latest: "0.2.0", next: "0.2.0" });
+      try {
+        const r = await script("move", {
+          version: "0.2.0",
+          registry: fx.registry.url,
+          expectedLatest: "0.1.0",
+          env: attempt === undefined ? {} : { GITHUB_RUN_ATTEMPT: attempt },
+        });
+        const why = `attempt ${attempt}: ${r.output}`;
+        expect(r.code, why).toBe(0);
+        expect(r.outputs, why).toEqual({ moved: "false" });
+        expect(r.output, why).toContain("latest already names 0.2.0, and named 0.1.0");
+        expect(r.output, why).toContain("This run didn't move it");
+        expect(r.output, why).toContain("moved=false");
+        expect(r.output, why).not.toContain("earlier attempt");
+        expect(r.summary, why).not.toContain("Moved latest of");
+        expect(fx.newWrites()).toEqual([]);
+      } finally {
+        await fx.registry.close();
+      }
+    }
+  }, 120_000);
+
+  it("says it can't tell who moved it only in a second or later attempt", async () => {
+    for (const attempt of ["2", "3"]) {
+      const fx = await fixture({ versions: ["0.1.0", "0.2.0"], latest: "0.2.0", next: "0.2.0" });
+      try {
+        const r = await script("move", {
+          version: "0.2.0",
+          registry: fx.registry.url,
+          expectedLatest: "0.1.0",
+          env: { GITHUB_RUN_ATTEMPT: attempt },
+        });
+        expect(r.code, r.output).toBe(0);
+        expect(r.outputs).toEqual({ moved: "true", package: "adr", from: "0.1.0", to: "0.2.0" });
+        expect(r.output).toContain(
+          `this run moved it, or someone else did since its first attempt (this is attempt ${attempt})`,
+        );
+      } finally {
+        await fx.registry.close();
+      }
+    }
+  }, 120_000);
+
+  it("reports a move back the same way in a second attempt, and says to deprecate the bad version", async () => {
     const fx = await fixture({ versions: ["0.1.0", "0.2.0"], latest: "0.1.0", next: "0.2.0" });
     try {
       const r = await script("move", {
@@ -1083,6 +1210,7 @@ describe("promote: a rerun of the move job after the registry was slow", () => {
         direction: "move-back",
         registry: fx.registry.url,
         expectedLatest: "0.2.0",
+        env: { GITHUB_RUN_ATTEMPT: "2" },
       });
       expect(r.code, r.output).toBe(0);
       expect(r.outputs).toEqual({ moved: "true", package: "adr", from: "0.2.0", to: "0.1.0" });
@@ -1319,6 +1447,92 @@ describe("promote: what the registry says", () => {
       await fx.registry.close();
     }
   }, 60_000);
+
+  it("asks for a fresh packument, and not for a cached one", async () => {
+    const asked: { url: string; cache: string | null }[] = [];
+    const stub = (async (url: string | URL | Request, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      asked.push({ url: String(url), cache: headers.get("cache-control") });
+      return String(url).endsWith("/dist-tags")
+        ? Response.json({ latest: "0.1.0" })
+        : Response.json({ versions: { "0.1.0": {} } });
+    }) as typeof fetch;
+    const r = await promote.readRegistry("https://registry.example", ADR, stub);
+    expect(r.exists).toBe(true);
+    expect(asked.map((a) => a.url)).toEqual([
+      "https://registry.example/-/package/@nikovirtala%2fadr/dist-tags",
+      "https://registry.example/@nikovirtala%2fadr",
+    ]);
+    // Both requests, the packument's in particular, ask every cache for a fresh copy.
+    expect(asked.map((a) => a.cache)).toEqual(["no-cache", "no-cache"]);
+  });
+
+  describe("a package that npm doesn't have, which the real registry answers 401 for", () => {
+    /** The registry's dist-tags endpoint answers `status` for `name`, as npmjs.org does for a missing package. */
+    const refusingDistTags = (registry: LocalRegistry, status: number) =>
+      proxyServer(registry, {
+        intercept: (req) =>
+          (req.url ?? "").includes("/dist-tags")
+            ? { status, body: JSON.stringify({ error: "denied" }) }
+            : undefined,
+      });
+
+    it.each([401, 403])(
+      "asks the packument on a %i, and says the package isn't there",
+      async (status) => {
+        const registry = await localRegistry([]);
+        const denying = await refusingDistTags(registry, status);
+        try {
+          expect(await promote.readTags(denying.url, ADR)).toEqual({ exists: false, tags: {} });
+          const r = await script("check", { version: "0.2.0", registry: denying.url, note: NOTE });
+          expect(r.code, r.output).toBe(1);
+          refused(r, "version-exists");
+          expect(r.output).toContain("@nikovirtala/adr isn't on the registry");
+          expect(r.output).not.toContain("couldn't read");
+          expect(registry.requests).toContain(`/${ADR}`);
+          expect(registry.writes).toEqual([]);
+          const moved = await script("move", {
+            version: "0.2.0",
+            registry: denying.url,
+            expectedLatest: "",
+          });
+          expect(moved.code, moved.output).toBe(1);
+          refused(moved, "version-exists");
+        } finally {
+          await denying.close();
+          await registry.close();
+        }
+      },
+      60_000,
+    );
+
+    it("refuses, and says which answer it was, when the package is there and the dist-tags are refused", async () => {
+      const fx = await fixture(PROMOTABLE);
+      const denying = await refusingDistTags(fx.registry, 401);
+      try {
+        await expect(promote.readTags(denying.url, ADR)).rejects.toThrow(
+          "answered 401 for the dist-tags of @nikovirtala/adr, which it has",
+        );
+        const r = await script("check", { version: "0.2.0", registry: denying.url, note: NOTE });
+        expect(r.code, r.output).toBe(1);
+        expect(r.output).toContain("REFUSED  registry: couldn't read @nikovirtala/adr");
+        expect(r.output).toContain("401");
+      } finally {
+        await denying.close();
+        await fx.registry.close();
+      }
+    }, 60_000);
+
+    it("still reads a 404 of the dist-tags as a package that isn't there, with no second request", async () => {
+      const registry = await localRegistry([]);
+      try {
+        expect(await promote.readTags(registry.url, ADR)).toEqual({ exists: false, tags: {} });
+        expect(registry.requests).toEqual([`/-/package/${ADR}/dist-tags`]);
+      } finally {
+        await registry.close();
+      }
+    });
+  });
 
   it("reads latest from the dist-tags and not from a cached packument", async () => {
     // latest is 0.2.0 (just promoted), and the packument that a cache serves still says 0.1.0.
