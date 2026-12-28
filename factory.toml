@@ -1,0 +1,9 @@
+# The factory's settings. promote.yml reads `ring` (scripts/promote.mjs); nothing reads the rest yet.
+
+# The ring repository (ADR-0031, wf97wpac): its MCP configuration runs ark's tools from `next`, so
+# real use comes before a promotion.
+ring = "nikovirtala/kiro-remote"
+
+# Days between a release that reads a new event form and the release that writes it (ADR-0030,
+# 0j5y197e). Nothing reads this yet; it waits for the compatibility check of ark-package/6.1.
+event_form_write_after_days = 7
