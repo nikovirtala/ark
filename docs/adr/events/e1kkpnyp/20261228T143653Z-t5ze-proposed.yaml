@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAYHADKXYN36BVAMWA8YT5ZE
+subject: e1kkpnyp
+type: proposed
+at: 2026-12-28T14:36:53Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: Move ark's own pins after a promotion
+  template: nygard
+  template_version: 1
