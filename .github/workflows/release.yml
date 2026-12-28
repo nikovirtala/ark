@@ -4,6 +4,11 @@
 # (ADR-0029). The tag is part of the publish plan, which the pinned changesets actions can't set:
 # the pack job makes the plan itself, and the publish job refuses a plan with any other tag
 # (scripts/release-next.mjs, tested in packages/ledger).
+#
+# The publish job runs in the environment `release`, which only main may deploy to and which has no
+# reviewer: merging the version PR is the approval. npm's trusted publisher can't name a branch, so
+# the environment is what keeps a branch with an edited copy of this file, run on its own push, from
+# getting a token. The trusted publisher on npm names the same environment (RELEASING.md).
 name: Release
 
 on:
@@ -111,6 +116,7 @@ jobs:
     needs: pack
     if: github.repository == 'nikovirtala/ark'
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write # actions/checkout, git tags and GitHub releases
       id-token: write # npm trusted publishing (OIDC) and provenance
