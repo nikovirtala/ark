@@ -327,7 +327,7 @@ describe("serveMcp tools", () => {
     expect(log).toEqual(["start a", "end a", "start b", "end b"]);
   });
 
-  it("passes the client's name and the server env to tools", async () => {
+  it("passes the client's name and the caller's person and fallback agent to tools", async () => {
     let seen: unknown = null;
     const spy: McpTool = {
       ...echo,
@@ -338,7 +338,12 @@ describe("serveMcp tools", () => {
     };
     const { client } = await connect({ tools: [spy] }, { clientName: "Claude Code" });
     await client.callTool({ name: "t_echo", arguments: { text: "a" } });
-    expect(seen).toEqual({ client: { name: "Claude Code", version: "9.9.9" }, env: { A: "1" } });
+    // `env: { A: "1" }` holds neither variable: no person, and no fallback agent.
+    expect(seen).toEqual({
+      client: { name: "Claude Code", version: "9.9.9" },
+      person: { email: null, why: "unset" },
+      fallbackAgent: null,
+    });
   });
 
   it("resolves when the client closes", async () => {

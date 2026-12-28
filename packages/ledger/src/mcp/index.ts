@@ -9,6 +9,11 @@
 export { LedgerError, UsageError } from "../errors.js";
 export { mcpAgentName, mcpAttribution } from "./attribution.js";
 export {
+  createMcpServer,
+  type McpServerHandle,
+  type McpServerOptions,
+} from "./create.js";
+export {
   checkResourceId,
   doc,
   GLOBS,
@@ -30,6 +35,8 @@ export { SKILLS_CACHE_HINT, skillInstructions, skillUri } from "./skills.js";
 export type {
   McpAnnotations,
   McpContext,
+  McpKindSpec,
+  McpPerson,
   McpPrompt,
   McpPromptArgument,
   McpResource,

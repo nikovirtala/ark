@@ -22,9 +22,9 @@ export function mcpAgentName(clientName: string | null | undefined): string | nu
 }
 
 /**
- * Who an MCP write is recorded as: always an agent, named by the MCP client (01:277), else by
- * `ARK_AGENT`, else `mcp-client`, acting for `ARK_ON_BEHALF_OF` or, with a note, the git
- * identity. A note says when the client's name couldn't be used as it is. Throws `ConfigError`
+ * Who an MCP write is recorded as: always an agent, named by the MCP client (01:277), else by the
+ * connection's fallback agent name, else `mcp-client`, acting for the connection's person or, with
+ * a note, the git identity. Nothing here reads the process environment. A note says when the client's name couldn't be used as it is. Throws `ConfigError`
  * as `resolveAttribution` does.
  */
 export async function mcpAttribution(git: Git, ctx: McpContext): Promise<Attribution> {
@@ -38,10 +38,16 @@ export async function mcpAttribution(git: Git, ctx: McpContext): Promise<Attribu
       note = `MCP client name ${JSON.stringify(raw)} is recorded as agent ${JSON.stringify(safe)}`;
     }
   } else {
-    const fromEnv = (ctx.env.ARK_AGENT ?? "").trim();
-    agent = fromEnv === "" ? FALLBACK_AGENT : fromEnv;
+    const fallback = (ctx.fallbackAgent ?? "").trim();
+    agent = fallback === "" ? FALLBACK_AGENT : fallback;
     note = `the MCP client sent no usable name; recorded as agent ${agent}`;
   }
-  const r = await resolveAttribution(git, { env: ctx.env, agent });
+  const r = await resolveAttribution(git, {
+    agent,
+    onBehalfOf: {
+      email: ctx.person.email,
+      unexpanded: ctx.person.email === null && ctx.person.why === "unexpanded-placeholder",
+    },
+  });
   return { actor: r.actor, notes: note === null ? r.notes : [note, ...r.notes] };
 }

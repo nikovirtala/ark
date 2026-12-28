@@ -2,11 +2,22 @@ import type { Transport } from "@modelcontextprotocol/server";
 import type { JsonValue } from "../errors.js";
 import type { StateHeader } from "../surfaces/header.js";
 
+/**
+ * The person a server's writes act for: an email address, or nothing, in which case the git
+ * identity of the repository counts (ADR-0007) and the caller says why there is none, so the note
+ * users see names the right cause.
+ */
+export type McpPerson =
+  | { readonly email: string }
+  | { readonly email: null; readonly why: "unset" | "unexpanded-placeholder" };
+
 export interface McpContext {
   /** `clientInfo` from `initialize`; `null` before it (never, in practice). */
   readonly client: { readonly name: string; readonly version: string } | null;
-  /** The server process's environment (`McpServeOptions.env`). */
-  readonly env: NodeJS.ProcessEnv;
+  /** Who this connection's writes act for, as its caller gave it. */
+  readonly person: McpPerson;
+  /** The agent name recorded when the client sends no usable one; `null` means `mcp-client`. */
+  readonly fallbackAgent: string | null;
 }
 
 export interface McpAnnotations {
@@ -93,11 +104,13 @@ export interface McpSkill {
   readonly text: string;
 }
 
-export interface McpServerSpec {
-  /** The tool's name, such as `adr`: the server name and the prefix of every tool and prompt. */
+/**
+ * One kind's part of a server (`adr`, `issues`): what it serves and the prefix its names start
+ * with. A server serves the parts of several.
+ */
+export interface McpKindSpec {
+  /** The kind's name, such as `adr`: the prefix of every tool and prompt it claims. */
   readonly name: string;
-  readonly version: string;
-  readonly instructions?: string;
   readonly tools: readonly McpTool[];
   /** Tools the server knows but doesn't list, each with the reason a call gets. */
   readonly unavailable?: Readonly<Record<string, string>>;
@@ -111,8 +124,15 @@ export interface McpServerSpec {
   readonly skills?: readonly McpSkill[];
 }
 
+/** A server of one kind: the spec plus the server's own name and version, as `serveMcp` takes. */
+export interface McpServerSpec extends McpKindSpec {
+  /** The server name is the spec's `name`. */
+  readonly version: string;
+  readonly instructions?: string;
+}
+
 export interface McpServeOptions {
-  /** Default `process.env`. */
+  /** Where `ARK_AGENT` and `ARK_ON_BEHALF_OF` are read from. Default `process.env`. */
   readonly env?: NodeJS.ProcessEnv;
   /** Default `process.stderr`. */
   readonly stderr?: { write(s: string): void };
