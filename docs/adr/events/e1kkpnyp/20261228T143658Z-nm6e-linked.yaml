@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAYHAJK0NP76YCY76H9MNM6E
+subject: e1kkpnyp
+type: linked
+at: 2026-12-28T14:36:58Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  to: jgdhvxtq
+  rel: refines
