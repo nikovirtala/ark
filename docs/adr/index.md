@@ -47,6 +47,7 @@
 | ab58e4pn | [Record every deployment run as a GitHub deployment](decisions/ab58e4pn-record-every-deployment-run-as-a-github-deployment.md) | proposed | 2026-11-21 |
 | ft8n3yjf | [Let agents read deployments, and leave deploying to people](decisions/ft8n3yjf-let-agents-read-deployments-and-leave-deploying-to-people.md) | proposed | 2026-11-21 |
 | sn05krfv | [Write a generic agent setup and read ark's specifics from \[setup\]](decisions/sn05krfv-write-a-generic-agent-setup-and-read-arks-specifics-from.md) | proposed | 2026-11-28 |
+| e1kkpnyp | [Move ark's own pins after a promotion](decisions/e1kkpnyp-move-arks-own-pins-after-a-promotion.md) | proposed | 2026-12-28 |
 
 ## Superseded and deprecated
 
