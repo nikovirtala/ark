@@ -44,6 +44,12 @@ export {
   TEST_HUMAN,
 } from "./history.js";
 export {
+  type LocalRegistry,
+  localRegistry,
+  packPackage,
+  type RegistryPackage,
+} from "./local-registry.js";
+export {
   arbEventSequence,
   arbLogFixture,
   type LogFixture,
