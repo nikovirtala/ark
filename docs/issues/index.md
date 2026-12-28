@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
+| ?128 | [ark-package/1.6 Build ledger's MCP server per connection, from several specs](items/anttk3rv-1-6-build-ledgers-mcp-server-per-connection-from-several.md) | nikovirtala@users.noreply.github.com |  | 2026-12-28 |
 | ?132 | [ark-package/2.4 Decide when ark's own pins move with two channels](items/6vm1max5-2-4-decide-when-arks-own-pins-move-with-two-channels.md) | nikovirtala@users.noreply.github.com | needs-niko | 2026-12-28 |
 
 ## Ready
@@ -64,7 +65,6 @@
 | ?113 | [Design the hosted server and how its writes become pull requests](items/bwc2dr9k-design-the-hosted-server-and-how-its-writes-become-pull.md) |  |  | 2026-12-23 |
 | ?115 | [Say when a proposal supersedes a decision that isn't accepted](items/wwnkepxx-say-when-a-proposal-supersedes-a-decision-that-isnt-accepted.md) |  | type:bug | 2026-12-26 |
 | ?124 | [ark-package/1.1 Compare the commands with the published 0.12.0](items/fhtwwesp-1-1-compare-the-commands-with-the-published-0-12-0.md) |  |  | 2026-12-28 |
-| ?128 | [ark-package/1.6 Build ledger's MCP server per connection, from several specs](items/anttk3rv-1-6-build-ledgers-mcp-server-per-connection-from-several.md) |  |  | 2026-12-28 |
 | ?130 | [ark-package/2.2 Move latest from promote.yml](items/1ckftnzn-2-2-move-latest-from-promote-yml.md) |  |  | 2026-12-28 |
 
 ## Blocked
