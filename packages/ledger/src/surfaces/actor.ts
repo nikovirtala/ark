@@ -60,7 +60,16 @@ export function parseOnBehalfOf(value: string | undefined): string | null {
  */
 export async function resolveAttribution(
   git: Git,
-  o: { readonly env?: NodeJS.ProcessEnv; readonly agent?: string | null } = {},
+  o: {
+    readonly env?: NodeJS.ProcessEnv;
+    readonly agent?: string | null;
+    /**
+     * Who the agent acts for, given by the caller instead of read from `ARK_ON_BEHALF_OF`: an
+     * address (checked as the variable is), or none, with `unexpanded` when the caller's source
+     * was a `${…}` placeholder, for the note.
+     */
+    readonly onBehalfOf?: { readonly email: string | null; readonly unexpanded?: boolean };
+  } = {},
 ): Promise<Attribution> {
   const env = o.env ?? process.env;
   const given = o.agent ?? null;
@@ -69,8 +78,14 @@ export async function resolveAttribution(
     const what = given === null ? "ARK_AGENT" : "agent name";
     throw new ConfigError(`${what} ${JSON.stringify(agent)} must match ${AGENT.source}`);
   }
-  const behalf = parseOnBehalfOf(env.ARK_ON_BEHALF_OF);
-  const unexpanded = isUnexpandedPlaceholder(env.ARK_ON_BEHALF_OF);
+  const onBehalf = o.onBehalfOf;
+  const behalf = parseOnBehalfOf(
+    onBehalf === undefined ? env.ARK_ON_BEHALF_OF : (onBehalf.email ?? ""),
+  );
+  const unexpanded =
+    onBehalf === undefined
+      ? isUnexpandedPlaceholder(env.ARK_ON_BEHALF_OF)
+      : onBehalf.unexpanded === true;
   if (agent !== "" && behalf !== null) {
     return {
       actor: { kind: "agent", name: agent, email: null, agent, on_behalf_of: behalf },
