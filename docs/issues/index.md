@@ -7,6 +7,7 @@
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
 | ?132 | [ark-package/2.4 Decide when ark's own pins move with two channels](items/6vm1max5-2-4-decide-when-arks-own-pins-move-with-two-channels.md) | nikovirtala@users.noreply.github.com | needs-niko | 2026-12-28 |
+| ?179 | [Bind release.yml's npm identity to main with a GitHub environment](items/7rz9jwrk-bind-release-ymls-npm-identity-to-main-with-a-github.md) | nikovirtala@users.noreply.github.com |  | 2026-12-28 |
 
 ## Ready
 
@@ -68,7 +69,6 @@
 | ?133 | [ark-package/3.1 Stop naming package paths in CI and scripts](items/psn5hexe-3-1-stop-naming-package-paths-in-ci-and-scripts.md) |  |  | 2026-12-28 |
 | ?176 | [A 2025-era client's name is lost behind createMcpHandler's stateless leg](items/80wjaetd-a-2025-era-clients-name-is-lost-behind-createmcphandlers.md) |  |  | 2026-12-28 |
 | ?178 | [Decide whether @nikovirtala/ledger is promoted to latest](items/e6t20p1g-decide-whether-nikovirtala-ledger-is-promoted-to-latest.md) |  |  | 2026-12-28 |
-| ?179 | [Bind release.yml's npm identity to main with a GitHub environment](items/7rz9jwrk-bind-release-ymls-npm-identity-to-main-with-a-github.md) |  |  | 2026-12-28 |
 
 ## Blocked
 
