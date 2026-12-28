@@ -17,6 +17,7 @@ const INDEX = /(^|\/)\.git\/index$/;
 
 /** Runs `command args` in `cwd` and collects its exit and output. */
 export function runProcess(command, args, { cwd, env, stdin = "", timeoutMs = 120_000 }) {
+  timeoutMs ??= 120_000;
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     const out = [];
@@ -114,6 +115,7 @@ export async function changedFiles({ dir, before, pristine }) {
     }
     if (now.type === "dir") {
       if (was === undefined) out.push({ path, status: "A", type: "dir", mode: now.mode });
+      else if (was.mode !== now.mode) out.push({ path, status: "M", type: "dir", mode: now.mode });
       continue;
     }
     if (now.type === "link") {
@@ -168,7 +170,7 @@ async function withContents(cwd, env, entries) {
   const out = [];
   for (const e of entries) {
     const entry = { status: e.status, path: e.path, mode: e.status === "D" ? e.oldMode : e.mode };
-    if (e.status !== "D" && e.mode !== "160000") {
+    if (e.status !== "D" && e.mode !== "160000" && !/^0+$/.test(e.sha)) {
       Object.assign(entry, contentOf(await git(cwd, env, ["cat-file", "blob", e.sha])));
     }
     out.push(entry);
@@ -187,13 +189,45 @@ export async function allCommits(cwd, env) {
     .filter((l) => l !== "");
 }
 
+/**
+ * Every commit that a ref (or HEAD) reaches, oldest first, in an order that doesn't depend on
+ * commit times: ref by ref in the order of their names, each in topological order. Two branches
+ * made in the same second would otherwise come out in either order.
+ */
+async function commitsInOrder(cwd, env) {
+  const refs = (
+    await git(cwd, env, ["for-each-ref", "--format=%(refname)", "--sort=refname"]).catch(() =>
+      Buffer.alloc(0),
+    )
+  )
+    .toString("utf8")
+    .split("\n")
+    .filter((r) => r !== "");
+  const out = [];
+  const seen = new Set();
+  for (const ref of [...refs, "HEAD"]) {
+    const list = await git(cwd, env, ["rev-list", "--reverse", "--topo-order", ref, "--"]).catch(
+      () => Buffer.alloc(0),
+    );
+    for (const c of list.toString("utf8").split("\n")) {
+      if (c !== "" && !seen.has(c)) {
+        seen.add(c);
+        out.push(c);
+      }
+    }
+  }
+  return out;
+}
+
 /** The commits that exist now and did not exist in `known`, oldest first, with their changes. */
 export async function newCommits(cwd, env, known) {
   const seen = new Set(known);
-  const fresh = (await allCommits(cwd, env)).filter((c) => !seen.has(c)).reverse();
+  const fresh = (await commitsInOrder(cwd, env)).filter((c) => !seen.has(c));
   const out = [];
   for (const id of fresh) {
-    const meta = (await git(cwd, env, ["show", "-s", "--format=%an <%ae>%n%cn <%ce>%n%P", id]))
+    const meta = (
+      await git(cwd, env, ["show", "-s", "--format=%an <%ae> %aI%n%cn <%ce> %cI%n%P", id])
+    )
       .toString("utf8")
       .split("\n");
     const message = (await git(cwd, env, ["show", "-s", "--format=%B", id])).toString("utf8");
@@ -228,4 +262,54 @@ export async function stagedChanges(cwd, env) {
     await git(cwd, env, ["diff", "--cached", "--raw", "--no-abbrev", "--no-renames", "-z"]),
   );
   return withContents(cwd, env, raw);
+}
+
+/** The flags on tracked files other than "normal" (assume-unchanged, skip-worktree, ...), one per line. */
+export async function indexFlags(cwd, env) {
+  const out = (await git(cwd, env, ["ls-files", "-v", "-z"])).toString("utf8");
+  return out
+    .split("\0")
+    .filter((l) => l !== "" && !l.startsWith("H "))
+    .sort();
+}
+
+/** The hexadecimal words of 7 to 40 characters in some texts: what could name a git object. */
+export function hexWords(texts) {
+  const out = new Set();
+  for (const t of texts)
+    for (const m of t.matchAll(/(?<![0-9A-Za-z])[0-9a-f]{7,40}(?![0-9A-Za-z])/g)) out.add(m[0]);
+  return out;
+}
+
+/** The full id and type of each word that names an object in the repository: Map word → { sha, type }. */
+export async function resolveObjects(cwd, env, words) {
+  const list = [...words];
+  const out = new Map();
+  if (list.length === 0) return out;
+  const r = await runProcess("git", ["cat-file", "--batch-check"], {
+    cwd,
+    env,
+    stdin: `${list.join("\n")}\n`,
+  });
+  r.stdout.split("\n").forEach((line, i) => {
+    const m = /^([0-9a-f]{40,64}) (\w+) \d+$/.exec(line);
+    if (m !== null) out.set(list[i], { sha: m[1], type: m[2] });
+  });
+  return out;
+}
+
+/** Which of the full ids are not objects of the repository. */
+export async function missingObjects(cwd, env, shas) {
+  const list = [...new Set(shas)];
+  const missing = new Set();
+  if (list.length === 0) return missing;
+  const r = await runProcess("git", ["cat-file", "--batch-check"], {
+    cwd,
+    env,
+    stdin: `${list.join("\n")}\n`,
+  });
+  r.stdout.split("\n").forEach((line, i) => {
+    if (i < list.length && line.endsWith(" missing")) missing.add(list[i]);
+  });
+  return missing;
 }
