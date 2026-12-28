@@ -1,0 +1,142 @@
+# Moves the dist-tag `latest` of one package: forward to the version that is on `next`, or back to
+# an earlier one. A person starts it, from main (ADR-0029). It cannot publish a package by itself: no
+# step here publishes or stages anything, and its trusted publisher on npm is not given "Allow npm
+# publish" (RELEASING.md). npm lets every new trusted publisher stage a package, which a maintainer
+# then has to approve with two-factor authentication. npm's trusted publisher is bound to this
+# filename and to the environment `promote`: renaming either breaks the move.
+#
+# The move job runs in the environment `promote`, which only main may deploy to and which waits for
+# the owner's approval (RELEASING.md, One-time setup). npm's trusted publisher can't name a branch,
+# so the environment is what keeps a branch with an edited copy of this file from getting a token.
+# The run holds the concurrency group while it waits.
+# The checks and the move are scripts/promote.mjs; packages/ledger/src/surfaces/promote.test.ts
+# runs it against a registry on its machine and fails when this file could do more than that.
+name: Promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: The package whose latest moves
+        type: choice
+        required: true
+        options: [adr, issues, deployment, ark]
+      version:
+        description: The exact version latest will name, such as 0.13.0
+        type: string
+        required: true
+      direction:
+        description: promote (a version on next, newer than latest) or move-back (an older version)
+        type: choice
+        required: true
+        default: promote
+        options: [promote, move-back]
+      ring_note:
+        description: One line on how the ring repository used the version (promote, packages with a ring)
+        type: string
+        required: false
+        default: ""
+
+# Reset permissions; each job asks for what it needs.
+permissions: {}
+
+# One run at a time, and a running one is never cancelled halfway through a move.
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  # A run started on another branch gets no job that does anything, so say why it failed.
+  refuse-branch:
+    if: github.repository == 'nikovirtala/ark' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Refuse a run that isn't on main
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "promote.yml moves latest from main only, and this run is on $REF. Start it again with: gh workflow run promote.yml --ref main -f package=... -f version=... -f direction=..." >&2
+          exit 1
+
+  check:
+    if: github.repository == 'nikovirtala/ark' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The measured install and build of this workspace take about 25 s with a warm cache.
+    timeout-minutes: 10
+    permissions:
+      contents: read # actions/checkout
+    outputs:
+      noop: ${{ steps.check.outputs.noop }}
+      from: ${{ steps.check.outputs.from }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false # avoid cache poisoning
+      # Only a promotion needs the workspace: the issues CLI of this commit lists the open issues
+      # that name the package or version. A move back runs the script with Node alone, so that a
+      # broken main can't block the way back.
+      - if: inputs.direction == 'promote'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: inputs.direction == 'promote'
+        run: pnpm install --frozen-lockfile
+      - if: inputs.direction == 'promote'
+        run: pnpm build
+      - name: Check the promotion
+        id: check
+        env:
+          PACKAGE: ${{ inputs.package }}
+          VERSION: ${{ inputs.version }}
+          DIRECTION: ${{ inputs.direction }}
+          RING_NOTE: ${{ inputs.ring_note }}
+          GITHUB_TOKEN: ${{ github.token }} # reads the ring's public files with a higher limit
+        run: node scripts/promote.mjs check
+
+  # The only job that can ask npm for a token. It installs nothing of the workspace and runs one
+  # script that imports only Node's modules.
+  move:
+    needs: check
+    if: github.repository == 'nikovirtala/ark' && needs.check.outputs.noop == 'false'
+    runs-on: ubuntu-latest
+    # The time spent waiting for the approval doesn't count. The job's own work is an npm install,
+    # reads of the registry (30 s each at most), one move, and the wait for latest (120 s).
+    timeout-minutes: 10
+    # Only main may deploy to it, and the owner approves each run (RELEASING.md). npm's trusted
+    # publisher names the same environment.
+    environment: promote
+    permissions:
+      contents: read # actions/checkout
+      id-token: write # npm trusted publishing (OIDC): npm dist-tag add
+    outputs:
+      # Which package moved, from what, to what: for the jobs that follow a promotion (ADR-0038).
+      moved: ${{ steps.move.outputs.moved }}
+      package: ${{ steps.move.outputs.package }}
+      from: ${{ steps.move.outputs.from }}
+      to: ${{ steps.move.outputs.to }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/promote.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false # avoid cache poisoning
+      # `npm dist-tag` signs in with OIDC from npm 11.21.0 on. The test of this workflow runs the
+      # move with this version (packages/ledger/package.json has the same one).
+      - name: Install npm 11.21.3
+        run: npm install --global npm@11.21.3
+      - name: Move latest
+        id: move
+        env:
+          PACKAGE: ${{ inputs.package }}
+          VERSION: ${{ inputs.version }}
+          DIRECTION: ${{ inputs.direction }}
+          EXPECTED_LATEST: ${{ needs.check.outputs.from }}
+        run: node scripts/promote.mjs move
