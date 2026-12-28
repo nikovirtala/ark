@@ -20,7 +20,7 @@
 //   npm_config_registry  the registry (default https://registry.npmjs.org); only tests change it
 //   PROMOTE_HTTP_TIMEOUT_MS, PROMOTE_VERIFY_LIMIT_MS, PROMOTE_VERIFY_INTERVAL_MS  only tests change them
 //   GITHUB_API_URL, GITHUB_TOKEN  where the ring's files are read (check)
-//   GITHUB_OUTPUT, GITHUB_STEP_SUMMARY, GITHUB_REF, GITHUB_EVENT_NAME  set by Actions
+//   GITHUB_OUTPUT, GITHUB_STEP_SUMMARY, GITHUB_REF, GITHUB_EVENT_NAME, GITHUB_RUN_ATTEMPT  set by Actions
 //
 // The checks are a list of { id, applies, run } entries (REGISTRY_CHECKS and RING_CHECKS); one
 // more check is one more entry. `run` answers { ok: true } or { ok: false, reason }, and a check
@@ -175,9 +175,49 @@ async function request(url, fetchImpl, timeoutMs, headers) {
 }
 
 /**
+ * Whether the packument says the package exists: true on 200, false on 404, and an error for any
+ * other answer. The registry's dist-tags endpoint answers 401 for a package it doesn't have, so
+ * `readTags` asks this when it can't tell from the status.
+ */
+async function packumentExists(registry, name, fetchImpl, timeoutMs) {
+  const res = await request(packumentUrl(registry, name), fetchImpl, timeoutMs, PACKUMENT_HEADERS);
+  if (res.status === 404) return false;
+  if (res.ok) return true;
+  throw new Error(`the registry answered ${res.status} for ${name}`);
+}
+
+const packumentUrl = (registry, name) => `${registry.replace(/\/+$/, "")}/${escapedName(name)}`;
+
+/**
+ * What is asked of the packument (`GET /<name>`), which carries the versions and their
+ * deprecations. `cache-control: no-cache` asks every cache between here and npm for a fresh copy.
+ * What was and wasn't confirmed, on 28 December 2026 against https://registry.npmjs.org:
+ *   - The answer to a packument carries `cache-control: public, max-age=300` and
+ *     `cf-cache-status: HIT` with an `age`, so it is served by a Cloudflare edge and may be up to
+ *     five minutes old.
+ *   - Requests with `cache-control: no-cache`, `pragma: no-cache` and `cache-control: max-age=0`
+ *     all came back as a HIT with the same `age` as a request without the header. So the edge
+ *     doesn't honour the header, as far as these requests show, and this one is no guarantee. It is
+ *     sent because it costs nothing and a cache that honours it (a mirror, a proxy) then gives a
+ *     fresh answer.
+ *   - A request with a query string the edge hadn't seen came back as a MISS, which is a fresh
+ *     answer from the origin. Nothing documents that, so nothing here relies on it.
+ *   - The dist-tags endpoint answered `cf-cache-status: DYNAMIC` (not cached), which is why `latest`
+ *     and `next` are read from there and not from the packument's `dist-tags`.
+ * What this means: a version deprecated or published in the last five minutes may not show here
+ * yet. The checks that read it (`version-exists`, `not-deprecated`) can miss a very recent change,
+ * and the `move` job's read right before the move has the same limit. The window is not closed.
+ */
+const PACKUMENT_HEADERS = { accept: "application/json", "cache-control": "no-cache" };
+
+/**
  * The dist-tags of a package, from `/-/package/<name>/dist-tags` as `npm dist-tag` reads them,
  * and not from the packument, which a registry may cache for minutes. `latest` and `next` must be
  * exact versions when they are there.
+ *
+ * For a package that npm doesn't have, this endpoint answers 401 (and the packument 404), so on 401
+ * or 403 the packument says whether the package is there: when it isn't, the answer is
+ * `exists: false`, and when it is, the refusal is the dist-tags' own status.
  */
 export async function readTags(registry, name, fetchImpl = fetch, timeoutMs = 30_000) {
   const url = `${registry.replace(/\/+$/, "")}/-/package/${escapedName(name)}/dist-tags`;
@@ -186,6 +226,14 @@ export async function readTags(registry, name, fetchImpl = fetch, timeoutMs = 30
     "cache-control": "no-cache",
   });
   if (res.status === 404) return { exists: false, tags: {} };
+  if (res.status === 401 || res.status === 403) {
+    if (!(await packumentExists(registry, name, fetchImpl, timeoutMs))) {
+      return { exists: false, tags: {} };
+    }
+    throw new Error(
+      `the registry answered ${res.status} for the dist-tags of ${name}, which it has: it won't tell this run`,
+    );
+  }
   if (!res.ok) throw new Error(`the registry answered ${res.status} for the dist-tags of ${name}`);
   const tags = await res.json();
   if (typeof tags !== "object" || tags === null || Array.isArray(tags)) {
@@ -205,11 +253,7 @@ export async function readTags(registry, name, fetchImpl = fetch, timeoutMs = 30
 export async function readRegistry(registry, name, fetchImpl = fetch, timeoutMs = 30_000) {
   const { exists, tags } = await readTags(registry, name, fetchImpl, timeoutMs);
   if (!exists) return { exists: false, tags: {}, versions: {} };
-  const url = `${registry.replace(/\/+$/, "")}/${escapedName(name)}`;
-  const res = await request(url, fetchImpl, timeoutMs, {
-    accept: "application/json",
-    "cache-control": "no-cache",
-  });
+  const res = await request(packumentUrl(registry, name), fetchImpl, timeoutMs, PACKUMENT_HEADERS);
   if (!res.ok) throw new Error(`the registry answered ${res.status} for ${name}`);
   const doc = await res.json();
   if (typeof doc !== "object" || doc === null || typeof doc.versions !== "object") {
@@ -669,6 +713,12 @@ function npmReasons(text) {
   return [...oidc.slice(0, 8), ...errors.slice(0, 8)];
 }
 
+/** Which attempt of the run this is: 1 for the first, and for a value that isn't a positive integer. */
+function runAttempt(env) {
+  const n = Number(env.GITHUB_RUN_ATTEMPT);
+  return Number.isInteger(n) && n > 0 ? n : 1;
+}
+
 /** `move`: the registry's checks again, the move, and the wait for latest to show it. */
 export async function move(env, deps = {}) {
   const { problems, inputs } = parseInputs(env);
@@ -707,12 +757,24 @@ export async function move(env, deps = {}) {
       output("moved", "false");
       return 0;
     }
-    // The checks saw another version, so an earlier attempt of this run moved it, and the registry
-    // was slow to show it, or the job failed after the move. The move has happened in this run.
+    const was = inputs.expectedLatest || "nothing";
+    if (runAttempt(env) > 1) {
+      // The checks (which don't run again in a re-run of this job) saw another version. Either an
+      // earlier attempt of this run moved it (the registry was slow to show it, or the job failed
+      // after the move), or someone else did since the first attempt: nothing here tells which.
+      // The tag names the version, so the outputs are those of a move (moved=true).
+      say(
+        `latest names ${inputs.version} now, and named ${was} when the checks ran: this run moved it, or someone else did since its first attempt (this is attempt ${runAttempt(env)}). The registry can't tell which, so the move is reported as made.`,
+      );
+      movedReport(inputs, inputs.expectedLatest || undefined);
+      return 0;
+    }
+    // A first attempt has no earlier attempt that could have moved it, so someone else did, between
+    // the checks and this job (the approval can take a while).
     say(
-      `latest names ${inputs.version} now, and named ${inputs.expectedLatest || "nothing"} when the checks ran: an earlier attempt of this run moved it.`,
+      `latest already names ${inputs.version}, and named ${was} when the checks ran. This run didn't move it: someone else did, so there is nothing to change (moved=false).`,
     );
-    movedReport(inputs, inputs.expectedLatest || undefined);
+    output("moved", "false");
     return 0;
   }
   if ((from ?? "") !== inputs.expectedLatest) {
