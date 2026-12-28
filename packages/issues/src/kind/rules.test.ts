@@ -349,6 +349,105 @@ describe("relations, the verify column", () => {
     ]);
   });
 
+  it("implements: an issues source is issue/target-kind, and an uncached decision source is skipped", async () => {
+    const sources: ReadonlyMap<string, SourceLog> = new Map([
+      ["platform", { kind: "issues", local: false, subjects: null }],
+      ["platform-adr", { kind: "adr", local: false, subjects: null }],
+    ]);
+    const fs = kindOf(
+      await logOf(
+        subject(
+          A,
+          opened(A),
+          linked(A, `platform:${B}`, "implements"),
+          linked(A, `platform-adr:${B}`, "implements"),
+        ),
+      ),
+      { ...OPTIONS, sources },
+    );
+    expect(fs.map((f) => [f.rule, f.message])).toEqual([
+      [
+        "issue/target-kind",
+        `implements platform:${B}: implements needs a decision, and platform:${B} is an issue`,
+      ],
+    ]);
+  });
+
+  it("an uncached source of the wrong kind is issue/target-kind", async () => {
+    const fs = kindOf(
+      await logOf(subject(A, opened(A), linked(A, `platform-adr:${B}`, "relates-to"))),
+      {
+        ...OPTIONS,
+        sources: new Map([["platform-adr", { kind: "adr", local: false, subjects: null }]]),
+      },
+    );
+    expect(fs.map((f) => [f.rule, f.message]).sort()).toEqual(
+      [
+        [
+          "issue/target-kind",
+          `relates-to platform-adr:${B}: relates-to needs an issue, and platform-adr:${B} is a decision`,
+        ],
+      ].sort(),
+    );
+  });
+
+  it("a stored source name that isn't a source name is issue/unknown-source, with sources loaded", async () => {
+    // The event schema refuses such a target, so the folded state is edited by hand.
+    const folded = await logOf(subject(A, opened(A)));
+    const s = folded.subjects.get(A);
+    if (s === undefined || s.state === null) throw new Error("not folded");
+    const links = ["a".repeat(33), "Platform", ""].map((name) => ({
+      to: `${name}:${B}`,
+      rel: "relates-to" as const,
+      event: "e",
+    }));
+    const log = {
+      ...folded,
+      subjects: new Map([[A, { ...s, state: { ...s.state, links } }]]),
+    } as typeof folded;
+    const sources: ReadonlyMap<string, SourceLog> = new Map([
+      ["platform", { kind: "issues", local: false, subjects: null }],
+    ]);
+    const fs = issueKind.def.relate?.(log, { ...OPTIONS, sources }) ?? [];
+    expect(fs.map((f) => [f.rule, f.message])).toEqual(
+      links.map((l) => {
+        const name = l.to.slice(0, l.to.indexOf(":"));
+        return [
+          "issue/unknown-source",
+          `relates-to ${l.to}: unknown source ${name}; add a [[sources]] entry named ${name}`,
+        ];
+      }),
+    );
+    expect(issueKind.def.relate?.(log, OPTIONS)).toEqual([]);
+  });
+
+  it("a cached issues source that lacks the id is issue/reference-missing", async () => {
+    const sources: ReadonlyMap<string, SourceLog> = new Map([
+      [
+        "platform",
+        {
+          kind: "issues",
+          local: false,
+          subjects: new Map([[B, { status: "open", display: "?1", title: "x", effective: null }]]),
+        },
+      ],
+    ]);
+    const fs = kindOf(
+      await logOf(
+        subject(
+          A,
+          opened(A),
+          linked(A, `platform:${B}`, "relates-to"),
+          linked(A, `platform:${Z}`, "relates-to"),
+        ),
+      ),
+      { ...OPTIONS, sources },
+    );
+    expect(fs.map((f) => [f.rule, f.message])).toEqual([
+      ["issue/reference-missing", `relates-to platform:${Z}, which is not in source platform`],
+    ]);
+  });
+
   it("implements: adr: without a local decision log is an unknown source", async () => {
     const sources: ReadonlyMap<string, SourceLog> = new Map();
     const fs = kindOf(await logOf(subject(A, opened(A), linked(A, "adr:k3f9q8a1", "implements"))), {

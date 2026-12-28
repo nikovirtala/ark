@@ -186,6 +186,34 @@ describe("relation targets", () => {
     );
   });
 
+  it("an unknown source is refused before the id part is checked, for every relation", async () => {
+    const read = await readOf();
+    for (const rel of ["depends-on", "part-of", "relates-to", "implements"] as const) {
+      expect(refusal(() => resolveTarget(read, "unknown:12", rel))).toBe(
+        "unknown source unknown; add a [[sources]] entry named unknown",
+      );
+      expect(refusal(() => resolveTarget(read, `${"a".repeat(33)}:${A}`, rel))).toContain(
+        `unknown source ${"a".repeat(33)}`,
+      );
+      expect(refusal(() => resolveTarget(read, `Platform:${A}`, rel))).toBe(
+        "unknown source Platform; add a [[sources]] entry named Platform",
+      );
+    }
+  });
+
+  it("a kind mismatch is refused before the id part is checked", async () => {
+    const read = await readOf();
+    expect(refusal(() => resolveTarget(read, "platform-adr:12", "relates-to"))).toBe(
+      "relates-to needs an issue, and platform-adr:12 is a decision",
+    );
+    expect(refusal(() => resolveTarget(read, "platform:12", "implements"))).toBe(
+      "platform:12 is an issue; implements needs a decision",
+    );
+    expect(refusal(() => resolveTarget(read, "adr:12", "relates-to"))).toBe(
+      "relates-to needs an issue, and adr:12 is a decision",
+    );
+  });
+
   it("implements: without a decision log, or without its numbers", async () => {
     const none = await readOf({ decisions: null });
     for (const input of [D1, `adr:${D1}`]) {
