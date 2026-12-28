@@ -40,67 +40,97 @@ describe("lineDiff", () => {
 describe("allowed differences", () => {
   const entry = {
     command: "issues close",
+    part: "stdout",
     baseline: "closed ?1",
     candidate: "Closed ?1",
     requirement: "ARK-99",
     reason: "A test",
   };
+  const seg = (part, text, name = "") => ({ part, name, step: 0, text });
+  const ctx = { command: "issues close", repo: "fixture", line: "issues close 1" };
+  const apply = (e, a, b, c = ctx) => applyAllowed([e], c, a, b);
 
   it("starts empty in the repository", async () => {
     const { ALLOWED_DIFFERENCES } = await import("./allowed.mjs");
     assert.deepEqual(ALLOWED_DIFFERENCES, []);
   });
 
-  it("replaces the two texts by one marker in the matching command only", () => {
-    const hit = applyAllowed(
-      [entry],
-      { command: "issues close", repo: "fixture" },
-      "x closed ?1",
-      "x Closed ?1",
-    );
-    assert.equal(hit.baseline, hit.candidate);
+  it("replaces the two texts by one marker in the matching part of the matching command", () => {
+    const hit = apply(entry, [seg("stdout", "x closed ?1")], [seg("stdout", "x Closed ?1")]);
+    assert.equal(hit.baseline[0].text, hit.candidate[0].text);
     assert.deepEqual(hit.used, [0]);
-    const other = applyAllowed(
-      [entry],
-      { command: "issues start", repo: "fixture" },
-      "x closed ?1",
-      "x Closed ?1",
-    );
-    assert.notEqual(other.baseline, other.candidate);
+    const other = apply(entry, [seg("stdout", "x closed ?1")], [seg("stdout", "x Closed ?1")], {
+      ...ctx,
+      command: "issues start",
+    });
+    assert.notEqual(other.baseline[0].text, other.candidate[0].text);
     assert.deepEqual(other.used, []);
   });
 
-  it("doesn't hide a different change next to the allowed one", () => {
-    const r = applyAllowed(
-      [entry],
-      { command: "issues close", repo: "r" },
-      "closed ?1\nexit 0",
-      "Closed ?1\nexit 1",
+  it("doesn't hide the same change in another part: stderr, or a written file", () => {
+    const a = [
+      seg("stdout", "closed ?1"),
+      seg("stderr", "closed ?1"),
+      seg("file", "closed ?1", "worktree:docs/x.md"),
+    ];
+    const b = [
+      seg("stdout", "Closed ?1"),
+      seg("stderr", "Closed ?1"),
+      seg("file", "Closed ?1", "worktree:docs/x.md"),
+    ];
+    const r = apply(entry, a, b);
+    assert.equal(r.baseline[0].text, r.candidate[0].text);
+    assert.notEqual(r.baseline[1].text, r.candidate[1].text);
+    assert.notEqual(r.baseline[2].text, r.candidate[2].text);
+  });
+
+  it("can name a file, and the arguments", () => {
+    const a = [
+      seg("file", "closed ?1", "worktree:docs/a.md"),
+      seg("file", "closed ?1", "worktree:docs/b.md"),
+    ];
+    const b = [
+      seg("file", "Closed ?1", "worktree:docs/a.md"),
+      seg("file", "Closed ?1", "worktree:docs/b.md"),
+    ];
+    const r = apply({ ...entry, part: "file", file: "docs/a.md" }, a, b);
+    assert.equal(r.baseline[0].text, r.candidate[0].text);
+    assert.notEqual(r.baseline[1].text, r.candidate[1].text);
+    assert.deepEqual(
+      apply(
+        { ...entry, args: "--json" },
+        [seg("stdout", "closed ?1")],
+        [seg("stdout", "Closed ?1")],
+      ).used,
+      [],
     );
-    assert.notEqual(r.baseline, r.candidate);
+  });
+
+  it("doesn't hide a different change next to the allowed one", () => {
+    const r = apply(
+      entry,
+      [seg("stdout", "closed ?1\nexit 0")],
+      [seg("stdout", "Closed ?1\nexit 1")],
+    );
+    assert.notEqual(r.baseline[0].text, r.candidate[0].text);
   });
 
   it("needs the text on both sides", () => {
-    const r = applyAllowed(
-      [entry],
-      { command: "issues close", repo: "r" },
-      "closed ?1",
-      "closed ?1",
+    assert.deepEqual(
+      apply(entry, [seg("stdout", "closed ?1")], [seg("stdout", "closed ?1")]).used,
+      [],
     );
-    assert.deepEqual(r.used, []);
   });
 
   it("limits an entry to its repository", () => {
-    const r = applyAllowed(
-      [{ ...entry, repo: "ark" }],
-      { command: "issues close", repo: "fixture" },
-      "closed ?1",
-      "Closed ?1",
+    assert.deepEqual(
+      apply({ ...entry, repo: "ark" }, [seg("stdout", "closed ?1")], [seg("stdout", "Closed ?1")])
+        .used,
+      [],
     );
-    assert.deepEqual(r.used, []);
   });
 
-  it("is an error when an entry matches nothing, has no requirement id or no reason", () => {
+  it("is an error when an entry matches nothing, has no requirement id, part or reason", () => {
     assert.equal(checkAllowed([entry], new Set([0])).length, 0);
     assert.match(checkAllowed([entry], new Set()).join("\n"), /matches nothing/);
     assert.match(
@@ -108,5 +138,10 @@ describe("allowed differences", () => {
       /not a requirement id/,
     );
     assert.match(checkAllowed([{ ...entry, reason: "" }], new Set([0])).join("\n"), /no reason/);
+    assert.match(
+      checkAllowed([{ ...entry, part: "everything" }], new Set([0])).join("\n"),
+      /part "everything"/,
+    );
+    assert.match(checkAllowed([{ ...entry, part: undefined }], new Set([0])).join("\n"), /no part/);
   });
 });

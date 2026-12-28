@@ -1,0 +1,192 @@
+{
+  "name": "ark-parity-baseline",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "ark-parity-baseline",
+      "dependencies": {
+        "@nikovirtala/adr": "0.12.0",
+        "@nikovirtala/issues": "0.12.0"
+      }
+    },
+    "node_modules/@modelcontextprotocol/core": {
+      "version": "2.6.0",
+      "resolved": "https://registry.npmjs.org/@modelcontextprotocol/core/-/core-2.6.0.tgz",
+      "integrity": "sha512-FQ6rdYfD52Nn+wQCUYi+QpHNvFfiBobEcWyUYsWCo4gbmwHoaDwaTTjRQccRW7d4MtfQgdG1JlNlkGh5OzR5bA==",
+      "license": "Apache-2.0",
+      "dependencies": {
+        "zod": "^4.2.0"
+      },
+      "engines": {
+        "node": ">=20"
+      }
+    },
+    "node_modules/@modelcontextprotocol/server": {
+      "version": "2.6.0",
+      "resolved": "https://registry.npmjs.org/@modelcontextprotocol/server/-/server-2.6.0.tgz",
+      "integrity": "sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg==",
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@modelcontextprotocol/core": "2.6.0",
+        "@opentelemetry/api": "~1.9.0",
+        "zod": "^4.2.0"
+      },
+      "engines": {
+        "node": ">=20"
+      }
+    },
+    "node_modules/@nikovirtala/adr": {
+      "version": "0.12.0",
+      "resolved": "https://registry.npmjs.org/@nikovirtala/adr/-/adr-0.12.0.tgz",
+      "integrity": "sha512-Er2ZqoyyDBftEXkEkIVQv87TpWi7vi7CP/GbX9WK9b+faxsME/3C8R9PrFWdJf6hinfQjih8HT0f8/iP/1w8wQ==",
+      "license": "MIT",
+      "dependencies": {
+        "@nikovirtala/ledger": "^0.21.0"
+      },
+      "bin": {
+        "adr": "dist/cli.js"
+      },
+      "engines": {
+        "node": ">=24"
+      }
+    },
+    "node_modules/@nikovirtala/issues": {
+      "version": "0.12.0",
+      "resolved": "https://registry.npmjs.org/@nikovirtala/issues/-/issues-0.12.0.tgz",
+      "integrity": "sha512-s3/cu1eFkFHL4IxPNO1z6+gzihrzhjLnLIWpBPg5nxrupQX9J7M/ZSBBCz3+/scREexyAZStGcO4Tg95D4conA==",
+      "license": "MIT",
+      "dependencies": {
+        "@nikovirtala/adr": "^0.12.0",
+        "@nikovirtala/ledger": "^0.21.0"
+      },
+      "bin": {
+        "issues": "dist/cli.js"
+      },
+      "engines": {
+        "node": ">=24"
+      }
+    },
+    "node_modules/@nikovirtala/ledger": {
+      "version": "0.21.1",
+      "resolved": "https://registry.npmjs.org/@nikovirtala/ledger/-/ledger-0.21.1.tgz",
+      "integrity": "sha512-i8+ndmtZWLDR2QAiBTnAxn5odQh5SwKnpsE56gfSyt+8EVLkxm+M0S/FPCmGBx3j7J3F9HijiiY3kCFrsWGESw==",
+      "license": "MIT",
+      "dependencies": {
+        "@modelcontextprotocol/server": "2.6.0",
+        "ajv": "^8.20.0",
+        "smol-toml": "^1.9.1",
+        "yaml": "^2.9.1"
+      },
+      "engines": {
+        "node": ">=24"
+      },
+      "peerDependencies": {
+        "fast-check": "^4.0.0"
+      },
+      "peerDependenciesMeta": {
+        "fast-check": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@opentelemetry/api": {
+      "version": "1.9.1",
+      "resolved": "https://registry.npmjs.org/@opentelemetry/api/-/api-1.9.1.tgz",
+      "integrity": "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==",
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=8.0.0"
+      }
+    },
+    "node_modules/ajv": {
+      "version": "8.21.0",
+      "resolved": "https://registry.npmjs.org/ajv/-/ajv-8.21.0.tgz",
+      "integrity": "sha512-Eyl0v5TPG03C86vR1zCZ0FWzVkgnLBKhjRcw9UgatB4nKgQtjdyJkfz2ZZtELcr8Mi/8hYgaHs8dDN5vRkwgTA==",
+      "license": "MIT",
+      "dependencies": {
+        "fast-deep-equal": "^3.1.5",
+        "fast-uri": "^3.0.1",
+        "json-schema-traverse": "^1.0.0",
+        "require-from-string": "^2.0.2"
+      },
+      "funding": {
+        "type": "github",
+        "url": "https://github.com/sponsors/epoberezkin"
+      }
+    },
+    "node_modules/fast-deep-equal": {
+      "version": "3.1.5",
+      "resolved": "https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.5.tgz",
+      "integrity": "sha512-FtbypQDYF6ec2oKHa0VSv9i/6OLyorn5YhL0q72e4VVu8Inec6UaCbRBhvEVluXXr6JO3Y/612ajh9VnS1N2wQ==",
+      "license": "MIT"
+    },
+    "node_modules/fast-uri": {
+      "version": "3.1.9",
+      "resolved": "https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz",
+      "integrity": "sha512-hS/0Wt3Ya043oKXs0sIxrMpKQITXhMLIrVAKKXi4gozGC9v7YRWVnXIZzjNPTO02M9BdxLCWqK1yRXgNziVyJQ==",
+      "funding": [
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/fastify"
+        },
+        {
+          "type": "opencollective",
+          "url": "https://opencollective.com/fastify"
+        }
+      ],
+      "license": "BSD-3-Clause"
+    },
+    "node_modules/json-schema-traverse": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-1.0.0.tgz",
+      "integrity": "sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==",
+      "license": "MIT"
+    },
+    "node_modules/require-from-string": {
+      "version": "2.0.2",
+      "resolved": "https://registry.npmjs.org/require-from-string/-/require-from-string-2.0.2.tgz",
+      "integrity": "sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/smol-toml": {
+      "version": "1.9.1",
+      "resolved": "https://registry.npmjs.org/smol-toml/-/smol-toml-1.9.1.tgz",
+      "integrity": "sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==",
+      "license": "BSD-3-Clause",
+      "engines": {
+        "node": ">= 18"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/cyyynthia"
+      }
+    },
+    "node_modules/yaml": {
+      "version": "2.9.1",
+      "resolved": "https://registry.npmjs.org/yaml/-/yaml-2.9.1.tgz",
+      "integrity": "sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==",
+      "license": "ISC",
+      "bin": {
+        "yaml": "bin.mjs"
+      },
+      "engines": {
+        "node": ">= 14.6"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/eemeli"
+      }
+    },
+    "node_modules/zod": {
+      "version": "4.6.7",
+      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz",
+      "integrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==",
+      "license": "MIT",
+      "funding": {
+        "url": "https://github.com/sponsors/colinhacks"
+      }
+    }
+  }
+}

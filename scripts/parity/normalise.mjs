@@ -1,22 +1,34 @@
 // Normalises what must differ between two runs of the same build, and nothing else: values that
 // the run itself made up (ids, event ids, times, commit hashes), the copy's own path, and the
-// version numbers. A value is "fresh" only when the run created it, so everything that was already
-// in the repository is compared as it is.
+// version a tool prints about itself. A value is "fresh" only when the run created it, so everything
+// that was already in the repository is compared as it is.
 //
-// Ids, event ids and commit hashes become a placeholder numbered by first appearance, so the same
-// value twice gives the same placeholder and a link to the wrong record still shows. Times don't:
-// two events written in one command can fall in one second on one side and two seconds on the
-// other, so every fresh time is `<time>`, every fresh event file stamp `<stamp>` and every fresh
-// date `<date>`.
+// - Ids and event ids become `<id1>`, `<ulid1>` numbered by first appearance, so the same value
+//   twice gives the same placeholder and a link to the wrong record still shows.
+// - A git object (a commit, a tree) that the run made is `<commit1:7>` or `<tree1:40>`: its number,
+//   and how many characters were printed. An object is the run's own when it isn't in the
+//   repository the run started from, whether or not a ref still reaches it (a rebase drops some).
+// - A time is replaced only when it lies in the window in which the run ran. Its placeholder keeps
+//   the precision and the form of the zone: `<time:0:Z>` is a second in UTC, `<time:3:+00:00>`
+//   has milliseconds. A time outside the window (an hour late, a year ahead) stays as it is, so it
+//   shows. Times aren't numbered: two events written in one command can fall in one second on
+//   one side and in two on the other. Whether an event's own times agree is checked apart
+//   (observation.mjs).
+// - A version is replaced where a tool writes about itself (`@<version>` in a package spec,
+//   `"version": "…"`, `pin=…`, a line of its own) and only if that text isn't in the repository.
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const ISO = "\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d+)?Z";
+const ISO = "\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d+)?(?:Z|[+-]\\d\\d:\\d\\d)";
 const STAMP = "\\d{8}T\\d{6}Z";
 const ULID = "[0-9A-HJKMNP-TV-Z]{26}";
-const ISO_RE = new RegExp(`(?<![0-9A-Za-z])${ISO}(?![0-9A-Za-z])`, "g");
-const STAMP_RE = new RegExp(`(?<![0-9A-Za-z])${STAMP}(?![0-9A-Za-z])`, "g");
-const ULID_RE = new RegExp(`(?<![0-9A-Za-z])${ULID}(?![0-9A-Za-z])`, "g");
+/** Not after a letter or digit; an escaped \n, \r or \t in JSON text counts as a break. */
+const BEFORE = "(?:(?<![0-9A-Za-z\\\\])|(?<=\\\\[nrt]))";
+const AFTER = "(?![0-9A-Za-z])";
+const shaped = (p) => new RegExp(`${BEFORE}${p}${AFTER}`, "g");
+const ISO_RE = shaped(ISO);
+const STAMP_RE = shaped(STAMP);
+const ULID_RE = shaped(ULID);
 /** One pass over a text, longest shapes first; the handler decides what is fresh. */
 const TOKEN_RE = new RegExp(
   [
@@ -26,14 +38,35 @@ const TOKEN_RE = new RegExp(
     "(?<date>\\d{4}-\\d\\d-\\d\\d)",
     "(?<word>[0-9A-Za-z]{7,64})",
   ]
-    .map((p) => `(?<![0-9A-Za-z])(?:${p})(?![0-9A-Za-z])`)
+    .map((p) => `${BEFORE}(?:${p})${AFTER}`)
     .join("|"),
   "g",
 );
 
+/** The time of a compact stamp, 20261228T142717Z, in milliseconds. */
+export function stampMs(stamp) {
+  const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/.exec(stamp);
+  return m === null ? Number.NaN : Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+}
+
+const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+/** The time in a ULID's first ten characters, in milliseconds. */
+export function ulidMs(ulid) {
+  let ms = 0;
+  for (const c of ulid.slice(0, 10)) ms = ms * 32 + CROCKFORD.indexOf(c);
+  return ms;
+}
+
 /** What the untouched repository already contains: only values it lacks can be fresh. */
 export async function readFacts(repoDir) {
-  const facts = { iso: new Set(), stamp: new Set(), ulid: new Set(), subject: new Set() };
+  const facts = {
+    iso: new Set(),
+    stamp: new Set(),
+    ulid: new Set(),
+    subject: new Set(),
+    text: "",
+  };
+  const chunks = [];
   async function walk(dir) {
     for (const d of await readdir(dir, { withFileTypes: true })) {
       if (d.name === ".git") continue;
@@ -45,26 +78,49 @@ export async function readFacts(repoDir) {
       if (!d.isFile()) continue;
       for (const m of d.name.matchAll(STAMP_RE)) facts.stamp.add(m[0]);
       const text = (await readFile(path)).toString("utf8");
+      chunks.push(text);
       for (const m of text.matchAll(ISO_RE)) facts.iso.add(m[0]);
       for (const m of text.matchAll(STAMP_RE)) facts.stamp.add(m[0]);
       for (const m of text.matchAll(ULID_RE)) facts.ulid.add(m[0]);
-      for (const m of text.matchAll(/^subject: ([0-9a-z]+)$/gm)) facts.subject.add(m[1]);
+      for (const m of text.matchAll(/^subject: "?([0-9a-z]+)"?$/gm)) facts.subject.add(m[1]);
     }
   }
   await walk(repoDir);
+  facts.text = chunks.join("\n");
   return facts;
 }
 
+/** Whether YAML's core schema reads this text as a number, so that a serializer must quote it. */
+export function yamlReadsAsNumber(text) {
+  return /^[-+]?[0-9]+$|^0x[0-9a-f]+$|^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)(e[-+]?[0-9]+)?$/i.test(
+    text,
+  );
+}
+
+const escapeRe = (s) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 /**
  * @param {object} o
- * @param {ReturnType<typeof readFacts> extends Promise<infer F> ? F : never} o.facts
- * @param {string[]} o.freshCommits   Ids of the commits this run made.
+ * @param {Awaited<ReturnType<typeof readFacts>>} o.facts
+ * @param {Map<string, { sha: string, type: string }>} o.freshObjects  Hex words of the texts that name an object the run made.
  * @param {Iterable<string>} o.freshSubjects  Subjects of the event files this run added.
- * @param {Iterable<string>} o.texts   Every text of the observation (to find fresh ULIDs).
+ * @param {Iterable<string>} o.texts   Every text of the observation (to find fresh dates).
  * @param {[string, string][]} o.paths  [absolute path, placeholder], longest first.
- * @param {string[]} o.versions
+ * @param {string[]} o.versions        What this side's tools print about themselves.
+ * @param {{ from: number, to: number }} o.window  The run's own time, in milliseconds.
+ * @param {{ hash: string, id: string, result: string }[]} [o.setupChecks]  What setup-lock.mjs
+ *   found for each hash of a setup lock: each such hash is replaced by its result.
  */
-export function createNormaliser({ facts, freshCommits, freshSubjects, texts, paths, versions }) {
+export function createNormaliser({
+  facts,
+  freshObjects,
+  freshSubjects,
+  texts,
+  paths,
+  versions,
+  window,
+  setupChecks,
+}) {
   const subjects = new Set(freshSubjects);
   // A draft's file name carries a new id even when the write is refused and nothing is written.
   for (const text of texts) {
@@ -75,20 +131,30 @@ export function createNormaliser({ facts, freshCommits, freshSubjects, texts, pa
       if (!facts.subject.has(id)) subjects.add(id);
     }
   }
+  const inWindow = (ms) => ms >= window.from && ms <= window.to;
   const freshDates = new Set();
   for (const text of texts) {
     for (const m of text.matchAll(ISO_RE)) {
-      if (!facts.iso.has(m[0])) freshDates.add(m[0].slice(0, 10));
+      if (!facts.iso.has(m[0]) && inWindow(Date.parse(m[0]))) freshDates.add(m[0].slice(0, 10));
     }
     for (const m of text.matchAll(STAMP_RE)) {
-      if (!facts.stamp.has(m[0])) {
+      if (!facts.stamp.has(m[0]) && inWindow(stampMs(m[0]))) {
         freshDates.add(`${m[0].slice(0, 4)}-${m[0].slice(4, 6)}-${m[0].slice(6, 8)}`);
       }
     }
   }
-  const versionRes = versions.map(
-    (v) => new RegExp(`(?<![\\d.])${v.replaceAll(".", "\\.")}(?![\\d.])`, "g"),
-  );
+
+  // What a tool writes about itself, as whole pieces of text: a package spec, a "version" field, a
+  // pin, a line of its own. A piece that is in the repository's own text stays as it is.
+  const selfVersion = versions.flatMap((v) => {
+    const e = escapeRe(v);
+    return [
+      new RegExp(`[\\w@./-]*@${e}(?![\\d.])`, "g"),
+      new RegExp(`"version"\\s*:\\s*"${e}"`, "g"),
+      new RegExp(`\\bpin=${e}(?![\\d.])`, "g"),
+      new RegExp(`^${e}$`, "gm"),
+    ].map((re) => [re, v]);
+  });
 
   /** One counter and one value → placeholder table per class, in the order of first appearance. */
   const tables = new Map();
@@ -98,17 +164,30 @@ export function createNormaliser({ facts, freshCommits, freshSubjects, texts, pa
     if (!table.has(key)) table.set(key, table.size + 1);
     return `<${cls}${table.get(key)}>`;
   };
-  const commitOf = (word) =>
-    word.length >= 7 && /^[0-9a-f]+$/.test(word)
-      ? freshCommits.find((c) => c.startsWith(word))
-      : undefined;
 
   function replaceFresh(text, number) {
-    return text.replace(TOKEN_RE, (match, ...rest) => {
+    // A YAML value that is a fresh id is quoted when the id reads as a number (`1e234567`), and
+    // only then: the quotes go with the id, and an id that needs them and has none is marked.
+    const unquoted = text.replace(
+      /(?<=^[ \t]*(?:[A-Za-z_][\w-]*: |- ))("?)([0-9a-hjkmnp-tv-z]{8})\1$/gm,
+      (m, q, id) => {
+        if (!subjects.has(id)) return m;
+        const needs = yamlReadsAsNumber(id);
+        if (needs && q === '"') return id;
+        if (needs && q === "") return `${id} (unquoted, which YAML reads as a number)`;
+        return m;
+      },
+    );
+    return unquoted.replace(TOKEN_RE, (match, ...rest) => {
       const g = rest.at(-1);
-      if (g.iso !== undefined) return facts.iso.has(g.iso) ? match : "<time>";
+      if (g.iso !== undefined) {
+        if (facts.iso.has(g.iso) || !inWindow(Date.parse(g.iso))) return match;
+        const digits = /\.(\d+)/.exec(g.iso)?.[1].length ?? 0;
+        const zone = /(Z|[+-]\d\d:\d\d)$/.exec(g.iso)[1];
+        return `<time:${digits}:${zone}>`;
+      }
       if (g.stamp !== undefined) {
-        if (facts.stamp.has(g.stamp)) return match;
+        if (facts.stamp.has(g.stamp) || !inWindow(stampMs(g.stamp))) return match;
         // The four characters after a fresh stamp are the end of a fresh event id.
         return g.tail === undefined ? "<stamp>" : `<stamp>-${number("tail", g.tail)}`;
       }
@@ -116,15 +195,37 @@ export function createNormaliser({ facts, freshCommits, freshSubjects, texts, pa
       if (g.date !== undefined) return freshDates.has(g.date) ? "<date>" : match;
       const w = g.word;
       if (subjects.has(w)) return number("id", w);
-      const commit = commitOf(w);
-      return commit === undefined ? match : number("commit", commit);
+      const object = freshObjects.get(w);
+      return object === undefined
+        ? match
+        : number(object.type, object.sha).replace(">", `:${w.length}>`);
     });
   }
 
   function replaceFixed(text) {
     let out = text;
+    if (setupChecks !== undefined) {
+      const checked = new Map(
+        setupChecks.map((c) => [
+          c.hash,
+          c.result === "ok" ? "<setup hash ok>" : `<setup hash ${c.result} for ${c.id}>`,
+        ]),
+      );
+      out = out.replace(
+        /(?<="hash": ")[0-9a-f]{64}(?=")/g,
+        (h) => checked.get(h) ?? (facts.text.includes(h) ? h : "<setup hash of another state>"),
+      );
+    }
     for (const [path, placeholder] of paths) out = out.split(path).join(placeholder);
-    for (const re of versionRes) out = out.replace(re, "<version>");
+    for (const [re, version] of selfVersion) {
+      out = out.replace(re, (m) => {
+        const known =
+          m.includes("\n") || m === version
+            ? facts.text.includes(`\n${m}\n`)
+            : facts.text.includes(m);
+        return known ? m : m.replace(version, "<version>");
+      });
+    }
     return out;
   }
 

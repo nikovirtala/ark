@@ -8,10 +8,12 @@ export const IDENTITY = Object.freeze({ name: "Parity Tester", email: "parity@ex
 /**
  * @param {string} home  The case's own home directory (holds the empty .gitconfig).
  * @param {Record<string, string | undefined>} [extra]  Variables a case sets (undefined removes one).
+ * @param {{ tmp?: string, bin?: string }} [dirs]
  */
-export function hermeticEnv(home, extra = {}) {
+export function hermeticEnv(home, extra = {}, { tmp, bin } = {}) {
   const env = {
-    PATH: process.env.PATH ?? "",
+    // `bin` holds `adr` and `issues` for the side under test, which git hooks and merge drivers find.
+    PATH: bin === undefined ? (process.env.PATH ?? "") : `${bin}:${process.env.PATH ?? ""}`,
     HOME: home,
     GIT_CONFIG_GLOBAL: join(home, ".gitconfig"),
     GIT_CONFIG_NOSYSTEM: "1",
@@ -27,6 +29,8 @@ export function hermeticEnv(home, extra = {}) {
     LANG: "C",
     NO_COLOR: "1",
   };
+  // A temporary directory of the run's own, so what a command leaves in it shows.
+  if (tmp !== undefined) Object.assign(env, { TMPDIR: tmp, TMP: tmp, TEMP: tmp });
   for (const [k, v] of Object.entries(extra)) {
     if (v === undefined) delete env[k];
     else env[k] = v;
