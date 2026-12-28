@@ -81,6 +81,9 @@ When a test fails on a branch tip or on `main`, find the commit that broke it wi
 
 Always run the copy: commits from before `scripts/bisect-tests.sh` existed don't have it, and `git bisect run` stops on the missing script (exit 127). For each commit, the script installs, builds from an empty `dist/` and runs the tests of the named packages (every package when none is named). Name the failing package to save time. A commit that can't be installed or built is skipped (exit 125), not marked bad. `scripts/check-commit.sh --tests <base>` also works for a branch, but it marks a commit bad for a lint or log failure too, and without `<base>` it tests only the packages the commit itself changed.
 
+`scripts/parity/` runs the published `adr` and `issues` 0.12.0 and the workspace build side by side on copies of the same repositories, and fails on any difference in what they print, how they exit and what they write; a difference that a design asks for is listed with its requirement id in `scripts/parity/allowed.mjs`.
+Run it with `pnpm build && pnpm parity` (`--filter <text>`, `--repo <name>` and `--shard <i>/<n>` narrow it, `--self` compares the baseline with itself); its own tests are `pnpm test:parity`, and CI runs both in the `parity` jobs.
+
 ## Test file durations
 
 vitest runs one file's tests one after another in one worker. A file that takes longer than its package's summed file time divided by the worker count finishes last, however the other files are scheduled. `pnpm test:durations` runs every package's suite and lists the files that break this rule (`scripts/check-test-durations.mjs` explains the options, and also reads saved vitest JSON reports). Split a file that breaks it along the outermost loop of its test matrix, and give each property test its own file. Shared setup goes in the package's `src/test-support/` (`src/testing/` in ledger).
