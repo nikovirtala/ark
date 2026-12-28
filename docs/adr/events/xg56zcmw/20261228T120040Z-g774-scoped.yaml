@@ -1,0 +1,23 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAY8CC4DJM83B574HZDPG774
+subject: xg56zcmw
+type: scoped
+at: 2026-12-28T12:00:40Z
+actor:
+  kind: human
+  name: Niko Virtala
+  email: niko.virtala@hey.com
+  agent: null
+  on_behalf_of: null
+data:
+  set:
+    - packages/*/package.json
+    - packages/*/src/kind.ts
+    - packages/*/tsdown.config.ts
+    - packages/adr/src/kind-isolation.test.ts
+    - packages/ledger/src/cli/**
+    - packages/ledger/src/index.ts
+    - packages/ledger/src/layers.test.ts
+    - packages/ledger/src/testing/**
