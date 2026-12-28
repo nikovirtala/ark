@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYWB5C9WRTE7PY2SEY51WNB
+subject: t8yqajkv
+type: scoped
+at: 2026-12-28T17:49:32Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - .github/workflows/promote.yml
+    - RELEASING.md
