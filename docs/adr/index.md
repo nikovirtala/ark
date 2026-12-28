@@ -36,6 +36,7 @@
 | ADR-0035 | [Let each kind declare its verbs, and share the reads across kinds](decisions/th6xp188-let-each-kind-declare-its-verbs-and-share-the-reads-across.md) | accepted | 2026-12-28 |
 | ADR-0036 | [Keep each kind apart from CLI and MCP code inside the ark package](decisions/xg56zcmw-keep-each-kind-apart-from-cli-and-mcp-code-inside-the-ark.md) | accepted | 2026-12-28 |
 | ADR-0037 | [Resolve a generated index.md's conflicts with a merge driver](decisions/f8nt1znv-resolve-a-generated-index-mds-conflicts-with-a-merge-driver.md) | accepted | 2026-12-28 |
+| ADR-0038 | [Move ark's own pins after a promotion](decisions/e1kkpnyp-move-arks-own-pins-after-a-promotion.md) | accepted | 2026-12-28 |
 
 ## Proposed
 
@@ -47,7 +48,6 @@
 | ab58e4pn | [Record every deployment run as a GitHub deployment](decisions/ab58e4pn-record-every-deployment-run-as-a-github-deployment.md) | proposed | 2026-11-21 |
 | ft8n3yjf | [Let agents read deployments, and leave deploying to people](decisions/ft8n3yjf-let-agents-read-deployments-and-leave-deploying-to-people.md) | proposed | 2026-11-21 |
 | sn05krfv | [Write a generic agent setup and read ark's specifics from \[setup\]](decisions/sn05krfv-write-a-generic-agent-setup-and-read-arks-specifics-from.md) | proposed | 2026-11-28 |
-| e1kkpnyp | [Move ark's own pins after a promotion](decisions/e1kkpnyp-move-arks-own-pins-after-a-promotion.md) | proposed | 2026-12-28 |
 
 ## Superseded and deprecated
 
@@ -67,4 +67,4 @@
 | 4djbfgzc | [Stop the fold at an unknown event type](decisions/4djbfgzc-stop-the-fold-at-an-unknown-event-type.md) | withdrawn | 2026-11-23 |
 | 50gsp714 | [Trust an issue's text by who wrote it](decisions/50gsp714-trust-an-issues-text-by-who-wrote-it.md) | withdrawn | 2026-11-23 |
 
-<!-- ledger-index/v1 numbers: gyspf3an=1 c6qyr1jz=2 9z41kzez=3 ew1emghd=4 28dj3jdc=5 fv88cd54=6 e2ye7ng3=7 q76pmwsw=8 5v1w33jg=9 btjpf9g1=10 rg1aka5e=11 28dd1x6r=12 htb7aax6=13 8gs2s4at=14 553365xh=15 dhpvv3yt=16 jgdhvxtq=17 xske65j7=18 wkq8vyps=19 yv3sfp9m=20 27h9h6y7=21 4yen2hj2=22 pbptc6ny=23 a48jn9nd=24 9t6n5jc6=25 rkxw7ynh=26 teyqf2j9=27 6wh6egkw=28 va08e4c3=29 0j5y197e=30 wf97wpac=31 afxyze6v=32 x8sdhctx=33 hdfh4bjh=34 th6xp188=35 xg56zcmw=36 f8nt1znv=37 -->
+<!-- ledger-index/v1 numbers: gyspf3an=1 c6qyr1jz=2 9z41kzez=3 ew1emghd=4 28dj3jdc=5 fv88cd54=6 e2ye7ng3=7 q76pmwsw=8 5v1w33jg=9 btjpf9g1=10 rg1aka5e=11 28dd1x6r=12 htb7aax6=13 8gs2s4at=14 553365xh=15 dhpvv3yt=16 jgdhvxtq=17 xske65j7=18 wkq8vyps=19 yv3sfp9m=20 27h9h6y7=21 4yen2hj2=22 pbptc6ny=23 a48jn9nd=24 9t6n5jc6=25 rkxw7ynh=26 teyqf2j9=27 6wh6egkw=28 va08e4c3=29 0j5y197e=30 wf97wpac=31 afxyze6v=32 x8sdhctx=33 hdfh4bjh=34 th6xp188=35 xg56zcmw=36 f8nt1znv=37 e1kkpnyp=38 -->
