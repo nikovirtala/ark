@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYK6F2VDNTEB3EW3VGYEYX7
+subject: ykencjj3
+type: closed
+at: 2026-12-28T15:09:41Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "All three Done-when conditions are met. (1) packages/ledger/src/surfaces/release-next.test.ts runs the workflow's commands in its order (release-next.mjs plan, changeset pack --from-publish-plan, release-next.mjs guard, changeset publish --from-pack-dir) on a pnpm workspace against the local registry: the new version of a published package is on next, latest is unchanged, and a package new to the registry is on next only. changesets/action/pack and /publish run those CLI commands, so the test drives the commands, not the actions (the actions need GitHub's artifact service). The workflow's wiring is tested too: guard comes right before publish, only the publish job has id-token: write. (2) The same test fails when the tag is left out: with the script's tag step removed, the guard stops the publish and the first test fails; with a plan that has no tag, the guard exits 1 and nothing is published. (3) RELEASING.md has a Channels section, describes next and latest in the flow, says how latest is moved by hand with npm dist-tag add until promote.yml exists, and no step in it is false any more. Correction to the Notes: changeset publish-plan 3.2.0 has no --tag (it fails with Unknown option), so scripts/release-next.mjs sets the tag on the plan the CLI writes."
+data:
+  resolution: done
