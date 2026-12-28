@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAY8CC4CN6QT93CADFFVAE17
+subject: xg56zcmw
+type: accepted
+at: 2026-12-28T12:00:40Z
+actor:
+  kind: human
+  name: Niko Virtala
+  email: niko.virtala@hey.com
+  agent: null
+  on_behalf_of: null
+data:
+  body_sha256: 3847e2881a8a5b888e1abbf0ac7f69855a00d16b68d0e39b6b2ba97528493517
