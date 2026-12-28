@@ -16,3 +16,7 @@ scripts/bump-ark-pins.mjs ledger
 scripts/release-next.mjs ledger
 packages/issues/ adr
 .github/workflows/release.yml ledger
+.github/workflows/promote.yml ledger
+scripts/promote.mjs ledger
+factory.toml ledger
+RELEASING.md ledger
