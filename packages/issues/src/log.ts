@@ -1,10 +1,11 @@
 import { parseDecisionNumber } from "@nikovirtala/adr/kind";
 import {
+  checkReference,
   type Finding,
   type FoldedLogOf,
+  type ForeignSubject,
   type GitOptions,
   isSourceName,
-  isSubjectId,
   type LogLayout,
   type Numbering,
   numberToolLog,
@@ -336,39 +337,36 @@ export function resolveTarget(read: IssuesRead, input: string, rel: Rel): string
   const s = input.trim();
   if (malformed(s)) throw new UsageError(`invalid target ${JSON.stringify(input)}`);
   const sources = read.options.sources ?? new Map<string, SourceLog>();
-  const at = s.indexOf(":");
+  // A local target is resolved below by number or id (`resolveIssue`, `resolveDecision`), so
+  // `local` is never asked: it says no, and any `local-*` result only means the target has no `:`.
+  const r = checkReference<ForeignSubject, SourceLog>(s, {
+    local: { has: () => false, folded: () => false },
+    sources,
+  });
+  const unknown = (name: string) =>
+    new UsageError(`unknown source ${name}; add a [[sources]] entry named ${name}`);
+  const badId = () =>
+    new UsageError(`use the id in ${s}; numbers in other logs need their history`);
   if (rel === "implements") {
-    if (at >= 0) {
-      const name = s.slice(0, at);
-      const rest = s.slice(at + 1);
-      if (name === "adr") return `adr:${resolveDecision(read, rest)}`;
-      const source = sources.get(name);
-      if (source === undefined || source.local) {
-        throw new UsageError(`unknown source ${name}; add a [[sources]] entry named ${name}`);
+    if ("source" in r) {
+      if (r.source === "adr") return `adr:${resolveDecision(read, r.id)}`;
+      if (r.result === "malformed-source" || r.result === "unknown-source") {
+        throw unknown(r.source);
       }
-      if (source.kind !== "adr")
+      if (r.log === null || r.log.local) throw unknown(r.source);
+      if (r.log.kind !== "adr")
         throw new UsageError(`${s} is an issue; implements needs a decision`);
-      if (!isSubjectId(rest)) {
-        throw new UsageError(`use the id in ${s}; numbers in other logs need their history`);
-      }
+      if (!r.idValid) throw badId();
       return s;
     }
     if (s.startsWith("?")) throw new UsageError(`${s} is an issue; implements needs a decision`);
     return `adr:${resolveDecision(read, s)}`;
   }
-  if (at >= 0) {
-    const name = s.slice(0, at);
-    const rest = s.slice(at + 1);
-    const source = name === "adr" ? null : sources.get(name);
-    if (name === "adr" || source?.kind === "adr") {
-      throw new UsageError(`${rel} needs an issue, and ${s} is a decision`);
-    }
-    if (source === undefined || source === null) {
-      throw new UsageError(`unknown source ${name}; add a [[sources]] entry named ${name}`);
-    }
-    if (!isSubjectId(rest)) {
-      throw new UsageError(`use the id in ${s}; numbers in other logs need their history`);
-    }
+  if ("source" in r) {
+    const decision = r.source === "adr" || ("log" in r && r.log?.kind === "adr");
+    if (decision) throw new UsageError(`${rel} needs an issue, and ${s} is a decision`);
+    if (r.result === "malformed-source" || r.result === "unknown-source") throw unknown(r.source);
+    if (!r.idValid) throw badId();
     return s;
   }
   if (DECISION_NUMBER.test(s))

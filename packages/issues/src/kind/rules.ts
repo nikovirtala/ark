@@ -1,4 +1,10 @@
-import type { FoldedLog, FoldedSubject, ForeignSubject, KindFinding } from "@nikovirtala/ledger";
+import {
+  checkReference,
+  type FoldedLog,
+  type FoldedSubject,
+  type ForeignSubject,
+  type KindFinding,
+} from "@nikovirtala/ledger";
 import { cycleMessage, issueGraph } from "./graph.js";
 import type { IssueState } from "./reduce.js";
 import type { IssueEvents, IssueStatus } from "./schemas.js";
@@ -167,50 +173,57 @@ export function relate(log: Log, options: IssueOptions): readonly KindFinding[] 
       target === undefined ? "which is not in the log" : "which has no valid opened event";
     push("error", "issue/reference-missing", id, `${what} ${ref}, ${why}`, event, [ref]);
   };
+  const localRefs = {
+    has: (ref: string) => log.subjects.has(ref),
+    folded: (ref: string) => (log.subjects.get(ref)?.status ?? null) !== null,
+  };
 
   for (const [id, s] of log.subjects) {
     const st = s.state;
     if (s.status === null || st === null) continue;
     for (const link of st.links) {
       const { to, rel } = link;
-      const at = to.indexOf(":");
-      if (at < 0) {
-        if (to === id) continue;
-        if (rel === "implements") {
+      const r = checkReference<ForeignSubject, SourceLog>(to, {
+        local: localRefs,
+        sources: options.sources,
+      });
+      switch (r.result) {
+        case "local-missing":
+        case "local-unfolded":
+        case "found-local":
+          if (to === id) continue;
+          if (rel === "implements") {
+            push(
+              "error",
+              "issue/target-kind",
+              id,
+              `implements ${to}: implements needs a decision, and ${to} is an issue`,
+              link.event,
+              [to],
+            );
+            continue;
+          }
+          local(id, to, rel, link.event);
+          continue;
+        case "malformed-source":
+        case "unknown-source":
           push(
             "error",
-            "issue/target-kind",
+            "issue/unknown-source",
             id,
-            `implements ${to}: implements needs a decision, and ${to} is an issue`,
+            r.source === "adr"
+              ? `${rel} ${to}: no decision log in this repository (docs/adr)`
+              : `${rel} ${to}: unknown source ${r.source}; add a [[sources]] entry named ${r.source}`,
             link.event,
-            [to],
+            [],
           );
           continue;
-        }
-        local(id, to, rel, link.event);
-        continue;
       }
-      if (options.sources === null) continue;
-      const name = to.slice(0, at);
-      const target = to.slice(at + 1);
-      const source = options.sources.get(name);
-      if (source === undefined) {
-        push(
-          "error",
-          "issue/unknown-source",
-          id,
-          name === "adr"
-            ? `${rel} ${to}: no decision log in this repository (docs/adr)`
-            : `${rel} ${to}: unknown source ${name}; add a [[sources]] entry named ${name}`,
-          link.event,
-          [],
-        );
-        continue;
-      }
+      if (r.log === null) continue;
       const wants = rel === "implements" ? "adr" : "issues";
-      if (source.kind !== wants) {
+      if (r.log.kind !== wants) {
         const needs = rel === "implements" ? "a decision" : "an issue";
-        const is = source.kind === "adr" ? "a decision" : "an issue";
+        const is = r.log.kind === "adr" ? "a decision" : "an issue";
         push(
           "error",
           "issue/target-kind",
@@ -221,23 +234,23 @@ export function relate(log: Log, options: IssueOptions): readonly KindFinding[] 
         );
         continue;
       }
-      if (source.subjects === null) continue;
-      const found = source.subjects.get(target);
-      if (found === undefined) {
+      if (r.result === "unchecked") continue;
+      if (r.result === "not-in-source") {
         push(
           "error",
           "issue/reference-missing",
           id,
-          `${rel} ${to}, which is not in source ${name}`,
+          `${rel} ${to}, which is not in source ${r.source}`,
           link.event,
           [],
         );
         continue;
       }
+      const found = r.subject;
       if (rel === "implements" && found.status !== "accepted") {
         const effective =
-          found.status === "superseded" && found.effective !== null && found.effective !== target
-            ? `; the decision in force is ${name}:${found.effective}`
+          found.status === "superseded" && found.effective !== null && found.effective !== r.id
+            ? `; the decision in force is ${r.source}:${found.effective}`
             : "";
         push(
           "warning",
