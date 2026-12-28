@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYZWZ3N93A842C3VQ6BZA2J
+subject: t8yqajkv
+type: closed
+at: 2026-12-28T18:51:41Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Done in this pull request (#175): the move job of promote.yml runs in the environment promote (a ledger test fails when a job with id-token: write has none), RELEASING.md step 7 gives the gh api commands that create it, limit it to main and make the owner a reviewer who may approve his own run, and step 8 has the trusted publisher name the same environment. A run started on another branch now fails with a sentence."
+data:
+  resolution: done
