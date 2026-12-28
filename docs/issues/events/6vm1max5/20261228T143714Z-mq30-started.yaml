@@ -1,0 +1,14 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYHB27QHQ3Q85HC45DEMQ30
+subject: 6vm1max5
+type: started
+at: 2026-12-28T14:37:14Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data: {}
