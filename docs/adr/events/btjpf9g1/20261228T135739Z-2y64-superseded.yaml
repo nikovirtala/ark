@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAYF2JTZR5ASKG0FX48M2Y64
+subject: btjpf9g1
+type: superseded
+at: 2026-12-28T13:57:39Z
+actor:
+  kind: human
+  name: Niko Virtala
+  email: niko.virtala@hey.com
+  agent: null
+  on_behalf_of: null
+data:
+  by: f8nt1znv
