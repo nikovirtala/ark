@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYK7ECY4WMKM52KXNM0WGWM
+subject: anttk3rv
+type: closed
+at: 2026-12-28T15:10:13Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: createMcpServer (packages/ledger/src/mcp/create.ts) builds a server from several specs, a person and a fallback agent name, and connects it to nothing; serveMcp is its stdio caller. 1) create.transports.test.ts serves one server from two example specs over real stdio (a child process) and through the SDK's createMcpHandler, and the tools, prompts, resources, templates, skills, instructions, server version and one tool call's result are identical as JSON. 2) create.test.ts runs 120 concurrent writes through three connections with different people and client names in one process, and each event has its own connection's agent and on_behalf_of. 3) create.test.ts records a client without a usable name under the caller's fallback agent, and under mcp-client when there is none. 4) create.test.ts sets ARK_AGENT and ARK_ON_BEHALF_OF in the process and the event carries the given person and agent; no code under src/mcp but serve.ts reads them, and adr and issues still pass git their env. 5) create.test.ts refuses two specs that claim one tool, prompt, resource URI or skill, and a tool outside its spec's prefix, before anything is served. 6) The MCP tests of adr and issues pass with no change; in ledger, two tests that built McpContext with env now build it with person and fallbackAgent, with their expected values unchanged. pnpm lint, build and test pass.
+data:
+  resolution: done
