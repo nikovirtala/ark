@@ -261,6 +261,12 @@ export {
   setEventType,
 } from "./scope/set.js";
 export {
+  checkReference,
+  type Qualified,
+  type ReferenceCheck,
+  type SourceEntry,
+} from "./sources/check-reference.js";
+export {
   isSourceName,
   MAX_CONFIG_BYTES,
   parseToolConfig,
