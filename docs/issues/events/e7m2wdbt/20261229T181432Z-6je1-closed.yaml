@@ -1,0 +1,20 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1G5N83NCQWM1NX85JZ6JE1
+subject: e7m2wdbt
+type: closed
+at: 2026-12-29T18:14:32Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: |-
+  Each condition of its Done when:
+  1. A changeset for @nikovirtala/deployment and no other package in the release: .changeset/steady-clients-update.md (patch, pull request #182, commit 4172442) was the only changeset, and Release run 52537381772 published only @nikovirtala/deployment@0.1.1 (PUBLISHED_PACKAGES has that one entry).
+  2. The pull request lists the owner's steps in full: #182's 'After merge' gives them in order (merge, the version pull request, both trusted publishers, the publish, the three runs of promote.yml with what to see).
+  3. After them, the four outputs of npm dist-tag ls are on this issue: the comment above gives the four states and where each was read. Three are outputs of `npm dist-tag ls` (after the publish, 14:22 UTC: latest 0.1.0, next 0.1.1; after the move back, about 14:56 UTC: latest 0.1.0, next 0.1.1; after the second promotion, 14:58 UTC or later: latest 0.1.1, next 0.1.1). The fourth, after the first promotion (latest 0.1.1, next 0.1.1), is not: nobody ran `npm dist-tag ls` between that run and the next, so it is the run's log, 'Moved latest of @nikovirtala/deployment from 0.1.0 to 0.1.1.' It shows the same thing because promote.mjs prints that line only after reading the registry's dist-tags (not the cached packument) until latest names the version, and the next three states, read with npm, are consistent with it: the move back says it moved from 0.1.1. I read the four runs with the GitHub API: each succeeded on main at 1953478.
+data:
+  resolution: done
