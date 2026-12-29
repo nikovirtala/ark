@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB0YKDVWRRBWPPNH99WERNA7
+subject: 5684pskb
+type: opened
+at: 2026-12-29T13:07:29Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: Draw a new event id when an event's file name is taken
+  template: bug
+  template_version: 1
