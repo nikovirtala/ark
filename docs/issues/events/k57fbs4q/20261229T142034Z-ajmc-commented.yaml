@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB12S8DEDXZ0DQZ7RJM7AJMC
+subject: k57fbs4q
+type: commented
+at: 2026-12-29T14:20:34Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "Checked after the prefix change in ark-package/1.4 (a kind says with prefix: true that its name may be a prefix; adr does, issues doesn't). Every difference a person would see between the resolver and 0.12, so the first comment is complete with these: (1) issues:<id>: a source named issues is read from a decision and from an issue, and without one it is unknown-source, as in 0.12; adr:<id> names the decision log from both kinds, and a source named adr is refused by ARK-3, so an adr:<id> in a decision is an error in 0.12 (unknown source) and a valid link here. (2) A record with several parents: forward lists all part-of links in order, where issues' parent is the first; too-many is reported once on the latest link, as issue/multiple-parents is. (3) A duplicate whose target is missing: the stand-in chain ends at the missing record (ended: missing, the last entry is the missing id), where issues' canonical issue stops before it; adr's chain ends at a missing record too. (4) A link of a record to itself: problem self, not reported by 0.12's relate (it skips it; invariants report issue/self-reference), and the link isn't listed backwards, isn't a wrong kind and isn't counted for too-many. (5) The same link stated twice counts once: adr's relate reports a missing target per applied event, so a link stated twice is reported twice in 0.12 and once here; issues already reports once per link. (6) A kind a relation names and the repository doesn't have is not-here with no problem, so a link to a missing decision log is not an error here, and issues maps it to unknown-source (first comment). (7) A source that isn't read is unread-source in the data, where 0.12 says nothing. The kinds' own rules (cycles, blocked, superseded-by-unaccepted, implements-unaccepted) stay in the kinds."
