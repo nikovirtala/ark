@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1NTASDZVQFV4N58PC5FWDV
+subject: 3pbmv61v
+type: scoped
+at: 2026-12-29T19:53:12Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - .github/CODEOWNERS
+    - packages/*/src/mcp/**
+    - packages/ark/src/kinds/*/mcp/**
