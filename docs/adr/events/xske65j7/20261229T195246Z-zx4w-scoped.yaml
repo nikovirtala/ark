@@ -1,0 +1,24 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MB1NSGY2Y8MWV26NVD52ZX4W
+subject: xske65j7
+type: scoped
+at: 2026-12-29T19:52:46Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - .github/workflows/*.yml
+    - mise.toml
+    - package.json
+    - packages/*/README.md
+    - packages/*/package.json
+    - packages/*/src/cli.ts
+    - packages/*/tsdown.config.ts
+    - packages/ark/src/kinds/*/README.md
+    - packages/ark/src/kinds/*/cli.ts
