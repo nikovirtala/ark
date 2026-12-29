@@ -76,6 +76,9 @@ jobs:
   verify:
     name: lint, build and verify
     runs-on: ubuntu-latest
+    # About four times what it takes (50 s); the setup check's two npx runs may take 90 s each, and
+    # are cut off there.
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
