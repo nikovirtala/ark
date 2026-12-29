@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB18JN7B54Y300G71XMM8EF1
+subject: 15efzmrg
+type: scoped
+at: 2026-12-29T16:01:49Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - scripts/parity/cases-mcp.mjs
+    - scripts/parity/runner.mjs
