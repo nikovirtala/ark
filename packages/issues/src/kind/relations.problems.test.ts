@@ -14,22 +14,17 @@ import {
 import { logFixtureFiles, TEST_HUMAN } from "@nikovirtala/ledger/testing";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ISSUE_OPTIONS, issueKind, type SourceLog } from "../kind.js";
+import { decisionSources } from "../test-support/decisions.js";
 import { issueEvent, issueFiles, opened } from "../test-support/events.js";
 
-// What `relate` reports about a link, and what ledger reports about it, as the same keys: the
+// What `relate` reports about each link, written out from the published issues 0.12.0 (which
+// followed the links itself) on this log, and what ledger reports about them as problems: the
 // finding's rule is the problem's code, the subject and the event are the same.
-const RULES: Readonly<Record<string, string>> = {
-  "issue/reference-missing": "missing",
+const CODES: Readonly<Record<string, string>> = {
+  "issue/reference-missing": "missing-target",
   "issue/unknown-source": "unknown-source",
   "issue/target-kind": "wrong-kind",
   "issue/multiple-parents": "too-many",
-};
-const CODES: Readonly<Record<string, string>> = {
-  "missing-target": "missing",
-  "unfolded-target": "missing",
-  "unknown-source": "unknown-source",
-  "wrong-kind": "wrong-kind",
-  "too-many": "too-many",
 };
 
 const id = (n: number) => `t${String(n).padStart(7, "0")}`;
@@ -112,12 +107,135 @@ const foreign = (id: string, status: string): [string, ForeignSubject] => [
   { status, display: id, title: id, effective: id },
 ];
 
+/** [severity, rule, subject, message, related, the link or closing that the finding is about]. */
+type Expected = readonly [string, string, string, string, readonly string[] | null, string];
+
+const missing = (
+  to: string,
+  rel: string,
+  related: string[] | null,
+  event: string,
+  where = "which is not in the log",
+): Expected => ["error", "issue/reference-missing", I1, `${rel} ${to}, ${where}`, related, event];
+
+// issues 0.12.0, with a decision log: D1 accepted and then superseded by D2, which is accepted.
+const WITH_DECISIONS: readonly Expected[] = [
+  missing(id(90), "depends-on", [id(90)], `depends-on ${id(90)}`),
+  [
+    "error",
+    "issue/unknown-source",
+    I1,
+    `depends-on nowhere:${id(91)}: unknown source nowhere; add a [[sources]] entry named nowhere`,
+    null,
+    `depends-on nowhere:${id(91)}`,
+  ],
+  missing(
+    `platform:${id(92)}`,
+    "depends-on",
+    null,
+    `depends-on platform:${id(92)}`,
+    "which is not in source platform",
+  ),
+  [
+    "error",
+    "issue/target-kind",
+    I1,
+    `implements ${I2}: implements needs a decision, and ${I2} is an issue`,
+    [I2],
+    `implements ${I2}`,
+  ],
+  missing(
+    `adr:${id(93)}`,
+    "implements",
+    null,
+    `implements adr:${id(93)}`,
+    "which is not in source adr",
+  ),
+  [
+    "warning",
+    "issue/implements-unaccepted",
+    I1,
+    `implements adr:${D1}, which is superseded; the decision in force is adr:${D2}`,
+    null,
+    `implements adr:${D1}`,
+  ],
+  [
+    "error",
+    "issue/multiple-parents",
+    I1,
+    `part of more than one issue: platform:${PLATFORM_ISSUE}, ${I2}`,
+    [I2],
+    `part-of ${I2}`,
+  ],
+  [
+    "error",
+    "issue/reference-missing",
+    I3,
+    `duplicate of ${id(94)}, which is not in the log`,
+    [id(94)],
+    `closed duplicate of ${id(94)}`,
+  ],
+  [
+    "error",
+    "issue/target-kind",
+    I4,
+    `depends-on gov:${GOV_DECISION}: depends-on needs an issue, and gov:${GOV_DECISION} is a decision`,
+    null,
+    `depends-on gov:${GOV_DECISION}`,
+  ],
+  [
+    "error",
+    "issue/target-kind",
+    I4,
+    `part-of adr:${D2}: part-of needs an issue, and adr:${D2} is a decision`,
+    null,
+    `part-of adr:${D2}`,
+  ],
+  [
+    "error",
+    "issue/target-kind",
+    I4,
+    `implements platform:${PLATFORM_ISSUE}: implements needs a decision, and platform:${PLATFORM_ISSUE} is an issue`,
+    null,
+    `implements platform:${PLATFORM_ISSUE}`,
+  ],
+];
+
+// issues 0.12.0 without one: every link into `adr:` is an unknown source, whatever the relation,
+// and the decision that would have warned is as unknown as the rest.
+const noLog = (to: string, rel: string, who: string, event: string): Expected => [
+  "error",
+  "issue/unknown-source",
+  who,
+  `${rel} ${to}: no decision log in this repository (docs/adr)`,
+  null,
+  event,
+];
+const [
+  DEPENDS_90,
+  NOWHERE,
+  PLATFORM_92,
+  IMPLEMENTS_ISSUE,
+  ,
+  PARENTS,
+  DUPLICATE,
+  GOV,
+  ,
+  PLATFORM_31,
+] = WITH_DECISIONS.filter((e) => e[1] !== "issue/implements-unaccepted");
+const WITHOUT_DECISIONS: readonly Expected[] = [
+  ...[DEPENDS_90, NOWHERE, PLATFORM_92, IMPLEMENTS_ISSUE],
+  noLog(`adr:${id(93)}`, "implements", I1, `implements adr:${id(93)}`),
+  noLog(`adr:${D1}`, "implements", I1, `implements adr:${D1}`),
+  ...[PARENTS, DUPLICATE, GOV],
+  noLog(`adr:${D2}`, "part-of", I4, `part-of adr:${D2}`),
+  PLATFORM_31,
+] as Expected[];
+
 describe("what is wrong with a link", () => {
-  async function both(o: { readonly decisions: boolean }) {
-    const files = {
-      ...issueFiles(issueSpecs()),
-      ...(o.decisions ? decisionFiles() : {}),
-    };
+  async function read(o: { readonly decisions: boolean }) {
+    const specs = issueSpecs();
+    const files = { ...issueFiles(specs), ...(o.decisions ? decisionFiles() : {}) };
     const tree = new MemoryTree(files);
     const issueLog = foldLog(
       issueKind,
@@ -134,19 +252,41 @@ describe("what is wrong with a link", () => {
     const gov = new Map([foreign(GOV_DECISION, "accepted")]);
 
     // What issues' `relate` reads: the sources by name, the decision log among them.
-    const decisionSubjects = new Map(
-      [...adrLog.subjects.keys()].map((d) => [d, { ...foreign(d, "accepted")[1] }]),
-    );
     const sources = new Map<string, SourceLog>([
       ["platform", { kind: "issues", local: false, subjects: platform }],
       ["gov", { kind: "adr", local: false, subjects: gov }],
       ...(o.decisions
-        ? [["adr", { kind: "adr", local: true, subjects: decisionSubjects }] as const]
+        ? [
+            [
+              "adr",
+              await decisionSources({
+                [D1]: { status: "superseded", by: D2 },
+                [D2]: "accepted",
+              }),
+            ] as const,
+          ]
         : []),
     ]);
+    // The event of a link or a closing by what it says, for the column that names it.
+    const names = new Map<string, string>();
+    for (const spec of specs) {
+      for (const e of spec.events) {
+        if (e.type === "linked") names.set(e.id, `${e.data.rel} ${e.data.to}`);
+        if (e.type === "closed") names.set(e.id, `closed duplicate of ${e.data.of}`);
+      }
+    }
     const findings = (issueKind.def.relate?.(issueLog, { ...DEFAULT_ISSUE_OPTIONS, sources }) ?? [])
-      .filter((f) => RULES[f.rule] !== undefined)
-      .map((f) => `${RULES[f.rule]}|${f.subject}|${f.event}`);
+      .filter((f) => CODES[f.rule] !== undefined || f.rule === "issue/implements-unaccepted")
+      .map(
+        (f): Expected => [
+          f.severity,
+          f.rule,
+          f.subject,
+          f.message,
+          f.related ?? null,
+          names.get(f.event ?? "") ?? `unknown event ${f.event}`,
+        ],
+      );
 
     // What ledger reads: the same sources, and the decision log as a kind of the repository.
     const logs: KindLog[] = [
@@ -160,46 +300,32 @@ describe("what is wrong with a link", () => {
         ["gov", { kind: "adr", subjects: gov }],
       ]),
     });
-    // A decision log that the repository doesn't have: issues has always called a link into it an
-    // unknown source, whatever the relation. ledger says the target isn't here, and adds a wrong
-    // kind where the relation doesn't name decisions; the kind maps the link by its target.
-    const notHere = (l: { target: { status: string; kind?: string | null } }) =>
-      l.target.status === "not-here" && l.target.kind === "adr";
-    const absent = [I1, I2, I3, I4, I5].flatMap((who) =>
-      graph
-        .forward("issues", who)
-        .filter(notHere)
-        .map((l) => ({ code: "unknown-source", who, event: l.event })),
-    );
-    const problems = graph.problems
-      .filter(
-        (p) =>
-          !graph.forward(p.from.kind, p.from.id).some((l) => l.event === p.event && notHere(l)),
-      )
-      .map((p) => ({ code: CODES[p.code], who: p.from.id, event: p.event }));
-    const key = (p: { code: string | undefined; who: string; event: string }) =>
-      `${p.code}|${p.who}|${p.event}`;
-    return { findings, problems: [...problems, ...absent].map(key), graph };
+    return { findings, graph, names };
   }
 
-  it("is what issues' own checks report, with a decision log", async () => {
-    const { findings, problems, graph } = await both({ decisions: true });
-    expect(findings.length).toBeGreaterThan(6);
-    expect(problems.sort()).toEqual(findings.sort());
-    // Each of the four kinds of problem is among them.
+  it("is what issues 0.12.0 reported, with a decision log", async () => {
+    const { findings, graph, names } = await read({ decisions: true });
+    expect(findings).toEqual(WITH_DECISIONS);
+    // Each of the four kinds of problem is among them, on the links that 0.12.0 reported.
     expect(new Set(graph.problems.map((p) => p.code))).toEqual(
       new Set(["missing-target", "unknown-source", "wrong-kind", "too-many"]),
     );
+    const reported = graph.problems
+      .map((p) => [p.code, p.from.id, names.get(p.event)] as const)
+      .sort();
+    const expected = WITH_DECISIONS.filter((e) => CODES[e[1]] !== undefined)
+      .map((e) => [CODES[e[1]], e[2], e[5]] as const)
+      .sort();
+    expect(reported).toEqual(expected);
   });
 
-  it("is what issues' own checks report, without one", async () => {
-    const { findings, problems } = await both({ decisions: false });
-    expect(findings.length).toBeGreaterThan(6);
-    expect(problems.sort()).toEqual(findings.sort());
+  it("is what issues 0.12.0 reported, without one", async () => {
+    const { findings } = await read({ decisions: false });
+    expect(findings).toEqual(WITHOUT_DECISIONS);
   });
 
   it("gives, for a decision that was replaced, what issues' warning needs", async () => {
-    const { graph } = await both({ decisions: true });
+    const { graph } = await read({ decisions: true });
     const [onD1] = graph.forward("issues", I1).filter((l) => l.to === `adr:${D1}`);
     expect(onD1?.target).toMatchObject({
       status: "found",

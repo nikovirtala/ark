@@ -392,7 +392,7 @@ describe("relations, the verify column", () => {
   });
 
   it("a stored source name that isn't a source name is issue/unknown-source, with sources loaded", async () => {
-    // The event schema refuses such a target, so the folded state is edited by hand.
+    // The event schema refuses such a target, so the folded events are edited by hand.
     const folded = await logOf(subject(A, opened(A)));
     const s = folded.subjects.get(A);
     if (s === undefined || s.state === null) throw new Error("not folded");
@@ -401,9 +401,16 @@ describe("relations, the verify column", () => {
       rel: "relates-to" as const,
       event: "e",
     }));
+    const applied = [
+      ...s.applied,
+      ...links.map((l) => ({
+        ...(s.applied[0] as (typeof s.applied)[number]),
+        event: linked(A, l.to, l.rel),
+      })),
+    ];
     const log = {
       ...folded,
-      subjects: new Map([[A, { ...s, state: { ...s.state, links } }]]),
+      subjects: new Map([[A, { ...s, applied }]]),
     } as typeof folded;
     const sources: ReadonlyMap<string, SourceLog> = new Map([
       ["platform", { kind: "issues", local: false, subjects: null }],

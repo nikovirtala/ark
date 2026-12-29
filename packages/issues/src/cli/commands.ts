@@ -52,6 +52,7 @@ const verify: CommandSpec = verifyCommand({
         await templateHistoryRef(log.git, mode),
         sources.logs,
         sources.statuses,
+        decisions?.log === undefined ? undefined : [decisions.log],
       ),
       failOn: log.issues.failOn,
       notes: [...log.notes, ...sources.notes],

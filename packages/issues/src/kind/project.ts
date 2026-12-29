@@ -1,6 +1,7 @@
-import type { FoldedSubject, ProjectContext } from "@nikovirtala/ledger";
-import { issueGraph } from "./graph.js";
+import type { FoldedSubject, KindLog, ProjectContext } from "@nikovirtala/ledger";
+import { issueGraphOver } from "./graph.js";
 import type { IssueState } from "./reduce.js";
+import { relationsOf } from "./relations.js";
 import type { SourceLog } from "./rules.js";
 import type { IssueEvents, IssueStatus, Resolution } from "./schemas.js";
 
@@ -72,6 +73,8 @@ export function bodyTitle(body: Uint8Array): string | null {
 /** What `projectLog` may pass the issue kind's projection: the other logs references name. */
 export interface ProjectOptions {
   readonly sources: ReadonlyMap<string, SourceLog> | null;
+  /** `IssueOptions.logs`. */
+  readonly logs?: readonly KindLog[] | undefined;
 }
 
 /**
@@ -98,7 +101,9 @@ function foreignBlockers(dependsOn: readonly string[], options: unknown): string
 export function project(subject: Subject, ctx: Context): IssueView {
   const { id } = subject;
   const s = subject.state;
-  const fields = issueGraph(ctx.log).fields(id);
+  const given = ctx.options as ProjectOptions | undefined;
+  const relations = relationsOf(ctx.log, { sources: given?.sources ?? null, logs: given?.logs });
+  const fields = issueGraphOver(ctx.log, relations).fields(id);
   if (s === null || subject.status === null || fields === null) {
     throw new Error(`issue ${id} is not folded`);
   }

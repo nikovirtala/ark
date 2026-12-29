@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { adrKind, type DecisionView } from "@nikovirtala/adr/kind";
 import {
   compileKind,
+  type EventEnvelope,
   foldLog,
   type KindLog,
   loadLog,
@@ -15,6 +16,7 @@ import {
 } from "@nikovirtala/ledger";
 import { filesFromDisk, treeFromDisk } from "@nikovirtala/ledger/testing";
 import { type IssueView, issueKind } from "../kind.js";
+import { referenceModel } from "./oracle.js";
 
 /** ark's own repository: where its logs are read from. */
 const ISSUES_DIR = fileURLToPath(new URL("../../../../docs/issues/", import.meta.url));
@@ -26,6 +28,8 @@ type Tree = Parameters<typeof loadLog>[0];
 
 /** What `readRelations` read: both logs, their projections and the links ledger finds. */
 export interface Read {
+  /** The events of the issue log, as the oracle replays them. */
+  readonly steps: readonly { subject: string; path: string; event: EventEnvelope }[];
   readonly issues: ReturnType<typeof projectLog<typeof issueKind>>["views"];
   readonly decisions: ReadonlyMap<string, DecisionView> | null;
   readonly graph: RelationGraph;
@@ -60,7 +64,13 @@ export async function readRelations(
     logs.push({ kind: adrKind, log: adrLog });
     decisions = projectLog(adrKind, adrLog, { numbering: NO_NUMBERING }).views;
   }
+  const steps = [...issueLog.subjects.values()].flatMap((s) =>
+    s.loaded.events.flatMap((e) =>
+      e.event === null ? [] : [{ subject: s.id, path: e.path, event: e.event }],
+    ),
+  );
   return {
+    steps,
     issues: projectLog(issueKind, issueLog, { numbering: NO_NUMBERING }).views,
     decisions,
     logs,
@@ -84,18 +94,20 @@ const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const sortedUnique = (xs: Iterable<string>) => [...new Set(xs)].sort(cmp);
 
 /**
- * Where what ledger finds from the declaration differs from what issues' own projection holds,
- * forwards and backwards: parent, children, dependencies, what they block, relations, decisions an
- * issue implements, what it duplicates, the canonical issue, and what ledger says about each
- * decision (its status, its display and the decision in force) against adr's own projection.
- * `[]` when they are the same.
+ * Where what ledger finds from the declaration differs from an independent replay of the same
+ * events (the oracle, which shares no code with issues' kind) and from the projections of both
+ * kinds, forwards and backwards: parent, children, dependencies, what they block, relations,
+ * decisions an issue implements, what it duplicates, the canonical issue, and what ledger says
+ * about each record (its state, its display and title) and each decision (its status, its display
+ * and the decision in force) against the kind's own projection. `[]` when they are the same.
  */
 export function projectionDifferences(read: Read): string[] {
   const { issues, decisions, graph } = read;
+  const { models } = referenceModel(read.steps);
   const out: string[] = [];
   const differ = (where: string, ledger: readonly string[], tool: readonly string[]) => {
     if (JSON.stringify(ledger) !== JSON.stringify(tool)) {
-      out.push(`${where}: ledger ${JSON.stringify(ledger)}, issues ${JSON.stringify(tool)}`);
+      out.push(`${where}: ledger ${JSON.stringify(ledger)}, replay ${JSON.stringify(tool)}`);
     }
   };
   const targets = (id: string, rel: string) =>
@@ -112,21 +124,57 @@ export function projectionDifferences(read: Read): string[] {
         .filter((l) => l.rel === rel && l.from.id !== id)
         .map((l) => l.from.id),
     );
+  // The replay's own: what an issue links to, what it is a duplicate of, and its canonical issue.
+  const linksOf = (id: string, rel: string) =>
+    (models.get(id)?.links ?? []).filter((l) => l.rel === rel).map((l) => l.to);
+  const dupOf = (id: string) => {
+    const m = models.get(id);
+    return m?.state === "closed" && m.duplicateOf !== null ? m.duplicateOf : null;
+  };
+  const canonical = (id: string): string | null => {
+    const seen = [id];
+    let cur = id;
+    for (;;) {
+      const next = dupOf(cur);
+      if (next === null || !models.has(next)) return cur;
+      if (seen.includes(next)) return null;
+      seen.push(next);
+      cur = next;
+    }
+  };
+  const holding = (id: string, test: (other: string) => boolean) =>
+    [...models.keys()].filter((o) => o !== id && test(o)).sort();
 
   for (const [id, v] of issues as ReadonlyMap<string, IssueView>) {
     const fwd = graph.forward("issues", id);
-    differ(`${id} parent`, [fwd.find((l) => l.rel === "part-of")?.to ?? ""], [v.parent ?? ""]);
-    differ(`${id} depends on`, targets(id, "depends-on"), v.depends_on);
-    differ(`${id} relates to`, targets(id, "relates-to"), v.relates_to);
-    differ(`${id} implements`, targets(id, "implements"), v.implements);
+    differ(
+      `${id} parent`,
+      [fwd.find((l) => l.rel === "part-of")?.to ?? ""],
+      [linksOf(id, "part-of")[0] ?? ""],
+    );
+    differ(`${id} depends on`, targets(id, "depends-on"), sortedUnique(linksOf(id, "depends-on")));
+    differ(`${id} relates to`, targets(id, "relates-to"), sortedUnique(linksOf(id, "relates-to")));
+    differ(`${id} implements`, targets(id, "implements"), sortedUnique(linksOf(id, "implements")));
     differ(
       `${id} duplicate of`,
       fwd.filter((l) => l.rel === "duplicate-of").map((l) => l.to),
-      v.duplicate_of === null ? [] : [v.duplicate_of],
+      dupOf(id) === null ? [] : [dupOf(id) as string],
     );
-    differ(`${id} children`, sources(id, "part-of"), v.children);
-    differ(`${id} blocks`, sources(id, "depends-on"), v.blocks);
-    differ(`${id} duplicates`, sources(id, "duplicate-of"), v.duplicates);
+    differ(
+      `${id} children`,
+      sources(id, "part-of"),
+      holding(id, (o) => linksOf(o, "part-of").includes(id)),
+    );
+    differ(
+      `${id} blocks`,
+      sources(id, "depends-on"),
+      holding(id, (o) => linksOf(o, "depends-on").includes(id)),
+    );
+    differ(
+      `${id} duplicates`,
+      sources(id, "duplicate-of"),
+      holding(id, (o) => dupOf(o) === id),
+    );
 
     // The canonical issue is the last folded issue on the chain of duplicates; null on a cycle.
     const end = graph.end("issues", id);
@@ -135,7 +183,7 @@ export function projectionDifferences(read: Read): string[] {
       continue;
     }
     const s = end.standIn;
-    const canonical =
+    const standing =
       s === null
         ? id
         : s.ended === "cycle"
@@ -143,9 +191,12 @@ export function projectionDifferences(read: Read): string[] {
           : s.ended === "missing"
             ? (s.chain.at(-2) ?? id)
             : (s.chain.at(-1) ?? id);
-    differ(`${id} canonical`, [canonical ?? ""], [v.canonical ?? ""]);
+    differ(`${id} canonical`, [standing ?? ""], [canonical(id) ?? ""]);
     if (end.state !== v.state || end.display !== v.display || end.resolution !== v.resolution) {
       out.push(`${id}: the end says ${end.state} ${end.display} ${end.resolution}`);
+    }
+    if (end.state !== models.get(id)?.state || end.resolution !== models.get(id)?.resolution) {
+      out.push(`${id}: the replay says ${models.get(id)?.state} ${models.get(id)?.resolution}`);
     }
     if (end.title !== v.title) out.push(`${id}: the end's title is ${end.title}, not ${v.title}`);
 

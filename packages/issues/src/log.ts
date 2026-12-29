@@ -1,4 +1,3 @@
-import { parseDecisionNumber } from "@nikovirtala/adr/kind";
 import {
   checkReference,
   type Finding,
@@ -30,6 +29,7 @@ import {
   type Rel,
   type SourceLog,
 } from "./kind.js";
+import { DECISIONS } from "./link-kinds.js";
 import { type DecisionLogRead, readDecisionLog, readIssueSources } from "./sources.js";
 
 /** An issue log opened for the CLI or MCP: ledger's tool log plus issues' config. */
@@ -144,20 +144,22 @@ export async function readIssuesFrom(
   },
 ): Promise<IssuesRead> {
   const { layout, issues, numbering } = o;
+  const logs = o.decisions?.log === undefined ? undefined : [o.decisions.log];
   const options: IssueOptions = {
     closeRequiresHuman: issues.closeRequiresHuman,
     mcpCanClose: issues.mcpCanClose,
     exclusive: issues.exclusive,
     sources: o.sources,
+    ...(logs === undefined ? {} : { logs }),
   };
   // Foreign blockers need the sources; without them (the index) the projection reads the tree only.
   const { folded, projection, findings } = await readKindLog(issueKind, tree, {
     layout,
     numbering,
     checkOptions: options,
-    ...(o.sources === null
+    ...(o.sources === null && logs === undefined
       ? {}
-      : { projectOptions: { sources: o.sources } satisfies ProjectOptions }),
+      : { projectOptions: { sources: o.sources, logs } satisfies ProjectOptions }),
   });
   return {
     tree,
@@ -298,7 +300,7 @@ export function resolveIssue(read: IssuesRead, input: string): string {
   }
 }
 
-const DECISION_NUMBER = /^adr-?[0-9]+$/i;
+const DECISION_NUMBER = new RegExp(`^${DECISIONS.name}-?[0-9]+$`, "i");
 
 /** The decision `input` names in the local decision log, as its id. */
 function resolveDecision(read: IssuesRead, input: string): string {
@@ -308,7 +310,7 @@ function resolveDecision(read: IssuesRead, input: string): string {
   if (d.ids.has(input)) {
     id = input;
   } else {
-    const n = parseDecisionNumber(input);
+    const n = DECISIONS.parseNumber(input);
     if (n !== null) {
       if (!d.numbering.available) {
         throw new UsageError(
@@ -349,21 +351,22 @@ export function resolveTarget(read: IssuesRead, input: string, rel: Rel): string
     new UsageError(`use the id in ${s}; numbers in other logs need their history`);
   if (rel === "implements") {
     if ("source" in r) {
+      // The literal stays for the parity tests of changed builds, which look for this line (3.4).
       if (r.source === "adr") return `adr:${resolveDecision(read, r.id)}`;
       if (r.result === "malformed-source" || r.result === "unknown-source") {
         throw unknown(r.source);
       }
       if (r.log === null || r.log.local) throw unknown(r.source);
-      if (r.log.kind !== "adr")
+      if (r.log.kind !== DECISIONS.name)
         throw new UsageError(`${s} is an issue; implements needs a decision`);
       if (!r.idValid) throw badId();
       return s;
     }
     if (s.startsWith("?")) throw new UsageError(`${s} is an issue; implements needs a decision`);
-    return `adr:${resolveDecision(read, s)}`;
+    return `${DECISIONS.name}:${resolveDecision(read, s)}`;
   }
   if ("source" in r) {
-    const decision = r.source === "adr" || ("log" in r && r.log?.kind === "adr");
+    const decision = r.source === DECISIONS.name || ("log" in r && r.log?.kind === DECISIONS.name);
     if (decision) throw new UsageError(`${rel} needs an issue, and ${s} is a decision`);
     if (r.result === "malformed-source" || r.result === "unknown-source") throw unknown(r.source);
     if (!r.idValid) throw badId();

@@ -41,6 +41,7 @@ import {
   CROSS_LOG_ISSUE,
   INIT_TITLE,
 } from "./commit-actions.js";
+import { targetsOf, writtenLinks } from "./kind/relations.js";
 import { ASSIGNEE } from "./kind/schemas.js";
 import {
   type IssueView,
@@ -256,10 +257,7 @@ export function reachOf(read: IssuesRead, root: string): Record<string, ReachedI
     const refs =
       st === null
         ? []
-        : sorted([
-            ...st.links.map((l) => l.to).filter((to) => !to.includes(":")),
-            ...(st.duplicateOf === null ? [] : [st.duplicateOf]),
-          ]);
+        : sorted(targetsOf(read.folded, read.options, id).filter((to) => !to.includes(":")));
     reach[id] = {
       dir: eventDir(read.layout, id),
       opened: s.applied.find((a) => a.event.type === "opened")?.path ?? null,
@@ -1071,7 +1069,7 @@ export async function planLink(
   const to = resolveTarget(read, input.to, rel);
   if (to === id) throw new UsageError("an issue can't link to itself");
   const words = linkWords(read, rel, to);
-  const links = read.folded.subjects.get(id)?.state?.links ?? [];
+  const links = writtenLinks(read.folded, read.options, id);
   if (links.some((l) => l.to === to && l.rel === rel)) {
     return emptyPlan("link", view, [
       `already linked: ${view.display} ${rel} ${words.shown}; nothing written`,
@@ -1115,7 +1113,7 @@ export async function planUnlink(
   const rel = input.rel === undefined || input.rel === null ? null : checkRel(input.rel);
   const id = resolveIssue(read, input.id);
   const view = viewOf(read, id);
-  const links = read.folded.subjects.get(id)?.state?.links ?? [];
+  const links = writtenLinks(read.folded, read.options, id);
   const given = input.to.trim();
   const ofRel = (l: { rel: Rel }) => rel === null || l.rel === rel;
   let candidates = links.filter((l) => l.to === given && ofRel(l));
