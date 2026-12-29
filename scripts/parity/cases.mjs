@@ -18,6 +18,8 @@
 //   config    the config keys the case sets, as "tool:section.key" (cases.test.mjs checks that
 //             every key of the configs has one)
 
+import { MCP_CASES } from "./cases-mcp-all.mjs";
+
 const ALL = [
   "ark",
   "fixture",
@@ -2908,6 +2910,9 @@ add("issues", "close", ["close", "{issue.open}", "--no-commit"], { repos: ["ark"
 add("issues", "new", ["new", "Ship it", ...TASK, "--no-commit"], { repos: ["ark"] });
 add("adr", "note", ["note", "{decision.accepted}", "A clarification."], { repos: ["ark"] });
 add("adr", "new", ["new", "Use Rust", ...ADR_NEW, "--no-commit"], { repos: ["ark"] });
+
+// The two MCP servers: what a client sees, and what an agent is refused (cases-mcp.mjs and cases-refusals.mjs).
+CASES.push(...MCP_CASES);
 
 export const TOOLS = Object.keys(COMMANDS);
 export const REPOSITORY_GROUPS = { ALL, FIXTURES, MAIN, SOURCES, WRITES, EMPTY };

@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { applyAllowed, suggestAllowed } from "./allowed.mjs";
 import { lineDiff } from "./diff.mjs";
 import { hermeticEnv } from "./env.mjs";
+import { runDialogue } from "./mcp-client.mjs";
 import { createNormaliser } from "./normalise.mjs";
 import { render, segments, subjectsOf, textsOf } from "./observation.mjs";
 import {
@@ -23,6 +24,7 @@ import {
   stagedChanges,
   statTree,
 } from "./observe.mjs";
+import { keptOf, resolveRefs } from "./refs.mjs";
 
 const execFileP = promisify(execFile);
 
@@ -57,6 +59,8 @@ export const labelOf = (step) => {
   if (step.remove !== undefined) return `remove ${step.remove}`;
   if (step.replace !== undefined) return `edit ${step.replace}`;
   if (step.chmod !== undefined) return `chmod ${step.mode.toString(8)} ${step.chmod}`;
+  // A dialogue is one run of `<tool> mcp`; its title says which.
+  if (step.mcp !== undefined) return `${commandLine(step.tool, step.args)} (${step.mcp.title})`;
   return commandLine(step.tool, step.args);
 };
 
@@ -87,19 +91,35 @@ export function assertRunnable(side, tools) {
 /** What a side's output says when its program couldn't even start. */
 const BROKEN = /Cannot find (?:module|package)|ERR_MODULE_NOT_FOUND|ERR_REQUIRE_ESM/;
 
+/** Whether a step's arguments take a value from an earlier step. */
+const hasRef = (step) => (step.args ?? []).some((a) => typeof a !== "string");
+
+/** The step with its references in `args` and `env` resolved; a dialogue resolves its own. */
+function resolveStep(step, kept) {
+  return {
+    ...step,
+    ...(step.args === undefined ? {} : { args: resolveRefs(step.args, kept) }),
+    ...(step.env === undefined ? {} : { env: resolveRefs(step.env, kept) }),
+  };
+}
+
 /**
  * Runs the steps in a copy: each is a command of the side (or git) or a file to write. Returns the
  * outcome of each command step, in order.
  */
 async function execSteps({ side, steps, copy, caseEnv, bin, stdin }) {
   const repo = join(copy, "repo");
-  const env = hermeticEnv(
-    join(copy, "home"),
-    { ...caseEnv, ...side.env },
-    { tmp: join(copy, "tmp"), bin },
-  );
   const out = [];
-  for (const step of steps) {
+  // What earlier steps kept (`keep`), for the ones that take a value from them (refs.mjs).
+  const kept = new Map();
+  for (const given of steps) {
+    const step = given.keep === undefined && !hasRef(given) ? given : resolveStep(given, kept);
+    // A step's own variables sit between the case's and the side's.
+    const env = hermeticEnv(
+      join(copy, "home"),
+      { ...caseEnv, ...step.env, ...side.env },
+      { tmp: join(copy, "tmp"), bin },
+    );
     if (step.write !== undefined) {
       const path = join(repo, step.write);
       await mkdir(dirname(path), { recursive: true });
@@ -126,13 +146,24 @@ async function execSteps({ side, steps, copy, caseEnv, bin, stdin }) {
       continue;
     }
     const [command, ...lead] = step.tool === "git" ? ["git"] : side.commands[step.tool];
-    const r = await runProcess(command, [...lead, ...step.args], {
-      cwd: repo,
-      env,
-      stdin,
-      timeoutMs: side.timeoutMs,
-    });
-    out.push({ ...r, label: labelOf(step), tool: step.tool === "git" ? undefined : step.tool });
+    const r =
+      step.mcp === undefined
+        ? await runProcess(command, [...lead, ...step.args], {
+            cwd: repo,
+            env,
+            stdin,
+            timeoutMs: side.timeoutMs,
+          })
+        : await runDialogue(command, [...lead, ...step.args], {
+            cwd: repo,
+            env,
+            dialogue: given.mcp,
+            timeoutMs: side.timeoutMs,
+            kept,
+          });
+    const done = { ...r, label: labelOf(step), tool: step.tool === "git" ? undefined : step.tool };
+    if (given.keep !== undefined) kept.set(given.keep, keptOf(done));
+    out.push(done);
   }
   return out;
 }
@@ -174,6 +205,8 @@ async function runSide({
   }
   const failures = [];
   for (const r of ran) {
+    // What a dialogue noticed: a server that died, never answered, printed what isn't a message.
+    for (const p of r.problems ?? []) failures.push(`${r.label}: ${p}`);
     if (r.timedOut) failures.push(`${r.label} timed out`);
     else if (r.signal !== null) failures.push(`${r.label} was killed by ${r.signal}, twice`);
     else if (BROKEN.test(r.stderr))
