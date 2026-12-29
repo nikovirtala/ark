@@ -35,8 +35,23 @@ const fillStep = (step, meta) => {
       to: fill(step.to, meta),
     };
   }
-  return { ...step, args: step.args.map((a) => fill(a, meta)) };
+  return {
+    ...step,
+    args: fillDeep(step.args, meta),
+    ...(step.mcp === undefined ? {} : { mcp: fillDeep(step.mcp, meta) }),
+    ...(step.env === undefined ? {} : { env: fillDeep(step.env, meta) }),
+  };
 };
+
+/** `fill` over every string of a value made of objects, arrays and strings (a dialogue's requests). */
+export function fillDeep(value, meta) {
+  if (typeof value === "string") return fill(value, meta);
+  if (Array.isArray(value)) return value.map((v) => fillDeep(v, meta));
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fillDeep(v, meta)]));
+  }
+  return value;
+}
 
 /** Whether a step runs a command (and so has output), rather than changing a file. */
 export const runsCommand = (step) =>
