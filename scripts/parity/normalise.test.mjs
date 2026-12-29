@@ -89,7 +89,7 @@ describe("normalise: a fresh id that YAML would read as a number", () => {
   });
   it("shows an id that needs quotes and has none, and quotes that aren't needed", () => {
     assert.match(
-      make({ freshSubjects: ["12345678"] }).text("subject: 12345678"),
+      make({ freshSubjects: ["12345678"] }).content("e.yaml", "subject: 12345678"),
       /unquoted, which YAML reads as a number/,
     );
     assert.equal(
@@ -97,6 +97,15 @@ describe("normalise: a fresh id that YAML would read as a number", () => {
       'subject: "<id1>"',
     );
     assert.equal(make({ freshSubjects: ["0x12ab34"] }).text('to: "0x12ab34"'), "to: <id1>");
+  });
+  it("needs quotes in YAML only: not in a commit's trailer, nor below a Markdown file's front matter", () => {
+    const n = make({ freshSubjects: ["12345678"] });
+    assert.equal(n.text("ADR: 12345678\nADR-Event: proposed"), "ADR: <id1>\nADR-Event: proposed");
+    assert.equal(
+      n.content("d.md", '---\nid: "12345678"\n---\nIssue: 12345678\n'),
+      "---\nid: <id1>\n---\nIssue: <id1>\n",
+    );
+    assert.match(n.content("d.md", "---\nid: 12345678\n---\n"), /unquoted/);
   });
   it("keeps the quotes of JSON", () => {
     assert.equal(make({ freshSubjects: ["1e234567"] }).text('"id": "1e234567"'), '"id": "<id1>"');

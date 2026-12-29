@@ -188,16 +188,17 @@ export function createNormaliser({
     return `<${cls}${table.get(key)}>`;
   };
 
-  function replaceFresh(text, number) {
+  function replaceFresh(text, number, yaml = false) {
     // A YAML value that is a fresh id is quoted when the id reads as a number (`1e234567`), and
-    // only then: the quotes go with the id, and an id that needs them and has none is marked.
+    // only then: the quotes go with the id, and in YAML an id that needs them and has none is
+    // marked. Other text with the same form, such as a commit's `ADR: <id>`, needs no quotes.
     const unquoted = text.replace(
       /(?<=^[ \t]*(?:[A-Za-z_][\w-]*: |- ))("?)([0-9a-hjkmnp-tv-z]{8})\1$/gm,
       (m, q, id) => {
         if (!subjects.has(id)) return m;
         const needs = yamlReadsAsNumber(id);
         if (needs && q === '"') return id;
-        if (needs && q === "") return `${id} (unquoted, which YAML reads as a number)`;
+        if (needs && q === "" && yaml) return `${id} (unquoted, which YAML reads as a number)`;
         return m;
       },
     );
@@ -265,6 +266,16 @@ export function createNormaliser({
   return {
     /** Normalises a text, numbering placeholders by first appearance across all calls. */
     text: (text, tool) => replaceFresh(replaceFixed(text, tool), numbered),
+    /** Like `text` for a file's content: a YAML file, and the front matter of a Markdown one, are YAML. */
+    content: (path, text) => {
+      const fixed = replaceFixed(text);
+      if (/\.ya?ml$/.test(path)) return replaceFresh(fixed, numbered, true);
+      const front = path.endsWith(".md") ? /^---\n[\s\S]*?\n---\n/.exec(fixed)?.[0] : undefined;
+      if (front === undefined) return replaceFresh(fixed, numbered);
+      return (
+        replaceFresh(front, numbered, true) + replaceFresh(fixed.slice(front.length), numbered)
+      );
+    },
     /** Like `text` but with every placeholder unnumbered: a sort key that doesn't depend on ids. */
     sortKey: (text) => replaceFresh(replaceFixed(text), (cls) => `<${cls}>`),
   };

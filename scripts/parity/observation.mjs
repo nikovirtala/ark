@@ -101,7 +101,7 @@ export function segments(raw, n) {
     const first = [...list].sort(byKey);
     for (const f of first) {
       n.text(f.path);
-      if (f.text !== undefined) n.text(f.text);
+      if (f.text !== undefined) n.content(f.path, f.text);
     }
     const numbered = (a, b) => {
       const [x, y] = [n.text(a.path), n.text(b.path)];
@@ -111,7 +111,7 @@ export function segments(raw, n) {
       const path = n.text(f.path);
       const lines = [`${f.status} ${f.mode ?? f.type} ${path}`];
       if (f.type === "link") lines.push(`  -> ${n.text(f.target)}`);
-      if (f.text !== undefined) lines.push(block(`content of ${path}`, n.text(f.text)));
+      if (f.text !== undefined) lines.push(block(`content of ${path}`, n.content(f.path, f.text)));
       if (f.base64 !== undefined) lines.push(`  base64: ${f.base64}`);
       if (f.status === "A") {
         const times = eventTimes(f.path, f.text);
