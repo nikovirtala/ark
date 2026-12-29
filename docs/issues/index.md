@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
+| ?126 | [ark-package/1.4 Let kinds declare relations, and resolve links in ledger](items/e0q7ta55-1-4-let-kinds-declare-relations-and-resolve-links-in-ledger.md) | nikovirtala@users.noreply.github.com |  | 2026-12-29 |
 | ?131 | [ark-package/2.3 Take a deployment patch through both channels](items/e7m2wdbt-2-3-take-a-deployment-patch-through-both-channels.md) | nikovirtala@users.noreply.github.com | needs-niko | 2026-12-29 |
 
 ## Ready
@@ -63,7 +64,6 @@
 | ?113 | [Design the hosted server and how its writes become pull requests](items/bwc2dr9k-design-the-hosted-server-and-how-its-writes-become-pull.md) |  |  | 2026-12-23 |
 | ?115 | [Say when a proposal supersedes a decision that isn't accepted](items/wwnkepxx-say-when-a-proposal-supersedes-a-decision-that-isnt-accepted.md) |  | type:bug | 2026-12-26 |
 | ?125 | [ark-package/1.2 Compare the servers and the refusals with 0.12.0](items/9hnttbk1-1-2-compare-the-servers-and-the-refusals-with-0-12-0.md) |  |  | 2026-12-28 |
-| ?126 | [ark-package/1.4 Let kinds declare relations, and resolve links in ledger](items/e0q7ta55-1-4-let-kinds-declare-relations-and-resolve-links-in-ledger.md) |  |  | 2026-12-28 |
 | ?176 | [A 2025-era client's name is lost behind createMcpHandler's stateless leg](items/80wjaetd-a-2025-era-clients-name-is-lost-behind-createmcphandlers.md) |  |  | 2026-12-28 |
 | ?178 | [Decide whether @nikovirtala/ledger is promoted to latest](items/e6t20p1g-decide-whether-nikovirtala-ledger-is-promoted-to-latest.md) |  |  | 2026-12-28 |
 | ?180 | [Close the five-minute window in promote.mjs's packument reads](items/qedthxzp-close-the-five-minute-window-in-promote-mjss-packument-reads.md) |  |  | 2026-12-28 |
