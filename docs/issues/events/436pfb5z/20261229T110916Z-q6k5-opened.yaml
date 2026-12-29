@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB0QTZN611NM8MXV9090Q6K5
+subject: 436pfb5z
+type: opened
+at: 2026-12-29T11:09:16Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: promote.mjs names packages/issues/dist/cli.js
+  template: task
+  template_version: 1
