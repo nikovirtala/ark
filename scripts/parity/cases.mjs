@@ -2633,6 +2633,269 @@ scenario(
   { repos: ["fixture"], json: "both" },
 );
 
+// ---- commands on several targets, globs, labels or relations -------------------------------
+// A command that works on several of something must be seen working on several: each of these
+// was broken in a build, on all but the first, and went unnoticed with cases of one.
+// adr accept of a decision that supersedes two, each with two globs.
+add("adr", "accept", ["accept", "{fx.decision.merger}"], {
+  repos: [...WRITES, "fixture-no-config"],
+});
+add("adr", "accept", ["accept", "{fx.decision.merger}", "--copy-scope"], { repos: WRITES });
+add("adr", "accept", ["accept", "{fx.decision.merger}", "--no-copy-scope"], { repos: ["fixture"] });
+add("adr", "accept", ["accept", "{fx.decision.merger}", "--no-commit"], { repos: ["fixture"] });
+add("adr", "show", ["show", "{fx.decision.merger}", "--history"], { repos: FIXTURES });
+add("adr", "show", ["show", "{fx.decision.pairA}", "--history"], { repos: ["fixture"] });
+scenario(
+  "adr",
+  "accept",
+  ["accept", "--copy-scope"],
+  [
+    T("adr", "accept", "{fx.decision.merger}", "--copy-scope"),
+    T("adr", "show", "{fx.decision.pairA}"),
+    T("adr", "show", "{fx.decision.pairB}"),
+    T("adr", "for", "src/app.ts", "lib/index.ts", "scripts/run.sh"),
+  ],
+  { repos: ["fixture"], json: "both" },
+);
+// unlink with several relations to one target, and of an implements link, without --rel.
+add("issues", "unlink", ["unlink", "{fx.issue.related}", "{fx.issue.c1}"], { repos: ["fixture"] });
+add("issues", "unlink", ["unlink", "{fx.issue.related}", "{fx.issue.c1}", "--rel", "relates-to"], {
+  repos: WRITES,
+});
+add("issues", "unlink", ["unlink", "{fx.issue.related}", "{fx.issue.c1}", "--rel", "depends-on"], {
+  repos: ["fixture"],
+});
+add("issues", "unlink", ["unlink", "{fx.issue.related}", "{fx.decision.base}"], { repos: WRITES });
+add("issues", "unlink", ["unlink", "{fx.issue.related}", "adr:{fx.decision.base}"], {
+  repos: ["fixture"],
+});
+add("issues", "unlink", ["unlink", "{fx.issue.related}", "{fx.decision.base.n}"], {
+  repos: ["fixture"],
+});
+add("issues", "unlink", ["unlink", "{fx.issue.leaf}", "{fx.decision.base.n}"], {
+  repos: ["fixture"],
+});
+add("issues", "show", ["show", "{fx.issue.related}", "--history"], { repos: FIXTURES });
+// ready with issues that hold more than one of the priority labels.
+for (const priority of [
+  '["area:ui", "priority:high", "type:bug"]',
+  '["type:feature", "type:bug", "area:ui"]',
+]) {
+  scenario(
+    "issues",
+    "ready",
+    ["ready"],
+    [
+      REPLACE(
+        CONFIG.issues,
+        'exclusive = ["priority", "type"]',
+        `exclusive = ["priority", "type"]\npriority = ${priority}`,
+      ),
+      T("issues", "ready"),
+      T("issues", "ready", "--label", "type:bug"),
+      T("issues", "ready", "--limit", "2"),
+    ],
+    { repos: ["fixture"], json: "both", config: ["issues:labels.priority"] },
+  );
+}
+// link to a decision named adr:<number>, and implements of a decision that isn't in force.
+add(
+  "issues",
+  "link",
+  ["link", "{fx.issue.c1}", "adr:{fx.decision.base.n}", "--rel", "implements"],
+  { repos: [...WRITES, "fixture-shallow", "fixture-index-shallow"] },
+);
+add(
+  "issues",
+  "link",
+  ["link", "{fx.issue.c1}", "adr:ADR-{fx.decision.base.n}", "--rel", "implements"],
+  { repos: ["fixture"] },
+);
+add("issues", "link", ["link", "{fx.issue.c1}", "adr:999", "--rel", "implements"], {
+  repos: ["fixture"],
+});
+add(
+  "issues",
+  "link",
+  ["link", "{fx.issue.c1}", "adr:{fx.decision.base.n}", "--rel", "depends-on"],
+  { repos: ["fixture"] },
+);
+add("issues", "link", ["link", "{fx.issue.c1}", "{fx.decision.v1}", "--rel", "implements"], {
+  repos: WRITES,
+});
+add(
+  "issues",
+  "link",
+  ["link", "{fx.issue.c1}", "{fx.decision.deprecated}", "--rel", "implements"],
+  { repos: WRITES },
+);
+add("issues", "link", ["link", "{fx.issue.c1}", "{fx.decision.rejected}", "--rel", "implements"], {
+  repos: ["fixture"],
+});
+add("issues", "show", ["show", "{fx.issue.lateImpl}"], { repos: FIXTURES });
+add("issues", "verify", ["verify", "--format", "json"], { repos: ["fixture"], json: false });
+// adr supersede that would close a cycle through a chain.
+add("adr", "supersede", ["supersede", "{fx.decision.v3}", "--by", "{fx.decision.v1}"], {
+  repos: WRITES,
+});
+add("adr", "supersede", ["supersede", "{fx.decision.v3}", "--by", "{fx.decision.v2}"], {
+  repos: ["fixture"],
+});
+add("adr", "supersede", ["supersede", "{fx.decision.pairA}", "--by", "{fx.decision.pairB}"], {
+  repos: WRITES,
+});
+scenario(
+  "adr",
+  "supersede",
+  ["supersede"],
+  [
+    T("adr", "supersede", "{fx.decision.pairA}", "--by", "{fx.decision.pairB}"),
+    T("adr", "supersede", "{fx.decision.pairB}", "--by", "{fx.decision.pairA}"),
+  ],
+  { repos: ["fixture"], json: "both" },
+);
+// The other writes of this kind, found by going through them: several of the same option.
+add("issues", "assign", ["assign", "{fx.issue.many}", "--add", "carol", "--add", "dave"], {
+  repos: WRITES,
+});
+add("issues", "assign", ["assign", "{fx.issue.many}", "--remove", "alice", "--remove", "bob"], {
+  repos: WRITES,
+});
+add(
+  "issues",
+  "assign",
+  ["assign", "{fx.issue.many}", "--add", "carol", "--add", "dave", "--remove", "bob"],
+  { repos: ["fixture"] },
+);
+add("issues", "label", ["label", "{fx.issue.many}", "--add", "area:docs", "--add", "type:bug"], {
+  repos: WRITES,
+});
+add(
+  "issues",
+  "label",
+  ["label", "{fx.issue.many}", "--remove", "area:api", "--remove", "area:ui"],
+  { repos: WRITES },
+);
+add(
+  "issues",
+  "label",
+  ["label", "{fx.issue.many}", "--add", "priority:low", "--add", "priority:high"],
+  { repos: ["fixture"] },
+);
+add("issues", "scope", ["scope", "{fx.issue.leaf}", "--add", "lib/**", "--add", "scripts/*.sh"], {
+  repos: WRITES,
+});
+add(
+  "issues",
+  "scope",
+  ["scope", "{fx.issue.leaf}", "--set", "a/**", "--set", "b/**", "--remove", "a/**"],
+  { repos: ["fixture"] },
+);
+scenario(
+  "issues",
+  "scope",
+  ["scope", "--remove"],
+  [
+    T(
+      "issues",
+      "scope",
+      "{fx.issue.leaf}",
+      "--set",
+      "lib/**",
+      "--set",
+      "scripts/*.sh",
+      "--set",
+      "src/**",
+    ),
+    T("issues", "scope", "{fx.issue.leaf}", "--remove", "lib/**", "--remove", "scripts/*.sh"),
+  ],
+  { repos: ["fixture"], json: "both" },
+);
+add(
+  "adr",
+  "scope",
+  ["scope", "{fx.decision.pairA}", "--remove", "src/app.ts", "--remove", "src/util.ts"],
+  { repos: WRITES },
+);
+add("adr", "scope", ["scope", "{fx.decision.pairA}", "--add", "lib/**", "--add", "scripts/*.sh"], {
+  repos: WRITES,
+});
+add(
+  "adr",
+  "scope",
+  [
+    "scope",
+    "{fx.decision.pairB}",
+    "--add",
+    "src/**",
+    "--remove",
+    "lib/**",
+    "--remove",
+    "scripts/*.sh",
+  ],
+  { repos: ["fixture"] },
+);
+add("adr", "for", ["for", "src/app.ts", "src/util.ts", "lib/index.ts", "scripts/run.sh"], {
+  repos: FIXTURES,
+});
+add("issues", "for", ["for", "src/app.ts", "src/util.ts", "lib/index.ts", "scripts/run.sh"], {
+  repos: FIXTURES,
+});
+add(
+  "issues",
+  "new",
+  [
+    "new",
+    "Ship it",
+    ...TASK,
+    "--depends-on",
+    "{fx.issue.c1}",
+    "--depends-on",
+    "{fx.issue.c2}",
+    "--depends-on",
+    "{fx.issue.leaf}",
+  ],
+  { repos: WRITES },
+);
+add(
+  "issues",
+  "new",
+  ["new", "Ship it", ...TASK, "--label", "area:a", "--label", "area:b", "--label", "type:bug"],
+  { repos: ["fixture"] },
+);
+add(
+  "issues",
+  "new",
+  ["new", "Ship it", ...TASK, "--depends-on", "{fx.issue.c1}", "--depends-on", "{fx.issue.c1}"],
+  { repos: ["fixture"] },
+);
+add(
+  "adr",
+  "new",
+  [
+    "new",
+    "Use Rust",
+    ...ADR_NEW,
+    "--supersedes",
+    "{fx.decision.pairA}",
+    "--supersedes",
+    "{fx.decision.pairA}",
+  ],
+  { repos: ["fixture"] },
+);
+add("issues", "sources", ["sources", "fetch", "{source.name}", "{source.name}"], {
+  repos: SOURCES,
+});
+add("adr", "sources", ["sources", "fetch", "{source.name}", "nosuch"], { repos: SOURCES });
+add("issues", "init", ["init", "--template", "bug", "--template", "bug"], { repos: ["empty"] });
+add("adr", "init", ["init", "--harness", "claude"], { repos: ["empty"] });
+add(
+  "issues",
+  "init",
+  ["init", "--setup", "--force", "claude.mcp.issues", "--force", "kiro.mcp.issues"],
+  { repos: ["fixture"], before: [{ tool: "issues", args: ["init", "--setup", "--no-commit"] }] },
+);
+
 // A few writes on ark itself: the real logs, in their real shape.
 add("issues", "comment", ["comment", "{issue.open}", "A comment."], { repos: ["ark"] });
 add("issues", "close", ["close", "{issue.open}", "--no-commit"], { repos: ["ark"] });

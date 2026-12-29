@@ -368,4 +368,141 @@ describe("a change in the candidate's build is found", () => {
     );
     assert.match(report, /^\+.*--section goal is given two times/m);
   });
+  // The third review: commands on several targets, globs, labels or relations, broken on all
+  // but the first.
+  const BUILT = {
+    // Each: [package, text in the built code, its replacement]. The texts are in BUILT_TEXTS
+    // below, where a move of the code shows first.
+    acceptFirstOnly: [
+      "adr",
+      "for (const target of view.declared_supersedes) {",
+      "for (const target of view.declared_supersedes.slice(0, 1)) {",
+    ],
+    copyFirstGlob: [
+      "adr",
+      "for (const g of extra) globs.add(g);",
+      "for (const g of extra.slice(0, 1)) globs.add(g);",
+    ],
+    unlinkFirst: [
+      "issues",
+      "if (candidates.length > 1) throw",
+      "if (candidates.length > 99) throw",
+    ],
+    unlinkNoImplements: [
+      "issues",
+      'for (const r of rel === null ? ["depends-on", "implements"] : [rel])',
+      'for (const r of rel === null ? ["depends-on"] : [rel])',
+    ],
+    readyFirstLabel: [
+      "issues",
+      "return ranks.length === 0 ? priority.length : Math.min(...ranks);",
+      "return ranks.length === 0 ? priority.length : ranks[0];",
+    ],
+    adrNumberAsTyped: [
+      "issues",
+      `if (name === "adr") return \`adr:${interp("resolveDecision(read, rest)")}\`;`,
+      `if (name === "adr") return \`adr:${interp("rest")}\`;`,
+    ],
+    noEffective: [
+      "issues",
+      'found.status === "superseded" && found.effective',
+      'found.status === "superseded!" && found.effective',
+    ],
+    deprecatedInForce: [
+      "issues",
+      'if (rel === "implements" && found.status !== "accepted") {',
+      'if (rel === "implements" && found.status !== "accepted" && found.status !== "deprecated") {',
+    ],
+    shortCycle: [
+      "adr",
+      "if (by === id || target.chain.includes(id)) {",
+      "if (by === id || target.chain.slice(0, 2).includes(id)) {",
+    ],
+  };
+  const breaking = (key) => (b) => b.change(...BUILT[key]);
+
+  it("adr accept that supersedes only the first of two", async () => {
+    const report = await mutated(
+      breaking("acceptFirstOnly"),
+      only("adr", ["accept", "{fx.decision.merger}"]),
+    );
+    assert.match(report, /command: adr accept [0-9a-z]{8}/);
+    assert.match(report, /^-\| Superseded ADR-\d+ \([0-9a-z]{8}\): Use pair B$/m);
+  });
+
+  it("adr accept --copy-scope that copies only the first of two globs", async () => {
+    const report = await mutated(
+      breaking("copyFirstGlob"),
+      only("adr", ["accept", "{fx.decision.merger}", "--copy-scope"]),
+    );
+    assert.match(
+      report,
+      /^-\| Copied scope from .*: lib\/\*\*, scripts\/\*\.sh, src\/app\.ts, src\/util\.ts$/m,
+    );
+  });
+
+  it("unlink that takes the first of several relations without --rel", async () => {
+    const report = await mutated(
+      breaking("unlinkFirst"),
+      only("issues", ["unlink", "{fx.issue.related}", "{fx.issue.c1}"]),
+    );
+    assert.match(
+      report,
+      /^-\| issues: error: \?\d+ has several relations to [0-9a-z]{8} \(depends-on, relates-to\); give --rel$/m,
+    );
+  });
+
+  it("unlink of an implements link without --rel", async () => {
+    const report = await mutated(
+      breaking("unlinkNoImplements"),
+      only("issues", ["unlink", "{fx.issue.related}", "{fx.decision.base.n}"]),
+    );
+    assert.match(report, /command: issues unlink [0-9a-z]{8} 1/);
+    assert.match(report, /^-\| unlinked \?\d+: Many relations$/m);
+  });
+
+  it("ready that ranks an issue by its first priority label", async () => {
+    // "Two priorities" holds area:ui and type:feature (listed sorted): its first label is the one
+    // that ranks lowest here.
+    const order = 'priority = ["type:feature", "type:bug", "area:ui"]';
+    const selected = CASES.filter(
+      (c) => c.command === "ready" && (c.steps ?? []).some((s) => s.to?.includes(order)),
+    ).map((c) => ({ ...c, repos: ["fixture"] }));
+    assert.equal(selected.length, 1);
+    const report = await mutated(breaking("readyFirstLabel"), selected);
+    assert.match(report, /^-\| \?\d+ +open +Two priorities {2}\[area:ui, type:feature\]$/m);
+  });
+
+  it("link adr:<number> --rel implements that keeps the number as typed", async () => {
+    const report = await mutated(
+      breaking("adrNumberAsTyped"),
+      only("issues", ["link", "{fx.issue.c1}", "adr:{fx.decision.base.n}", "--rel", "implements"]),
+    );
+    assert.match(report, /^-\| linked \?\d+: Write the notes$/m);
+    assert.match(report, /^\+\| not linked \?\d+: Write the notes$/m);
+  });
+
+  it("the implements-unaccepted warning without the decision in force, for one that is superseded", async () => {
+    const report = await mutated(breaking("noEffective"), only("issues", ["verify"]));
+    assert.match(
+      report,
+      /^-.*which is superseded; the decision in force is adr:[0-9a-z]{8} \[issue\/implements-unaccepted\]/m,
+    );
+  });
+
+  it("no implements-unaccepted warning for a decision that is deprecated", async () => {
+    const report = await mutated(breaking("deprecatedInForce"), only("issues", ["verify"]));
+    assert.match(report, /^-.*which is deprecated \[issue\/implements-unaccepted\]/m);
+  });
+
+  it("adr supersede that misses a cycle through a chain", async () => {
+    const report = await mutated(
+      breaking("shortCycle"),
+      only("adr", ["supersede", "{fx.decision.v3}", "--by", "{fx.decision.v1}"]),
+    );
+    assert.match(
+      report,
+      /^-.*supersession cycle: [0-9a-z]{8} → [0-9a-z]{8} → [0-9a-z]{8} → [0-9a-z]{8}/m,
+    );
+  });
 });

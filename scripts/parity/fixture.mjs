@@ -231,6 +231,23 @@ export async function buildFixture({ dir, baseline }) {
   await propose("cross", "Use a shared platform");
   // A proposal that replaces a decision that has a scope, for accept --copy-scope.
   await propose("replacer", "Use Aurora", ["--supersedes", d.base]);
+  // Two accepted decisions with two globs each, and a proposal that replaces both, for
+  // accept and accept --copy-scope on more than one decision and more than one glob.
+  await propose("pairA", "Use pair A");
+  await propose("pairB", "Use pair B");
+  await b.tool("adr", ["accept", d.pairA, "--commit"]);
+  await b.tool("adr", ["accept", d.pairB, "--commit"]);
+  await b.tool("adr", [
+    "scope",
+    d.pairA,
+    "--set",
+    "src/app.ts",
+    "--set",
+    "src/util.ts",
+    "--commit",
+  ]);
+  await b.tool("adr", ["scope", d.pairB, "--set", "lib/**", "--set", "scripts/*.sh", "--commit"]);
+  await propose("merger", "Use one pair", ["--supersedes", d.pairA, "--supersedes", d.pairB]);
   await propose("badlinks", "Use feature flags");
   await propose("malformed", "Has events that aren't events");
   await propose("newer", "Has an event of a newer schema");
@@ -296,6 +313,15 @@ export async function buildFixture({ dir, baseline }) {
   await open("bug", "Crash on save", ["--label", "type:bug"]);
   await open("many", "Many things", ["--label", "area:api", "--label", "area:ui"]);
   await b.tool("issues", ["assign", i.many, "--set", "alice", "--set", "bob", "--commit"]);
+  // An issue with labels of two priorities (with [labels] priority set), and one with several
+  // relations to one issue and one decision, for unlink without --rel.
+  await open("twoPriorities", "Two priorities", ["--label", "type:feature", "--label", "area:ui"]);
+  await open("related", "Many relations", ["--depends-on", i.c1]);
+  await b.tool("issues", ["link", i.related, i.c1, "--rel", "relates-to", "--commit"]);
+  await b.tool("issues", ["link", i.related, d.base, "--rel", "implements", "--commit"]);
+  await b.tool("issues", ["link", i.related, d.base, "--rel", "relates-to", "--commit"], {
+    fail: true,
+  });
 
   // Subjects for the hand-written events (their own opened events come from the tool).
   await open("cycleA", "Cycle A");
@@ -354,6 +380,9 @@ export async function buildFixture({ dir, baseline }) {
     "Same as the duplicate.",
   );
   await issue(i.lateImpl, "linked", { to: `adr:${d.proposed}`, rel: "implements" });
+  // implements to a decision that is superseded, and to one that is deprecated.
+  await issue(i.lateImpl, "linked", { to: `adr:${d.v1}`, rel: "implements" });
+  await issue(i.lateImpl, "linked", { to: `adr:${d.deprecated}`, rel: "implements" });
   await issue(i.unknownType, "frobnicated", { power: "9000" });
   await decision(d.loopA, "superseded", { by: d.loopB });
   await decision(d.loopB, "superseded", { by: d.loopA });
