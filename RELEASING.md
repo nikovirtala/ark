@@ -193,8 +193,8 @@ The version PR is opened with `GITHUB_TOKEN`, so it doesn't start CI by itself. 
   ```sh
   PUBLISHED_PACKAGES='[{"name":"@nikovirtala/adr","version":"<version>"},{"name":"@nikovirtala/issues","version":"<version>"}]' node scripts/bump-ark-pins.mjs
   pnpm build
-  node packages/adr/dist/cli.js init --setup --no-commit
-  node packages/issues/dist/cli.js init --setup --no-commit
+  pnpm exec adr init --setup --no-commit
+  pnpm exec issues init --setup --no-commit
   ```
 
   List only the packages the first attempt published, with the versions from the version PR.

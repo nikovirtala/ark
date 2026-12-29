@@ -29,9 +29,12 @@ const ledgerEntry = new URL("packages/ledger/dist/index.js", root);
 const bins = ["adr", "issues"].map((tool) => ({
   tool,
   bin: new URL(`node_modules/.bin/${tool}`, root),
-  dist: new URL(`packages/${tool}/dist/cli.js`, root),
 }));
-if (!existsSync(ledgerEntry) || bins.some((b) => !existsSync(b.bin) || !existsSync(b.dist))) {
+// pnpm links the bin of a workspace package before the package is built, so a bin that exists may
+// still have nothing behind it. Running it is the test, whatever file the package builds it from.
+const runs = (bin) =>
+  spawnSync(fileURLToPath(bin), ["--version"], { stdio: "ignore" }).status === 0;
+if (!existsSync(ledgerEntry) || bins.some((b) => !existsSync(b.bin) || !runs(b.bin))) {
   const tools = bins.map((b) => b.tool).join(" and ");
   if (ifBuilt) {
     console.error(`git-hooks: ${tools} not built yet; skipping hook install (run pnpm build)`);

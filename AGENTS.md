@@ -90,7 +90,7 @@ vitest runs one file's tests one after another in one worker. A file that takes 
 
 ## Review findings
 
-ark tracks its open work in `docs/issues/` with its own `issues` tool (`node packages/issues/dist/cli.js` after `pnpm build`). Code reviews use it for findings that don't block:
+ark tracks its open work in `docs/issues/` with its own `issues` tool (`pnpm exec issues` after `pnpm build`). Code reviews use it for findings that don't block:
 
 - High and medium findings block the review and are fixed in the pull request.
 - Fix a low finding in the pull request only when it's a one-line change to code the pull request already touches. Otherwise the reviewer files it as an issue in the same pull request, with the evidence, scope globs on the affected files, a Done when, and a `relates-to` link to the issue the pull request works on.

@@ -9,8 +9,8 @@
 - [ ] `pnpm lint`
 - [ ] `pnpm build`
 - [ ] `pnpm check` (lint, build, test)
-- [ ] `node packages/adr/dist/cli.js verify` prints `No findings.`
-- [ ] `node packages/issues/dist/cli.js verify` reports 0 errors
+- [ ] `pnpm exec adr verify` prints `No findings.`
+- [ ] `pnpm exec issues verify` reports 0 errors
 
 ## Documentation
 

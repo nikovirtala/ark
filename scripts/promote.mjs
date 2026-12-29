@@ -512,13 +512,17 @@ export function githubRingReader(ring, env, fetchImpl = fetch) {
   };
 }
 
-/** Open issues of ark's log that name `needle`, from the issues CLI of this workspace. */
+/**
+ * Open issues of ark's log that name `needle`, from the `issues` that the install of `cwd` links
+ * into node_modules/.bin (what `pnpm exec issues` runs, without needing pnpm on the PATH). By name,
+ * so that moving the tool's files changes nothing here; it is built by the workflow's `pnpm build`.
+ */
 export function openIssues(needle, cwd) {
-  const run = spawnSync(
-    process.execPath,
-    ["packages/issues/dist/cli.js", "search", needle, "--json"],
-    { cwd, encoding: "utf8" },
-  );
+  const run = spawnSync(`${cwd}/node_modules/.bin/issues`, ["search", needle, "--json"], {
+    cwd,
+    encoding: "utf8",
+  });
+  if (run.error) throw new Error(`issues search didn't run: ${run.error.message}`);
   if (run.status !== 0) throw new Error(`issues search exited with ${run.status}`);
   return JSON.parse(run.stdout).results.map((r) => ({
     display: String(r.issue.display),

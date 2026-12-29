@@ -1,7 +1,8 @@
 /** Test-only helpers for spawning the built `issues` binary on temp repos. */
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { chmod, mkdir, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Actor } from "@nikovirtala/ledger";
@@ -16,11 +17,18 @@ export function requireBuilt(path: string): string {
   return path;
 }
 
-/** `packages/issues/dist/cli.js`, built by `pnpm build` before the tests run. */
+/** This package's `dist/cli.js`, built by `pnpm build` before the tests run. */
 export const CLI = fileURLToPath(new URL("../../dist/cli.js", import.meta.url));
 
-/** The workspace's `packages/adr/dist/cli.js`, for tests where both tools' hooks run. */
-export const ADR_CLI = fileURLToPath(new URL("../../../adr/dist/cli.js", import.meta.url));
+/**
+ * The built `adr` of the workspace package that issues depends on, found by its package name and
+ * the `bin` in its manifest, for tests where both tools' hooks run.
+ */
+export const ADR_CLI = (() => {
+  const manifest = createRequire(import.meta.url).resolve("@nikovirtala/adr/package.json");
+  const { bin } = JSON.parse(readFileSync(manifest, "utf8")) as { bin: { adr: string } };
+  return join(dirname(manifest), bin.adr);
+})();
 
 export interface IssuesRun {
   readonly status: number | null;
