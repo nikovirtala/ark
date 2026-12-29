@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB0RS56K4CDK5G833E2TFCA3
+subject: e0q7ta55
+type: closed
+at: 2026-12-29T11:25:45Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Property tests over generated logs of two example kinds (tasks and notes): packages/ledger/src/relations/resolve.properties.test.ts finds every link forwards that the steps give and no other, finds each link that leads to a record of the repository backwards and none that isn't there, and gives the same result for every order of the files and of the logs. Tests for a missing target, a wrong kind, one too many, a link removed and added again, a stand-in chain, a stand-in cycle, targets in a source that is read, unread and unknown, and a target of a kind that isn't registered: packages/ledger/src/relations/resolve.test.ts. adr's and issues' declarations are checked against their event schemas, in both directions, by relationSchemaProblems in packages/adr/src/kind/relations.test.ts and packages/issues/src/kind/relations.test.ts, and against adr's and issues' own projections of ark's logs and of generated logs. No test of adr or issues is changed: the pull request adds test files and changes only kind.ts in each package."
+data:
+  resolution: done
