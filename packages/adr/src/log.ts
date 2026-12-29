@@ -195,7 +195,7 @@ export function resolveDecision(read: DecisionsRead, input: string): string {
         `decision numbers are unavailable (${unavailableReason(read.numbering)}); use the decision's id instead of ${shown}`,
       );
     case "not-found":
-      throw new UsageError(`unknown decision ${input.trim()}`);
+      throw new UsageError(`unknown decisions ${input.trim()}`);
   }
 }
 
