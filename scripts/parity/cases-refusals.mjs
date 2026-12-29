@@ -66,9 +66,18 @@ export const adrAnswers = ({
   others: !decide ? "rpc-error" : "ok",
   // Writes the own-proposal rule and the scope rule judge: another person's proposal, an accepted decision.
   rescope: decide ? "ok" : "refused",
+  // The text each refusal holds: the rule of a refusal, or the reason that a tool isn't listed.
+  acceptSays: !decide
+    ? "is not available: [policy] mcp_can_decide is false"
+    : accept
+      ? "decision/agent-accepted"
+      : undefined,
+  othersSays: !decide ? "is not available: [policy] mcp_can_decide is false" : undefined,
+  rescopeSays: decide ? undefined : "decision/mcp-cannot-decide",
   // `adr_update_draft` of a proposal of someone else's: refused unless deciding is allowed and
   // the proposal is still a proposal (accepting it first makes it something to refuse for another reason).
   update: decide && accept ? "ok" : "refused",
+  updateSays: decide ? undefined : "decision/mcp-cannot-decide",
 });
 
 const flags = (json) => (json ? ["--json"] : []);
@@ -78,15 +87,36 @@ for (const [label, policy] of COMBINATIONS.adr) {
   const answers = adrAnswers(policy);
   const d = new Dialogue(`an agent under ${label}`);
   d.request("tools/list");
-  d.call("adr_accept", { id: "{fx.decision.proposed}" }, answers.accept);
-  d.call("adr_reject", { id: "{fx.decision.replacer}", reason: "No." }, answers.others);
-  d.call("adr_deprecate", { id: "{fx.decision.v3}", reason: "Old." }, answers.others);
-  d.call("adr_supersede", { id: "{fx.decision.base}", by: "{fx.decision.pairA}" }, answers.others);
-  d.call("adr_withdraw", { id: "{fx.decision.merger}", reason: "No." }, answers.rescope);
+  d.call("adr_accept", { id: "{fx.decision.proposed}" }, answers.accept, answers.acceptSays);
+  d.call(
+    "adr_reject",
+    { id: "{fx.decision.replacer}", reason: "No." },
+    answers.others,
+    answers.othersSays,
+  );
+  d.call(
+    "adr_deprecate",
+    { id: "{fx.decision.v3}", reason: "Old." },
+    answers.others,
+    answers.othersSays,
+  );
+  d.call(
+    "adr_supersede",
+    { id: "{fx.decision.base}", by: "{fx.decision.pairA}" },
+    answers.others,
+    answers.othersSays,
+  );
+  d.call(
+    "adr_withdraw",
+    { id: "{fx.decision.merger}", reason: "No." },
+    answers.rescope,
+    answers.rescopeSays,
+  );
   d.call(
     "adr_update_draft",
     { id: "{fx.decision.proposed}", sections: { context: "x" } },
     answers.update,
+    answers.updateSays,
   );
   add({
     tool: "adr",
@@ -95,13 +125,38 @@ for (const [label, policy] of COMBINATIONS.adr) {
   });
 
   const r = new Dialogue(`an agent rescopes under ${label}`);
-  r.call("adr_scope", { id: "{fx.decision.pairB}", set: ["lib/**"] }, answers.rescope);
-  r.call("adr_scope", { id: "{fx.decision.pairA}", add: ["docs/**"] }, answers.rescope);
-  r.call("adr_scope", { id: "{fx.decision.deprecated}", set: ["src/**"] }, answers.rescope);
+  r.call(
+    "adr_scope",
+    { id: "{fx.decision.pairB}", set: ["lib/**"] },
+    answers.rescope,
+    answers.rescopeSays,
+  );
+  r.call(
+    "adr_scope",
+    { id: "{fx.decision.pairA}", add: ["docs/**"] },
+    answers.rescope,
+    answers.rescopeSays,
+  );
+  r.call(
+    "adr_scope",
+    { id: "{fx.decision.deprecated}", set: ["src/**"] },
+    answers.rescope,
+    answers.rescopeSays,
+  );
   r.call("adr_scope", { id: "{fx.decision.v1}", set: ["src/**"] }, "refused");
   r.call("adr_scope", { id: "{fx.decision.rejected}", set: ["src/**"] }, "refused");
-  r.call("adr_scope", { id: "{fx.decision.proposed}", set: ["src/**"] }, answers.rescope);
-  r.call("adr_scope", { id: "{fx.decision.merger}", remove: ["lib/**"] }, answers.rescope);
+  r.call(
+    "adr_scope",
+    { id: "{fx.decision.proposed}", set: ["src/**"] },
+    answers.rescope,
+    answers.rescopeSays,
+  );
+  r.call(
+    "adr_scope",
+    { id: "{fx.decision.merger}", remove: ["lib/**"] },
+    answers.rescope,
+    answers.rescopeSays,
+  );
   add({
     tool: "adr",
     title: `adr mcp: rescoping accepted, deprecated, superseded and other people's decisions under ${label}`,
@@ -185,16 +240,18 @@ for (const decide of [false, true]) {
   for (const [who, env, kind] of PEOPLE) {
     const allowed = kind === "owner" || decide;
     const answer = allowed ? "ok" : "refused";
+    const says = allowed ? undefined : "decision/mcp-cannot-decide";
     const scope = new Dialogue(`${who} scopes and edits a proposal of Alice's`, {
       ...(kind === "invalid" ? { expectExit: true } : {}),
     });
-    scope.call("adr_scope", { id: printed("one", "decision.id"), set: ["lib/**"] }, answer);
+    scope.call("adr_scope", { id: printed("one", "decision.id"), set: ["lib/**"] }, answer, says);
     scope.call(
       "adr_update_draft",
       { id: printed("one", "decision.id"), sections: { context: "Changed." } },
       answer,
+      says,
     );
-    scope.call("adr_withdraw", { id: printed("two", "decision.id"), reason: "No." }, answer);
+    scope.call("adr_withdraw", { id: printed("two", "decision.id"), reason: "No." }, answer, says);
     add({
       tool: "adr",
       title: `adr mcp: a proposal of Alice's, and ${who}, with mcp_can_decide = ${decide}`,
@@ -250,12 +307,32 @@ for (const [label, from, to, calls] of [
     { accept_requires_human: false, mcp_can_decide: true },
     { accept_requires_human: false, mcp_can_decide: false },
     [
-      ["adr_accept", { id: "{fx.decision.proposed}" }, "error"],
-      ["adr_reject", { id: "{fx.decision.replacer}", reason: "No." }, "error"],
-      ["adr_deprecate", { id: "{fx.decision.v3}", reason: "Old." }, "error"],
-      ["adr_supersede", { id: "{fx.decision.base}", by: "{fx.decision.pairA}" }, "error"],
-      ["adr_scope", { id: "{fx.decision.pairB}", set: ["lib/**"] }, "refused"],
-      ["adr_withdraw", { id: "{fx.decision.merger}" }, "refused"],
+      ["adr_accept", { id: "{fx.decision.proposed}" }, "error", "mcp_can_decide is now false"],
+      [
+        "adr_reject",
+        { id: "{fx.decision.replacer}", reason: "No." },
+        "error",
+        "mcp_can_decide is now false",
+      ],
+      [
+        "adr_deprecate",
+        { id: "{fx.decision.v3}", reason: "Old." },
+        "error",
+        "mcp_can_decide is now false",
+      ],
+      [
+        "adr_supersede",
+        { id: "{fx.decision.base}", by: "{fx.decision.pairA}" },
+        "error",
+        "mcp_can_decide is now false",
+      ],
+      [
+        "adr_scope",
+        { id: "{fx.decision.pairB}", set: ["lib/**"] },
+        "refused",
+        "decision/mcp-cannot-decide",
+      ],
+      ["adr_withdraw", { id: "{fx.decision.merger}" }, "refused", "decision/mcp-cannot-decide"],
     ],
   ],
   [
@@ -274,7 +351,7 @@ for (const [label, from, to, calls] of [
     { accept_requires_human: false, mcp_can_decide: true },
     { accept_requires_human: true, mcp_can_decide: true },
     [
-      ["adr_accept", { id: "{fx.decision.proposed}" }, "refused"],
+      ["adr_accept", { id: "{fx.decision.proposed}" }, "refused", "decision/agent-accepted"],
       ["adr_reject", { id: "{fx.decision.replacer}", reason: "No." }, "ok"],
     ],
   ],
@@ -297,7 +374,7 @@ for (const [label, from, to, calls] of [
     "auto_commit = true\naccept_requires_human = " +
       `${to.accept_requires_human}\nmcp_can_decide = ${to.mcp_can_decide}`,
   );
-  for (const [name, args, expect] of calls) d.call(name, args, expect);
+  for (const [name, args, expect, says] of calls) d.call(name, args, expect, says);
   add({
     tool: "adr",
     title: `adr mcp: ${label} while the server runs`,
@@ -330,6 +407,18 @@ export const issuesAnswers = ({
   listed: close,
   close: !close ? "rpc-error" : human ? "refused" : "ok",
   withoutReason: !close ? "rpc-error" : "refused",
+  // What each answer says: the rule of the refusal, or the reason that the tool isn't listed.
+  closeSays: !close
+    ? "is not available: [policy] mcp_can_close is false"
+    : human
+      ? "issue/agent-closed"
+      : undefined,
+  withoutReasonSays: !close
+    ? "is not available: [policy] mcp_can_close is false"
+    : "issue/agent-reason-required",
+  blankReasonSays: !close
+    ? "is not available: [policy] mcp_can_close is false"
+    : "--reason must not be empty",
   // A blank reason fails the tool's own check before the log's rule sees it.
   blankReason: !close ? "rpc-error" : "error",
 });
@@ -338,15 +427,36 @@ for (const [label, policy] of COMBINATIONS.issues) {
   const answers = issuesAnswers(policy);
   const d = new Dialogue(`an agent under ${label}`);
   d.request("tools/list");
-  d.call("issues_close", { id: "{fx.issue.c1}", reason: "Every condition met." }, answers.close);
+  d.call(
+    "issues_close",
+    { id: "{fx.issue.c1}", reason: "Every condition met." },
+    answers.close,
+    answers.closeSays,
+  );
   d.call(
     "issues_close",
     { id: "{fx.issue.c2}", resolution: "wontfix", reason: "Not worth it." },
     answers.close,
+    answers.closeSays,
   );
-  d.call("issues_close", { id: "{fx.issue.leaf}" }, answers.withoutReason);
-  d.call("issues_close", { id: "{fx.issue.leaf}", reason: "   " }, answers.blankReason);
-  d.call("issues_reopen", { id: "{fx.issue.done}", reason: "Again." }, "rpc-error");
+  d.call(
+    "issues_close",
+    { id: "{fx.issue.leaf}" },
+    answers.withoutReason,
+    answers.withoutReasonSays,
+  );
+  d.call(
+    "issues_close",
+    { id: "{fx.issue.leaf}", reason: "   " },
+    answers.blankReason,
+    answers.blankReasonSays,
+  );
+  d.call(
+    "issues_reopen",
+    { id: "{fx.issue.done}", reason: "Again." },
+    "rpc-error",
+    "reopening is left to people",
+  );
   d.call("issues_comment", { id: "{fx.issue.done}", text: "Why it should be reopened." }, "ok");
   add({
     tool: "issues",
@@ -407,7 +517,12 @@ for (const [label, policy] of COMBINATIONS.issues) {
 {
   const d = new Dialogue("the tools of a log under the default policies");
   d.request("tools/list");
-  d.call("issues_reopen", { id: "{fx.issue.done}", reason: "Again." }, "rpc-error");
+  d.call(
+    "issues_reopen",
+    { id: "{fx.issue.done}", reason: "Again." },
+    "rpc-error",
+    "reopening is left to people",
+  );
   d.call("issues_close", { id: "{fx.issue.c1}", reason: "Every condition met." }, "ok");
   add({
     tool: "issues",
@@ -418,7 +533,12 @@ for (const [label, policy] of COMBINATIONS.issues) {
   const closed = new Dialogue(
     "issues_close where mcp_can_close is false, with and without issues.toml",
   );
-  closed.call("issues_close", { id: "{fx.issue.c1}", reason: "Every condition met." }, "rpc-error");
+  closed.call(
+    "issues_close",
+    { id: "{fx.issue.c1}", reason: "Every condition met." },
+    "rpc-error",
+    "is not available: [policy] mcp_can_close is false in",
+  );
   add({
     tool: "issues",
     title: "issues mcp: issues_close with mcp_can_close = false",
@@ -440,27 +560,41 @@ for (const [label, policy] of COMBINATIONS.issues) {
 }
 
 // ---- issues: a policy that changes while the server runs ------------------------------------------------------------
-for (const [label, from, to, answer] of [
-  ["mcp_can_close is turned off", { mcp_can_close: true }, { mcp_can_close: false }, "refused"],
-  ["mcp_can_close is turned on", { mcp_can_close: false }, { mcp_can_close: true }, "rpc-error"],
+for (const [label, from, to, answer, says] of [
+  [
+    "mcp_can_close is turned off",
+    { mcp_can_close: true },
+    { mcp_can_close: false },
+    "refused",
+    "issue/agent-closed",
+  ],
+  [
+    "mcp_can_close is turned on",
+    { mcp_can_close: false },
+    { mcp_can_close: true },
+    "rpc-error",
+    "is not available: [policy] mcp_can_close is false",
+  ],
   [
     "close_requires_human is turned on",
     { close_requires_human: false },
     { close_requires_human: true },
     "refused",
+    "issue/agent-closed",
   ],
   [
     "close_requires_human is turned off",
     { close_requires_human: true },
     { close_requires_human: false },
     "ok",
+    undefined,
   ],
 ]) {
   const d = new Dialogue(`an agent while ${label}`);
   d.request("tools/list");
   const key = Object.keys(from)[0];
   d.edit("docs/issues/issues.toml", `${key} = ${from[key]}`, `${key} = ${to[key]}`);
-  d.call("issues_close", { id: "{fx.issue.c1}", reason: "Every condition met." }, answer);
+  d.call("issues_close", { id: "{fx.issue.c1}", reason: "Every condition met." }, answer, says);
   add({
     tool: "issues",
     title: `issues mcp: ${label} while the server runs`,
@@ -484,4 +618,42 @@ for (const key of ["close_requires_human", "mcp_can_close"]) {
       serve("issues", d, { env: ALICE }),
     ],
   });
+}
+
+// ---- what `verify` reports of what an agent did before a policy was turned on -----------------------------
+// ARK-48: a close that an agent made while the policy allowed it is reported once the policy forbids
+// it, and so is an acceptance (ADR-0007).
+for (const json of [false, true]) {
+  const accepted = new Dialogue("an agent accepts while accept_requires_human is off");
+  accepted.call("adr_accept", { id: "{fx.decision.proposed}" }, "ok");
+  add({
+    tool: "adr",
+    title: `adr verify: an acceptance by an agent, then accept_requires_human is turned on${json ? ", --json" : ""}`,
+    steps: [
+      ...policyEdits("adr", { accept_requires_human: false, mcp_can_decide: true }),
+      serve("adr", accepted, { env: ALICE }),
+      edit("adr", "accept_requires_human = false", "accept_requires_human = true"),
+      run("adr", ["verify", ...flags(json)]),
+    ],
+  });
+  for (const [label, from, to] of [
+    [
+      "close_requires_human is turned on",
+      "close_requires_human = false",
+      "close_requires_human = true",
+    ],
+    ["mcp_can_close is turned off", "mcp_can_close = true", "mcp_can_close = false"],
+  ]) {
+    const closed = new Dialogue("an agent closes while the policy allows it");
+    closed.call("issues_close", { id: "{fx.issue.c1}", reason: "Every condition met." }, "ok");
+    add({
+      tool: "issues",
+      title: `issues verify: a close by an agent, then ${label}${json ? ", --json" : ""}`,
+      steps: [
+        serve("issues", closed, { env: ALICE }),
+        edit("issues", from, to),
+        run("issues", ["verify", ...flags(json)]),
+      ],
+    });
+  }
 }
