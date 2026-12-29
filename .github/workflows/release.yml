@@ -40,6 +40,10 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false # avoid cache poisoning
+      # A changeset that names adr or issues (or any package that can't be released) stops the run
+      # here, with the package and the reason, so nothing is versioned or published (ark-package/3.2).
+      - name: Refuse a changeset for a package that can't be released
+        run: node scripts/check-changesets.mjs
       - run: pnpm install --frozen-lockfile
       - name: Select Changesets mode
         id: select-mode

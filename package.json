@@ -10,7 +10,7 @@
     "prepare": "node scripts/git-hooks.mjs install --if-built",
     "build": "tsc -b && pnpm -r run build",
     "typecheck": "tsc -b",
-    "lint": "biome check . && node scripts/check-test-inputs.mjs",
+    "lint": "biome check . && node scripts/check-test-inputs.mjs && node scripts/check-changesets.mjs",
     "format": "biome check --write .",
     "test": "pnpm -r run test",
     "test:durations": "node scripts/check-test-durations.mjs",
