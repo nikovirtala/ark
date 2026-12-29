@@ -124,23 +124,6 @@ function sourceKind(kind: string): "issues" | "adr" {
   }
 }
 
-/**
- * The map for `IssueOptions.sources` without reading any cache: `adr` (the local decision log)
- * when the repository has one, and each `[[sources]]` entry unread (`subjects: null`), so
- * references into it aren't checked.
- */
-export function sourceLogsOf(
-  decisions: DecisionLogRead | null,
-  config: ToolConfig | null,
-): ReadonlyMap<string, SourceLog> {
-  const out = new Map<string, SourceLog>();
-  if (decisions !== null) out.set(DECISIONS.name, decisionSource(decisions));
-  for (const s of config?.sources ?? []) {
-    out.set(s.name, { kind: sourceKind(s.kind), local: false, subjects: null, commit: null });
-  }
-  return out;
-}
-
 /** What `readIssueSources` read: the logs references can name, and each source's status. */
 export interface IssueSources {
   /** `IssueOptions.sources`: the local decision log and every `[[sources]]` entry. */

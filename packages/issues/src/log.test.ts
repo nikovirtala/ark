@@ -15,7 +15,7 @@ import {
   resolveIssue,
   resolveTarget,
 } from "./log.js";
-import { type DecisionLogRead, sourceLogsOf } from "./sources.js";
+import { type DecisionLogRead, decisionSource } from "./sources.js";
 import { IDS, issueEvent, issueFiles, LAYOUT, numberingOf, opened } from "./test-support/events.js";
 import { arbIssueHistory, TEMPLATE_PATH } from "./test-support/history.js";
 
@@ -49,7 +49,9 @@ async function readOf(
   o: { numbering?: Numbering; decisions?: DecisionLogRead | null } = {},
 ): Promise<IssuesRead> {
   const decisions = o.decisions === undefined ? decisionLog() : o.decisions;
-  const sources = new Map(sourceLogsOf(decisions, null));
+  const sources = new Map<string, SourceLog>(
+    decisions === null ? [] : [["adr", decisionSource(decisions)]],
+  );
   for (const [k, v] of PLATFORM) sources.set(k, v);
   const files = issueFiles([
     { id: A, events: [opened(A)] },

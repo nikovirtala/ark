@@ -49,8 +49,9 @@ export {
  * through `@nikovirtala/issues/kind`.
  *
  * Issues are opened, started and stopped, closed with a resolution and reopened; no state is
- * terminal. Relations between issues, and `implements` links into decision logs, are folded here
- * until shared relation code moves into ledger. This module imports only `@nikovirtala/ledger`
+ * terminal. The links between issues, and `implements` links into decision logs, are declared here
+ * and followed by ledger's relation layer; what they mean (cycles, blocked, ready, the warning for
+ * a decision that isn't accepted) is this kind's. This module imports only `@nikovirtala/ledger`
  * and `./kind/*`, so importing the kind never loads CLI or MCP code.
  */
 export const issueKind: Kind<IssueStatus, IssueEvents, IssueState, IssueView, IssueOptions> =
@@ -86,8 +87,9 @@ export const issueKind: Kind<IssueStatus, IssueEvents, IssueState, IssueView, Is
       keyword: "issue",
     },
     options: DEFAULT_ISSUE_OPTIONS,
-    // The links an issue has today, for ledger's relations layer; nothing reads this yet. A
-    // duplicate's `closed.of` is a link too: the issue it is closed as a duplicate of stands in.
+    // The links an issue has, which ledger's relation layer follows for `relate`, the projection and
+    // the views. A duplicate's `closed.of` is a link too: the issue it is closed as a duplicate of
+    // stands in.
     relations: declareRelations<IssueEvents, IssueState>()({
       relations: {
         "part-of": { to: ["issues"], max: 1 },
