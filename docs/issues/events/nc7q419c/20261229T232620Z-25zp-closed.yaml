@@ -1,0 +1,22 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB220K219GB3VXCRY7J025ZP
+subject: nc7q419c
+type: closed
+at: 2026-12-29T23:26:20Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: |-
+  Done in #187.
+  - Renames: git diff -M --stat origin/main shows packages/{adr => ark} and packages/{adr => ark/src/kinds/adr}: 130 renames, 115 of them at 100%. adr's README is a rename in the move commit; across the pull request it shows as a copy, because a short packages/adr/README.md takes its old place. The pull request lists each file that is more than a rename, with its reason.
+  - adr's tests pass with only paths and package names changed: the changed lines of moved tests are relative paths; issues' are @nikovirtala/adr to @nikovirtala/ark and ../../adr to ../../ark. Per package, main and the branch run the same test files with the same counts (adr and ark 789 before the new boundary test, issues 938, ledger 2285, deployment 166).
+  - The comparison of 1.1 and 1.2, all 7 shards: 3897 runs, 0 different, with scripts/parity/normalise.mjs and allowed.mjs as on main. packages/ark stands at 0.12.0 while private, so adr goes on pinning the release on npm; init --setup for each harness, doctor, hooks install, --version and mcp write and print the same 210 files and outputs byte for byte as a build of main at 6315922. A new parity test fails when the workspace's pins aren't 0.12.0. pnpm test:parity: 305 tests, 0 failed.
+  - adr verify: no findings; issues verify: 0 errors. Every accepted decision and open issue matches as many files as on main or more (ADR-0018 19 to 21, and ?62, ?66 to ?69, ?71, ?72, ?75 and ?76 two more each, because packages/*/README.md now also matches packages/adr/README.md and packages/ark/README.md); none fewer.
+  - packages/ark/src/package-boundary.test.ts fails for a dependency of any of four kinds, a project reference, an import of the name or a relative import, from ark to deployment and from deployment to ark, each shown failing in the pull request.
+data:
+  resolution: done
