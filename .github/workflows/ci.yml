@@ -267,7 +267,8 @@ jobs:
         files:
           - name: unit
             files: >-
-              scripts/parity/cases.test.mjs scripts/parity/diff.test.mjs
+              scripts/parity/cases.test.mjs scripts/parity/check-results.test.mjs
+              scripts/parity/diff.test.mjs
               scripts/parity/env.test.mjs scripts/parity/main.test.mjs
               scripts/parity/normalise.test.mjs scripts/parity/observation.test.mjs
               scripts/parity/runner.test.mjs scripts/parity/select.test.mjs
@@ -368,8 +369,18 @@ jobs:
     if: ${{ always() }}
     needs: [select, verify, test, docs-lint, parity-shard, parity, parity-tests, parity-self]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - env:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      # The decision is in scripts/parity/check-results.mjs, whose test runs it over
+      # every combination of results that matters, and runs this step as GitHub does.
+      - name: Decide from the results of the jobs
+        env:
           SELECT: ${{ needs.select.result }}
           VERIFY: ${{ needs.verify.result }}
           TEST: ${{ needs.test.result }}
@@ -381,20 +392,4 @@ jobs:
           PARITY_SELECTED: ${{ needs.select.outputs.parity }}
           PARITY_SELF: ${{ needs.parity-self.result }}
           SELF_SELECTED: ${{ needs.select.outputs.self }}
-        run: |
-          echo "select: $SELECT, verify: $VERIFY, test: $TEST, docs-lint: $DOCS_LINT (packages: ${PACKAGES:-none})"
-          echo "parity: shards $PARITY_SHARDS, joined $PARITY, tests $PARITY_TESTS, self $PARITY_SELF (selected: ${PARITY_SELECTED:-no answer}, self: ${SELF_SELECTED:-no answer})"
-          [ "$SELECT" = success ] && [ "$VERIFY" = success ] && [ "$DOCS_LINT" = success ] || exit 1
-          [ "$TEST" = success ] || { [ "$TEST" = skipped ] && [ "$PACKAGES" = '[]' ]; } || exit 1
-          # As for the tests: skipped counts only when select said "false". Anything else that
-          # select answers, an empty answer too, fails.
-          case "$PARITY_SELECTED" in
-            true) [ "$PARITY_SHARDS" = success ] && [ "$PARITY" = success ] && [ "$PARITY_TESTS" = success ] ;;
-            false) [ "$PARITY_SHARDS" = skipped ] && [ "$PARITY" = skipped ] && [ "$PARITY_TESTS" = skipped ] ;;
-            *) echo "select gave no answer for parity: '$PARITY_SELECTED'"; exit 1 ;;
-          esac
-          case "$SELF_SELECTED" in
-            true) [ "$PARITY_SELF" = success ] ;;
-            false) [ "$PARITY_SELF" = skipped ] ;;
-            *) echo "select gave no answer for self: '$SELF_SELECTED'"; exit 1 ;;
-          esac
+        run: node scripts/parity/check-results.mjs
