@@ -1,4 +1,4 @@
-import { defineKind, type Kind } from "@nikovirtala/ledger";
+import { declareRelations, defineKind, type Kind } from "@nikovirtala/ledger";
 import {
   type DecisionView,
   formatDecisionNumber,
@@ -20,6 +20,9 @@ export {
   type LinkRel,
   REF,
 } from "./kind/schemas.js";
+
+/** The relations a `linked` event can state, as its schema lists them. */
+const LINK_RELS = ["relates-to", "refines", "depends-on"] as const;
 
 /**
  * The decision kind (01:128–194), as imported by other tools through `@nikovirtala/adr/kind`.
@@ -61,4 +64,33 @@ export const adrKind: Kind<
   // one's may name code that doesn't exist yet: only accepted decisions' globs must match (?7).
   scope: { event: "scoped", activeIn: ["proposed", "accepted"], requireMatchIn: ["accepted"] },
   options: Object.freeze({ acceptRequiresHuman: true, sources: null }),
+  // The links a decision has today, for ledger's relations layer; nothing reads this yet.
+  // `supersedes` is what a proposal declares, `superseded-by` what the decision it replaces
+  // records, and the second is the record that stands in.
+  relations: declareRelations<DecisionEvents, DecisionState>()({
+    relations: {
+      "relates-to": { to: ["adr"] },
+      refines: { to: ["adr"] },
+      "depends-on": { to: ["adr"] },
+      supersedes: { to: ["adr"] },
+      "superseded-by": { to: ["adr"], max: 1 },
+    },
+    events: {
+      proposed: {
+        carries: ["supersedes"],
+        add: (d) => (d.supersedes ?? []).map((to) => ({ rel: "supersedes", to })),
+      },
+      superseded: {
+        carries: ["superseded-by"],
+        add: (d) => [{ rel: "superseded-by", to: d.by }],
+      },
+      linked: { carries: [...LINK_RELS], add: (d) => [{ rel: d.rel, to: d.to }] },
+    },
+    standIn: "superseded-by",
+    // A link may name this log as `adr:<id>`, a name no source may take (ADR-0035).
+    prefix: true,
+    // The link command writes the three relations of `linked`; adr has no event that unlinks.
+    linkEvent: "linked",
+    describe: (s) => ({ title: s.state?.title ?? "", resolution: null }),
+  }),
 });
