@@ -118,7 +118,11 @@ jobs:
       # The setup check fails on an edited setup file and ignores the workspace's templates; the
       # test matrix's jobs add up to each package once.
       - name: Test the scripts
-        run: node --test scripts/check-agent-setup.test.mjs scripts/test-shards.test.mjs
+        run: node --test scripts/check-agent-setup.test.mjs scripts/check-workspace-tools.test.mjs scripts/test-shards.test.mjs
+      # The steps below call the tools by name (ADR-0017 has them prove the workspace build on ark's
+      # own logs): this fails if the name would run a published release instead.
+      - name: Check that the tools by name are the workspace's
+        run: node scripts/check-workspace-tools.mjs
       # doctor as a warning (design "doctor", Q3): it reports gaps in ark's agent setup but never
       # fails the build. It runs the workspace build because ark's pinned published tools don't
       # have doctor yet (ADR-0017; the pins bump in a later release). doctor exits 1 on a missing
