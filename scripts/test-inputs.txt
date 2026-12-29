@@ -18,6 +18,7 @@ commitlint.config.mjs issues
 scripts/check-agent-setup.mjs ledger
 scripts/bump-ark-pins.mjs ledger
 scripts/release-next.mjs ledger
+scripts/check-changesets.mjs ledger
 packages/issues/ adr
 .github/workflows/release.yml ledger
 .github/workflows/promote.yml ledger
