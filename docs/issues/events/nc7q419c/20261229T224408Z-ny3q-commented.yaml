@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1ZKAGMJSS59E84TG9QNY3Q
+subject: nc7q419c
+type: commented
+at: 2026-12-29T22:44:08Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: The notes say 0.0.0 for @nikovirtala/ark; that was wrong. adr reads its version from the package's package.json and writes it into every pin it writes (MCP configs, hook scripts, ark-setup.lock, git hook shims, doctor's advice), and 0.0.0 on npm is a deprecated placeholder, so a setup would pin a release that doesn't work. So packages/ark stands at 0.12.0, adr's version on npm, while it is private (#187). Being private, Changesets never versions, tags or publishes it, and check-changesets.mjs refuses a changeset for it. ark-package/6.3 (?158) sets the first released version, 0.1.0.
