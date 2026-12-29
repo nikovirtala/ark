@@ -2,9 +2,11 @@
 // copies of the same repositories: what they print, how they exit, what they write.
 //
 //   node scripts/parity/main.mjs [--filter <text>] [--repo <name>]... [--concurrency <n>]
-//     [--shard <i>/<n>] [--results <file>] [--list] [--self] [--timings]
+//     [--shard <i>/<n>] [--repeat <n>] [--results <file>] [--list] [--self] [--timings]
 //     [--lock-baseline]
 //
+// --repeat makes every run of the list n times, each on fresh copies, to show that no difference
+// comes and goes (a repeated run that differs is reported like any other, with its number).
 // --shard runs the i-th of n parts of the list (every run is in exactly one part); --results
 // writes what combine.mjs needs to check that all parts ran. --self runs the baseline against
 // itself: it must show no difference, or the normalisation is wrong. --lock-baseline writes the baseline's lockfile.
@@ -30,6 +32,7 @@ const { values } = parseArgs({
     repo: { type: "string", multiple: true },
     concurrency: { type: "string" },
     shard: { type: "string" },
+    repeat: { type: "string" },
     results: { type: "string" },
     list: { type: "boolean", default: false },
     self: { type: "boolean", default: false },
@@ -56,7 +59,17 @@ async function main() {
     (c) => values.filter === undefined || `${c.tool} ${c.args.join(" ")}`.includes(values.filter),
   );
   const all = unitsOf(cases, names);
-  const units = values.shard === undefined ? all : shardOf(all, ...parseShard(values.shard));
+  const sharded = values.shard === undefined ? all : shardOf(all, ...parseShard(values.shard));
+  const repeat = Number(values.repeat ?? 1);
+  if (!Number.isInteger(repeat) || repeat < 1) {
+    throw new Error(`--repeat needs a whole number from 1, not "${values.repeat}"`);
+  }
+  const units =
+    repeat === 1
+      ? sharded
+      : Array.from({ length: repeat }, (_, k) =>
+          sharded.map((u) => ({ ...u, id: `${u.id}-r${k + 1}` })),
+        ).flat();
   if (units.length === 0) {
     throw new Error(
       `nothing to run: ${cases.length} cases match --filter ${JSON.stringify(values.filter ?? "")} on ${names.join(", ")}${values.shard === undefined ? "" : ` in shard ${values.shard}`}`,

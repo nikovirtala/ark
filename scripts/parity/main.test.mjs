@@ -38,6 +38,27 @@ describe("main.mjs", () => {
     assert.match(r.stderr, /--shard needs <i>\/<n> with 1 <= i <= n/);
   });
 
+  it("makes every run n times with --repeat, and refuses a count that isn't one", async () => {
+    const once = await main(["--list", "--repo", "empty", "--filter", "adr verify"]);
+    const twice = await main([
+      "--list",
+      "--repo",
+      "empty",
+      "--filter",
+      "adr verify",
+      "--repeat",
+      "2",
+    ]);
+    assert.equal(once.code, 0, once.stderr);
+    assert.equal(twice.code, 0, twice.stderr);
+    const lines = (r) => r.stdout.split("\n").filter((l) => l !== "");
+    assert.ok(lines(once).length > 0);
+    assert.deepEqual(lines(twice), [...lines(once), ...lines(once)]);
+    const bad = await main(["--repeat", "0"]);
+    assert.equal(bad.code, 1);
+    assert.match(bad.stderr, /--repeat needs a whole number from 1/);
+  });
+
   it("leaves nothing in the temporary directory after --list", async () => {
     const tmp = await mkdtemp(join(work, "tmp-"));
     const r = await main(["--list", "--repo", "empty"], {
