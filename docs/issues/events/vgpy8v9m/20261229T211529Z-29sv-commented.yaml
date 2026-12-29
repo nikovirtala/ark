@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1TH06FT3TB4T0VPEJD29SV
+subject: vgpy8v9m
+type: commented
+at: 2026-12-29T21:15:29Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "Seen again in ark-package/3.2 (#187), which moves packages/adr to packages/ark. In a checkout built and hooked at main, `git checkout` of the branch and then a commit, before `pnpm install && pnpm build`, fails in the pre-commit hook with two stack traces and no hint: `Cannot find module '../package.json'` from the stale packages/adr/dist/cli.js, and `Cannot find module .../packages/issues/node_modules/@nikovirtala/adr/kind` from issues' old build. After `pnpm install && pnpm build` the same hooks run the new build and the commit and a push pass; the old packages/adr/dist stays and does no harm."
