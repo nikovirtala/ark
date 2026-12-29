@@ -18,7 +18,9 @@
 //   initialize       false: send no `initialize` and no `initialized` (default true)
 //   initializeExpect what the answer to `initialize` must be (default "result")
 //   requests         in order, each sent after the answer to the one before:
-//                      { method, params?, expect? }   a request; `expect` says what the answer must be
+//                      { method, params?, expect?, says? }   a request; `expect` says what the answer
+//                                                     must be, and `says` a text it must contain
+//                                                     (the rule of a refusal, the reason of an error)
 //                      { notify, params? }            a notification (nothing to wait for)
 //                      { replace, from, to }          change a file of the repository (a log's
 //                                                     config) before the next message
@@ -162,7 +164,20 @@ const isMessage = (m) =>
   m !== null && typeof m === "object" && !Array.isArray(m) && m.jsonrpc === "2.0";
 
 /** Whether an answer is what `expect` asked for; the reason when it isn't, else null. */
-export function expectationFailure(expect, answer) {
+export function expectationFailure(expect, answer, says) {
+  const failure = kindFailure(expect, answer);
+  const said =
+    says === undefined || JSON.stringify(answer).includes(JSON.stringify(says).slice(1, -1));
+  if (failure === null && said) return null;
+  return `${failure ?? describeExpected(expect)}${says === undefined ? "" : ` that says ${JSON.stringify(says)}`}`;
+}
+
+/** What each `expect` asks for, in words. */
+function describeExpected(expect) {
+  return kindFailure(expect, {}) ?? "an answer";
+}
+
+function kindFailure(expect, answer) {
   if (expect === undefined) return null;
   const hasResult = Object.hasOwn(answer, "result");
   const result = hasResult ? answer.result : undefined;
@@ -278,6 +293,7 @@ export function messagesOf(dialogue) {
         ...(params === undefined ? {} : { params }),
       },
       expect: r.expect,
+      says: r.says,
     });
   }
   return out;
@@ -340,7 +356,7 @@ export function runDialogue(command, args, { cwd, env, dialogue, timeoutMs, kept
         `=== the client edits ${e.replace}: ${JSON.stringify(e.from)} becomes ${JSON.stringify(e.to)}`,
       );
     };
-    const send = ({ message: given, expect, edit: change }) => {
+    const send = ({ message: given, expect, says, edit: change }) => {
       if (change !== undefined) return edit(change);
       const message = resolveRefs(given, new Map([...kept, ["this", answers]]));
       const text = JSON.stringify(message);
@@ -349,7 +365,7 @@ export function runDialogue(command, args, { cwd, env, dialogue, timeoutMs, kept
       );
       child.stdin.write(`${text}\n`);
       if (message.id !== undefined) {
-        waiting = { id: message.id, method: message.method, params: message.params, expect };
+        waiting = { id: message.id, method: message.method, params: message.params, expect, says };
       }
     };
     const advance = () => {
@@ -399,7 +415,7 @@ export function runDialogue(command, args, { cwd, env, dialogue, timeoutMs, kept
       if (isAnswer && waiting !== null && message.id === waiting.id) {
         const kind = Object.hasOwn(message, "error") ? "error" : "response";
         say(`<<< ${kind} to ${waiting.method} (id ${message.id})\n${shown}`);
-        const why = expectationFailure(waiting.expect, message);
+        const why = expectationFailure(waiting.expect, message, waiting.says);
         if (why !== null) {
           const what = waiting.params?.name ?? waiting.params?.uri;
           problem(

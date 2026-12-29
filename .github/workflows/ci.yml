@@ -314,6 +314,12 @@ jobs:
             files: scripts/parity/order-start.test.mjs scripts/parity/order-accept.test.mjs
           - name: order of issues new
             files: scripts/parity/order-new.test.mjs scripts/parity/order-new-breaks.test.mjs
+          - name: adr's policies taken out
+            files: scripts/parity/mcp-policy-mutations.test.mjs
+          - name: issues' policies taken out
+            files: scripts/parity/mcp-policy-mutations-issues.test.mjs
+          - name: other changes of the MCP servers
+            files: scripts/parity/mcp-changes.test.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

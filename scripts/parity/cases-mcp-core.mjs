@@ -46,16 +46,24 @@ export class Dialogue {
   }
 
   /** A request; returns its id (the dialogue's `initialize` is 1). */
-  request(method, params, expect = "result") {
-    this.requests.push({ method, ...(params === undefined ? {} : { params }), expect });
+  request(method, params, expect = "result", says) {
+    this.requests.push({
+      method,
+      ...(params === undefined ? {} : { params }),
+      expect,
+      ...(says === undefined ? {} : { says }),
+    });
     return ++this.last;
   }
 
-  /** A call of a tool. `expect`: "ok", "refused", "error" (isError) or "rpc-error". */
-  call(name, args, expect) {
+  /**
+   * A call of a tool. `expect`: "ok", "refused", "error" (isError) or "rpc-error"; `says` is a text
+   * the answer must hold: the rule of a refusal, or the reason that a tool isn't listed.
+   */
+  call(name, args, expect, says) {
     if (expect === undefined)
       throw new Error(`${this.title}: the call of ${name} needs an expectation`);
-    return this.request("tools/call", { name, arguments: args ?? {} }, expect);
+    return this.request("tools/call", { name, arguments: args ?? {} }, expect, says);
   }
 
   notify(method, params) {
