@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB0S6ME4C0BCX1Y41RCV7Y52
+subject: psn5hexe
+type: closed
+at: 2026-12-29T11:33:07Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Done when 1 (the grep): scripts and workflows call pnpm exec adr and pnpm exec issues (ci.yml, release.yml, check-commit.sh, git-hooks.mjs), and the setup check runs the pinned releases through npx. The grep now finds only workspace.mjs (which stays), the file names that scripts/parity/select.test.mjs feeds to the selection, scripts/test-inputs.txt (it lists the package) and one line that stays: scripts/promote.mjs, whose stand-in in packages/ledger/src/surfaces/promote.test.ts sits at that path and can't change here. That line is filed as ?436pfb5z, relates-to this issue. Done when 2 (CI green with the job times before and after): every check of the last commit passed; the times are in the pull request. Done when 3 (the setup check fails on an edited setup file, shown by a test): scripts/check-agent-setup.test.mjs edits a committed hook script in a copy and sees exit 1 naming it, loses an execute bit and sees exit 1, changes only a workspace template and sees exit 0, and cuts the registry and sees exit 2 with a message that says so; CI runs it in the verify job."
+data:
+  resolution: done
