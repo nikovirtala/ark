@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB0RRTNNXRPH7X8F7JKD3GVD
+subject: k57fbs4q
+type: commented
+at: 2026-12-29T11:25:34Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "From ark-package/1.4: ledger reports a link into a kind that a relation names and the repository doesn't have as target status not-here, with no problem. issues reports the same link into a missing decision log as issue/unknown-source, for every relation. To keep that message, map a link whose target is not-here with kind adr to unknown-source, and drop the wrong-kind problem ledger adds for such a link where the relation doesn't name adr (packages/issues/src/kind/relations.problems.test.ts does this mapping and passes for all four problem kinds). For a decision that was replaced, the link's end holds the status, the display and standIn.chain, whose last entry is the decision in force (a source's own effective, already followed, for a source)."
