@@ -20,6 +20,7 @@ scripts/bump-ark-pins.mjs ledger
 scripts/release-next.mjs ledger
 scripts/check-changesets.mjs ledger
 packages/issues/ ark
+packages/deployment/ ark
 .github/workflows/release.yml ledger
 .github/workflows/promote.yml ledger
 scripts/promote.mjs ledger
