@@ -11,4 +11,4 @@ The owner's part: a second trusted publisher for `promote.yml` on npm, merging t
 ## Done when
 - A changeset for `@nikovirtala/deployment`, and no other package in the release
 - The pull request lists the owner's steps in full
-- After them, the four outputs of `npm view @nikovirtala/deployment dist-tags` are on this issue
+- After them, the four outputs of `npm dist-tag ls @nikovirtala/deployment` are on this issue
