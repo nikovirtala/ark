@@ -9,7 +9,7 @@ import { applyAllowed, suggestAllowed } from "./allowed.mjs";
 import { lineDiff } from "./diff.mjs";
 import { hermeticEnv } from "./env.mjs";
 import { createNormaliser } from "./normalise.mjs";
-import { render, segments, subjectsOf, textsOf } from "./observation.mjs";
+import { render, segments, subjectsOf, textsOf, wordLikeIds } from "./observation.mjs";
 import {
   allCommits,
   changedFiles,
@@ -349,6 +349,20 @@ export async function compareRun({ sides, testCase, steps, base, workRoot, label
       if (base.stat === undefined) base.stat = await statTree(base.dir);
       starts[key].stat ??= base.stat;
       raws[key] = await run(key, testCase.before.length === 0 ? undefined : since[key]);
+    }
+    // A new id that is also a word of the output (about 3·10⁻⁹ per CI run): draw it again.
+    for (const [key, other] of [
+      ["baseline", "candidate"],
+      ["candidate", "baseline"],
+    ]) {
+      for (let again = 0; again < 3; again++) {
+        if (wordLikeIds(raws[key], raws[other], base.facts.subject).length === 0) break;
+        raws[key] = await run(
+          key,
+          testCase.before.length === 0 ? undefined : since[key],
+          `redraw-${again}`,
+        );
+      }
     }
     // Events and records made in one second come out in the order of their random ids. When the
     // two sides wrote the same events in other orders, the sides run again on fresh copies, in

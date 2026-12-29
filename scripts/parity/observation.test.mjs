@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createNormaliser, stampMs, ulidMs } from "./normalise.mjs";
-import { eventTimes, render, segments } from "./observation.mjs";
+import { eventTimes, render, segments, wordLikeIds } from "./observation.mjs";
 import { eventOrder } from "./runner.mjs";
 
 const AT = "2026-12-28T14:27:17Z";
@@ -169,5 +169,31 @@ describe("eventOrder", () => {
       two("p", "q", "2026-01-01T00:00:01Z").key,
       two("q", "p", "2026-01-01T00:00:01Z").key,
     );
+  });
+});
+
+describe("observation: a new id that is also a word of the output", () => {
+  /** A run that wrote one event of `subject` and printed `stdout`. */
+  const runOf = (subject, stdout) => ({
+    steps: [{ stdout, stderr: "" }],
+    commits: [],
+    staged: [],
+    indexFlags: [],
+    files: [{ path: `repo/docs/adr/events/${subject}/e.yaml`, text: `subject: ${subject}\n` }],
+  });
+  const known = new Set(["4s4rssx2"]);
+
+  it("finds the side whose new id is a word that the other side printed", () => {
+    const word = runOf("accepted", "ADR-0001  4s4rssx2  accepted    Use PostgreSQL\n");
+    const plain = runOf("k3m9x2qz", "ADR-0001  4s4rssx2  accepted    Use PostgreSQL\n");
+    assert.deepEqual(wordLikeIds(word, plain, known), ["accepted"]);
+    assert.deepEqual(wordLikeIds(plain, word, known), []);
+  });
+
+  it("leaves a new id that the other side doesn't print as a word, and the ids the repository had", () => {
+    const a = runOf("rejected", "opened ?1\n");
+    const b = runOf("k3m9x2qz", "opened ?1, not accepted\n");
+    assert.deepEqual(wordLikeIds(a, b, known), []);
+    assert.deepEqual(wordLikeIds(runOf("4s4rssx2", ""), b, known), []);
   });
 });

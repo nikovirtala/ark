@@ -27,6 +27,21 @@ export function textsOf(raw) {
 }
 
 /** The subjects of the event files in the observation: `subject: <id>` lines. */
+/**
+ * The new ids of `raw` that are also words of `other`'s texts, where `other` is the other side's run
+ * of the same case. An id is eight random characters, and some English words of the tools' output
+ * can be spelled with them (`accepted`, `rejected`): a side whose new id is such a word can't be
+ * normalised, since every word of that spelling would become `<id1>` on that side only. `known` are
+ * the ids the repository had before the run.
+ */
+export function wordLikeIds(raw, other, known) {
+  const fresh = [...subjectsOf(raw)].filter((id) => !known.has(id));
+  if (fresh.length === 0) return [];
+  const words = new Set();
+  for (const t of textsOf(other)) for (const m of t.matchAll(/[0-9A-Za-z]+/g)) words.add(m[0]);
+  return fresh.filter((id) => words.has(id) && !subjectsOf(other).has(id));
+}
+
 export function subjectsOf(raw) {
   const out = new Set();
   const scan = (list) => {
