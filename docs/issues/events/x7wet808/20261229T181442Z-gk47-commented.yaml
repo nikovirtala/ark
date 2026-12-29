@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1G5Z2VFSYYGBMS55XRGK47
+subject: x7wet808
+type: commented
+at: 2026-12-29T18:14:42Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: 'From ?127 (ark-package/1.5): two lines of issues exist only for the texts that scripts/parity''s ''changed builds'' tests look for in the built code (parity.test.mjs, BUILT): the literal "adr" in `if (r.source === "adr") return …resolveDecision(read, r.id)…` in log.ts (resolveTarget), and `found.status === "superseded" && found.effective` with `if (rel === "implements" && found.status !== "accepted") {` in linkFinding in kind/rules.ts, where the decision is read into `found` only so that those texts stay. They can go, and the code can be written plainly (DECISIONS.name; the decision''s state read from the link''s end), with those tests'' texts, when 3.2 to 3.4 move this code.'
