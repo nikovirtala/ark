@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB0Z4EE4YFY6FZ9TDD1Y6NF6
+subject: k57fbs4q
+type: commented
+at: 2026-12-29T13:16:46Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "Also from the review of ark-package/1.4: a link whose prefix names the record's own kind, such as a decision superseded by adr:<id>, differs between today's tool and ledger. adr 0.12 reads the prefix as a [[sources]] name: with no source named adr, adr verify reports decision/unknown-source, the derived supersedes list leaves the link out, and the chain ends at the qualified text. ledger follows ADR-0035 and the design instead: adr names a kind of the same repository, so the link is found and shows backwards. That is a change of behaviour of adr's, not of issues' (issues already refuses a source named adr), so 1.5 needs nothing for it. Whoever moves adr onto ledger has to decide for a link of that form: keep adr's finding by mapping a link whose prefix is the starting kind's own name to unknown-source, or let the link be valid and list it in scripts/parity/allowed.mjs. Tests: packages/adr/src/kind/relations.test.ts compares only links without a prefix. Also: ledger now reports a link of a record to itself as its own problem, self (issues skips it in relate, as before), and a kind's linkEvent and unlinkEvent say which relations a link command writes (writableRelations)."
