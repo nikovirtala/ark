@@ -1,0 +1,22 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1HSR8WR38FA6JQYAFFT3EA
+subject: k57fbs4q
+type: closed
+at: 2026-12-29T18:42:59Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: |-
+  Each condition of its Done when:
+  1. The comparison of 1.1 finds no difference, the broken-links fixture included: all five shards of pnpm parity at the tip, 3542 runs of the published 0.12.0 and the workspace build, 3542 the same, 0 different (709, 709, 709, 708, 707), allowed.mjs untouched. Three deliberate breaks were each noticed: a wrong title of a decision (68 of 492 runs differ, and 2 tests fail), a missed broken link (22 of 495 differ, 5 tests fail), and two findings swapped (the comparison sorts findings and saw nothing, so relations.problems.test.ts got a test of relate's order, which fails on the swap).
+  2. adr's kind is imported in one module of packages/issues/src, tests and test-support aside: link-kinds.ts. grep -rn '@nikovirtala/adr' packages/issues/src outside tests and test-support finds only that line, and layers.test.ts checks it.
+  3. ledger names neither adr nor issues in src/relations/, checked by a test: names.test.ts already held it, and fails with 'relations/links.ts: expected adr to be undefined' when a comment with the word is added to links.ts. ledger got two general additions, with tests and README lines: RelationGraph.standInEnd, and the rule that a source named like a kind that a relation names (and the repository doesn't have) is read as that kind's records.
+  4. No assertion of an existing test is changed. Only relations.problems.test.ts lost its two assertions that compared ledger with issues' own code; they became the 0.12.0 findings written out. projectionDifferences in test-support/relations.ts (used by relations.test.ts and relations.properties.test.ts, whose assertions are as before) now compares ledger with an independent replay of the events (test-support/oracle.ts) instead of IssueView, since IssueView is derived from the graph now; it still compares titles, states and displays with the projections, and decisions with adr's. The other test changes are one setup in rules.test.ts (the folded events are edited, not the state) and imports; views.test.ts and plan.test.ts are as on main.
+  5. issues verify, issues list and issues show on ark's own log take no longer than before (25 runs each, 40 for verify, alternating, main build against this one, medians): verify 1520 ms against 1523 (40 runs; 1494 against 1529 in 25); list 784 against 791; show 777 against 773. The middle halves overlap in every pair.
+data:
+  resolution: done
