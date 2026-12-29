@@ -13,6 +13,7 @@ import { render, segments, subjectsOf, textsOf } from "./observation.mjs";
 import {
   allCommits,
   changedFiles,
+  freshOf,
   hexWords,
   indexFlags,
   missingObjects,
@@ -205,10 +206,10 @@ async function runSide({
     ? await missingObjects(
         baseRepo.repo,
         baseRepo.env,
-        [...named.values()].map((o) => o.sha),
+        [...named.values()].flat().map((o) => o.sha),
       )
     : new Set();
-  raw.freshObjects = new Map([...named].filter(([, o]) => gone.has(o.sha)));
+  raw.freshObjects = freshOf(named, gone);
   raw.eventOrder = eventOrder(files);
   if (side.checkSetup !== undefined) raw.setupChecks = await side.checkSetup(repo, gitEnv, raw);
   return raw;

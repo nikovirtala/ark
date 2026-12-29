@@ -134,6 +134,17 @@ describe("normalise: git objects", () => {
     assert.equal(make({ freshObjects: new Map([object(FULL, "tree")]) }).text(FULL), "<tree1:40>");
   });
 
+  it("numbers a new commit whose short hash is digits only, as any other", () => {
+    // About 1 in 27 short hashes (10/16 per character, seven times). It reads as a number, and the
+    // word pattern takes it all the same; a number that names no new object stays as it is.
+    const n = make({ freshObjects: new Map([object("2026122")]) });
+    assert.equal(n.text("committed 2026122, 2026123 left"), "committed <commit1:7>, 2026123 left");
+    assert.equal(
+      make({ freshObjects: new Map([object("5375053")]) }).text("committed 5375053"),
+      n.text("committed 2026122"),
+    );
+  });
+
   it("leaves a hash that the repository already had", () => {
     assert.equal(make().text(`was ${FULL}`), `was ${FULL}`);
   });
