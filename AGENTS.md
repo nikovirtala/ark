@@ -88,6 +88,8 @@ Run it with `pnpm build && pnpm parity` (`--filter <text>`, `--repo <name>` and 
 
 vitest runs one file's tests one after another in one worker. A file that takes longer than its package's summed file time divided by the worker count finishes last, however the other files are scheduled. `pnpm test:durations` runs every package's suite and lists the files that break this rule (`scripts/check-test-durations.mjs` explains the options, and also reads saved vitest JSON reports). Split a file that breaks it along the outermost loop of its test matrix, and give each property test its own file. Shared setup goes in the package's `src/test-support/` (`src/testing/` in ledger).
 
+CI can run one package's tests in several jobs: `scripts/test-shards.mjs` holds the number of jobs for each package (one today), and each job runs `vitest run --shard <i>/<n>`, which gives every test file to exactly one shard. `pnpm test:durations` runs a split package in the same shards and judges each shard's report as the job it is.
+
 ## Review findings
 
 ark tracks its open work in `docs/issues/` with its own `issues` tool (`pnpm exec issues` after `pnpm build`). Code reviews use it for findings that don't block:

@@ -13,6 +13,11 @@
 // `pnpm test` does, with --workers workers. --workers defaults to vitest's own default for `run`:
 // os.availableParallelism() - 1.
 //
+// A package that CI splits into shards (scripts/test-shards.mjs) runs here in the same shards, one
+// after the other, and each shard's report is judged on its own, as a job of its own: the files
+// that its job runs are what its workers share out. Given as reports, the shards of a package are
+// separate reports too.
+//
 // Exit codes: 0 every file passes, 1 a file breaks the rule, 2 a usage or run error.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -20,6 +25,7 @@ import { availableParallelism, tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { shardArgs } from "./test-shards.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
@@ -52,6 +58,8 @@ for (let i = 0; i < args.length; i++) {
 }
 
 let scratch = null;
+/** The shard that a report holds, for the reports this script ran itself. */
+const shardOf = new Map();
 if (reports.length === 0) {
   scratch = mkdtempSync(join(tmpdir(), "ark-test-durations-"));
   const packages = readdirSync(join(root, "packages")).filter((d) => {
@@ -59,26 +67,31 @@ if (reports.length === 0) {
     return existsSync(manifest) && JSON.parse(readFileSync(manifest, "utf8")).scripts?.test;
   });
   for (const p of packages) {
-    const report = join(scratch, `${p}.json`);
-    console.error(`check-test-durations: running the tests of ${p} with ${workers} workers`);
-    const r = spawnSync(
-      "pnpm",
-      [
-        "exec",
-        "vitest",
-        "run",
-        `--maxWorkers=${workers}`,
-        "--reporter=dot",
-        "--reporter=json",
-        `--outputFile.json=${report}`,
-      ],
-      { cwd: join(root, "packages", p), stdio: ["ignore", "inherit", "inherit"] },
-    );
-    if (r.error !== undefined || !existsSync(report)) {
-      console.error(`check-test-durations: the tests of ${p} wrote no report`);
-      process.exit(2);
+    for (const shard of shardArgs(p)) {
+      const label = shard === null ? p : `${p} ${shard}`;
+      const report = join(scratch, `${label.replace(/\W+/g, "-")}.json`);
+      console.error(`check-test-durations: running the tests of ${label} with ${workers} workers`);
+      const r = spawnSync(
+        "pnpm",
+        [
+          "exec",
+          "vitest",
+          "run",
+          ...(shard === null ? [] : [`--shard=${shard}`]),
+          `--maxWorkers=${workers}`,
+          "--reporter=dot",
+          "--reporter=json",
+          `--outputFile.json=${report}`,
+        ],
+        { cwd: join(root, "packages", p), stdio: ["ignore", "inherit", "inherit"] },
+      );
+      if (r.error !== undefined || !existsSync(report)) {
+        console.error(`check-test-durations: the tests of ${label} wrote no report`);
+        process.exit(2);
+      }
+      reports.push(report);
+      if (shard !== null) shardOf.set(report, shard);
     }
-    reports.push(report);
   }
 }
 
@@ -99,7 +112,7 @@ for (const report of reports) {
   const total = files.reduce((sum, f) => sum + f.seconds, 0);
   const share = total / workers;
   const longest = Math.max(...files.map((f) => f.seconds));
-  const pkg = files[0].name.split("/").slice(0, 2).join("/");
+  const pkg = `${files[0].name.split("/").slice(0, 2).join("/")}${shardOf.has(report) ? ` ${shardOf.get(report)}` : ""}`;
   console.log(
     `${pkg}: ${files.length} files, ${total.toFixed(0)}s in total, share ${share.toFixed(0)}s at ${workers} workers, longest ${longest.toFixed(0)}s`,
   );

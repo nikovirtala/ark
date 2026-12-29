@@ -14,11 +14,13 @@ concurrency:
 
 jobs:
   # Picks the packages to test; each one gets a `test (<package>, <node>)` job per Node line, so
-  # the tests take as long as the slowest package rather than the sum of all of them.
+  # the tests take as long as the slowest package rather than the sum of all of them. A package that
+  # scripts/test-shards.mjs splits gets `test (<package> <i>/<n>, <node>)` jobs, one for each shard.
   select:
     runs-on: ubuntu-latest
     outputs:
       packages: ${{ steps.select.outputs.packages }}
+      tests: ${{ steps.select.outputs.tests }}
       parity: ${{ steps.parity.outputs.parity }}
       self: ${{ steps.parity.outputs.self }}
     steps:
@@ -59,6 +61,9 @@ jobs:
               console.log(JSON.stringify(ps.map((p) => require("path").basename(p.path)).sort()))')
           echo "packages: $packages" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "packages=$packages" >>"$GITHUB_OUTPUT"
+          tests=$(node scripts/test-shards.mjs "$packages")
+          echo "jobs: $tests" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "tests=$tests" >>"$GITHUB_OUTPUT"
       # The comparison with the published 0.12.0 (scripts/parity/) runs on every push to main, as the
       # tests do, and on a pull request unless every file it changes is a document or a log; its
       # self-comparison only when what it depends on changed (scripts/parity/select.mjs has the
@@ -91,14 +96,29 @@ jobs:
         with:
           node-version: "26"
           cache: pnpm
+      # npm's own cache for the setup check, which runs the pinned adr and issues through npx. It is
+      # keyed by the pins, so it changes when they do.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: |
+            docs/adr/adr.toml
+            docs/issues/issues.toml
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       # tsc -b (declarations and test typecheck) and tsdown bundles for the whole workspace:
       # dependents need their dependencies built.
       - run: pnpm build
-      # R9: the shared init reproduces ark's committed agent setup with no diff (docs/03-setup-v1.md).
+      # R9: the `init` of the releases that ark pins (ADR-0017), run through npx at the exact versions
+      # in [setup.pins], reproduces ark's committed agent setup with no diff (docs/03-setup-v1.md).
+      # It needs the registry or the cache above, and says so when it has neither.
       - name: Verify ark's agent setup (R9)
         run: node scripts/check-agent-setup.mjs
+      # The setup check fails on an edited setup file and ignores the workspace's templates; the
+      # test matrix's jobs add up to each package once.
+      - name: Test the scripts
+        run: node --test scripts/check-agent-setup.test.mjs scripts/test-shards.test.mjs
       # doctor as a warning (design "doctor", Q3): it reports gaps in ark's agent setup but never
       # fails the build. It runs the workspace build because ark's pinned published tools don't
       # have doctor yet (ADR-0017; the pins bump in a later release). doctor exits 1 on a missing
@@ -108,7 +128,7 @@ jobs:
           echo "## doctor (warning)" >>"$GITHUB_STEP_SUMMARY"
           # Both tools always report: `;` (not `&&`) so adr's exit 1 on a missing piece never
           # hides the issues report; `|| true` keeps the whole step a non-failing warning.
-          { node packages/adr/dist/cli.js doctor; node packages/issues/dist/cli.js doctor; } \
+          { pnpm exec adr doctor; pnpm exec issues doctor; } \
             2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || true
       # ark has no [[sources]] in docs/adr/adr.toml or docs/issues/issues.toml, so neither verify
       # step passes --fetch-sources (it would fetch nothing). Add it to both when ark gets a source.
@@ -118,9 +138,9 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           if [ "$EVENT" = pull_request ]; then
-            node packages/adr/dist/cli.js verify --base "origin/$BASE_REF" --format github
+            pnpm exec adr verify --base "origin/$BASE_REF" --format github
           else
-            node packages/adr/dist/cli.js verify --format github
+            pnpm exec adr verify --format github
           fi
       # The workspace build, like adr's step: it checks the log with the issues code at this commit.
       - name: Verify ark's issue log
@@ -129,9 +149,9 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           if [ "$EVENT" = pull_request ]; then
-            node packages/issues/dist/cli.js verify --base "origin/$BASE_REF" --format github
+            pnpm exec issues verify --base "origin/$BASE_REF" --format github
           else
-            node packages/issues/dist/cli.js verify --format github
+            pnpm exec issues verify --format github
           fi
       # The commit checks run last and even after a failed step, so a push with fixup! commits
       # still gets lint, build and verify results (AGENTS.md: CI covers the tip of each push).
@@ -165,7 +185,8 @@ jobs:
       # Every package's result is worth having, as with `pnpm -r run test`, which runs them all.
       fail-fast: false
       matrix:
-        package: ${{ fromJSON(needs.select.outputs.packages) }}
+        # `<package>`, or `<package> <i>/<n>` for one shard of a split package.
+        job: ${{ fromJSON(needs.select.outputs.tests) }}
         # Every Node.js line in LTS that `engines` allows (ADR-0018): the floor and the newest.
         node: ["24", "26"]
     steps:
@@ -180,10 +201,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # CLI and e2e tests spawn the built binaries, and dependents import dependencies' dist/.
       - run: pnpm build
-      - name: Test ${{ matrix.package }}
+      - name: Test ${{ matrix.job }}
         env:
-          PACKAGE: ${{ matrix.package }}
-        run: pnpm --filter "./packages/$PACKAGE" run test --maxWorkers=6
+          JOB: ${{ matrix.job }}
+        run: |
+          package=${JOB%% *}
+          args=(--maxWorkers=6)
+          # vitest gives each test file to exactly one shard.
+          if [ "$JOB" != "$package" ]; then args+=("--shard=${JOB#* }"); fi
+          pnpm --filter "./packages/$package" run test "${args[@]}"
 
   # adr and issues 0.12.0 from npm and the workspace build, side by side on copies of the same
   # repositories, must print, exit and write the same (scripts/parity/, ark-package/1.1). The list
