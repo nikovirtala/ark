@@ -122,6 +122,50 @@ describe("a check of adr's policies taken out", () => {
     );
   });
 
+  it("the own-proposal rule's first half: an agent for the proposer rescopes an accepted decision", async () => {
+    await suite.found(
+      (b) =>
+        b.change(
+          "adr",
+          'if (view.status === "proposed" && o.owner !== null && o.owner === me) return null;',
+          "if (o.owner !== null && o.owner === me) return null;",
+        ),
+      [/^adr mcp: an agent for the proposer, every state, with mcp_can_decide = false$/],
+      [
+        /decision\/mcp-cannot-decide/,
+        /is accepted; rescoping it needs \[policy\] mcp_can_decide = true/,
+      ],
+    );
+  });
+
+  // The state machine's refusal wins over the policy's (ADR-0013): each of the three lines that
+  // leave a write the state machine forbids to the library, taken out.
+  for (const [tool, line, rules] of [
+    [
+      "adr_scope",
+      'if (o.tool === "adr_scope" && !adrKind.machine.allowed(view.status, "scoped")) return null;',
+      [/transition\/illegal/, /scoped is not allowed while superseded/],
+    ],
+    [
+      "adr_update_draft",
+      'if (o.tool === "adr_update_draft" && view.status !== "proposed") return null;',
+      [/decision\/not-a-draft/, /is accepted; only a proposed decision's draft can change/],
+    ],
+    [
+      "adr_withdraw",
+      'if (o.tool === "adr_withdraw" && !adrKind.machine.allowed(view.status, "withdrawn")) return null;',
+      [/transition\/illegal/, /withdrawn is not allowed while accepted/],
+    ],
+  ]) {
+    it(`the state machine's refusal of ${tool}, which must win over the policy's`, async () => {
+      await suite.found(
+        (b) => b.change("adr", line, ""),
+        [/^adr mcp: an agent for the proposer, every state, with mcp_can_decide = false$/],
+        rules,
+      );
+    });
+  }
+
   it("the reasons that the decision tools aren't listed", async () => {
     await suite.found(
       (b) =>
