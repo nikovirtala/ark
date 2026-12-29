@@ -121,4 +121,14 @@ describe("issues layering", () => {
       "mcp/server.ts: only cli.ts and cli/ may import cli/text.ts",
     ]);
   });
+
+  it("imports adr's kind in one module of the library", () => {
+    // `link-kinds.ts` names the kinds an issue can link to and hands them over; log.ts, sources.ts
+    // and verify.ts read what they need of adr from it (ark-package 1.5, and 3.6 after it).
+    const importers = [...sourceGraph()]
+      .filter(([file]) => !isTest(file) && !isTestSupport(file))
+      .filter(([, targets]) => targets.some(isAdrPackage))
+      .map(([file]) => file);
+    expect(importers).toEqual(["link-kinds.ts"]);
+  });
 });
