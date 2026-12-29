@@ -1,0 +1,23 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1NT73392GCS89TMPT5JD40
+subject: paf917nq
+type: scoped
+at: 2026-12-29T19:53:08Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/*/README.md
+    - packages/*/src/config.ts
+    - packages/*/src/init.ts
+    - packages/ark/src/kinds/*/README.md
+    - packages/ark/src/kinds/*/config.ts
+    - packages/ark/src/kinds/*/init.ts
+    - packages/ledger/src/surfaces/setup-*.ts
+    - packages/ledger/src/surfaces/tool-init.ts
