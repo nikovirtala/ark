@@ -4,10 +4,10 @@ This codemap orients you in the repository. It summarizes the layout and the inv
 
 ## Monorepo layout
 
-ark is one repository, `nikovirtala/ark`, with one package per tool and a shared core they depend on. Each package is versioned and released on its own.
+ark is one repository, `nikovirtala/ark`, with the tools' packages and a shared core they depend on. adr has moved into the `ark` package and issues follows (ADR-0034). Each published package is versioned and released on its own; `ark` isn't released yet, and from the move on `main` releases neither adr nor issues.
 
 - `packages/ledger` (`@nikovirtala/ledger`): the shared core. It provides the machinery for git-backed, event-sourced records: git access, ids, the event envelope, folding, verification, sources, scope, templates, hooks, surfaces and a test harness. Published at 0.x and documented as internal until its API settles.
-- `packages/adr` (`@nikovirtala/adr`): the decision kind on top of ledger. A decision is a Markdown body plus an append-only event log; its body freezes once accepted.
+- `packages/ark` (`@nikovirtala/ark`, private and not released yet): the package that the kinds are moving into (ADR-0034). adr is in `packages/ark/src/kinds/adr`: the decision kind on top of ledger. A decision is a Markdown body plus an append-only event log; its body freezes once accepted. The package builds adr's `adr` binary and its two library entries for now, and stands at adr's version, 0.12.0, so that adr goes on naming the release that is on npm. `@nikovirtala/adr` 0.12.0 on npm stays what other repositories run, and `packages/adr` holds only a page that points to the new place.
 - `packages/issues` (`@nikovirtala/issues`): the issue kind on top of ledger. An issue keeps a living body plus an event log, and links its work to accepted decisions.
 - `packages/deployment` (`@nikovirtala/deployment`): a project's deployment pipeline run, not built on ledger: a state machine over injected steps (check, deploy, smoke, deployment tasks, rollback, freeze), with its state in the project's AWS account (a DynamoDB ledger and an SSM freeze flag) and its config in `deploy.toml`. The CDK target is the `/cdk` subpath. See [docs/04-deployment-v1.md](docs/04-deployment-v1.md).
 - `docs/`: the design docs (`00`-`03`) plus `adr/` and `issues/`, ark's own logs managed by its own tools.
