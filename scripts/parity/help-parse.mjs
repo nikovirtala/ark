@@ -1,6 +1,5 @@
 // Reads what the tools offer: the lists in a tool's --help text, and the keys of its config.
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { CONFIG_SCHEMAS, readWorkspaceFile } from "./workspace.mjs";
 
 /** The names in a help text's `Commands:` list, without `help`. */
 export function listedCommands(text) {
@@ -31,22 +30,21 @@ export function listedOptions(text) {
 }
 
 /**
- * Every key that adr or issues reads from its config, from the schemas in the source: the
+ * Every key that adr or issues reads from its config, from the schemas in the source (their paths
+ * are CONFIG_SCHEMAS in workspace.mjs): the
  * `[section] key` that each tool's config interface documents, ledger's `[setup]` keys and the
  * fields of a `[[sources]]` entry. As `tool:section.key`.
  */
 export function configKeys() {
-  const src = (path) =>
-    readFileSync(fileURLToPath(new URL(`../../packages/${path}`, import.meta.url)), "utf8");
+  const src = (key) => readWorkspaceFile(CONFIG_SCHEMAS[key]);
   const keys = new Set();
   for (const tool of ["adr", "issues"]) {
-    for (const m of src(`${tool}/src/config.ts`).matchAll(/`\[([a-z_.]+)\] ([a-z_]+)`/g))
+    for (const m of src(tool).matchAll(/`\[([a-z_.]+)\] ([a-z_]+)`/g))
       keys.add(`${tool}:${m[1]}.${m[2]}`);
-    for (const m of src("ledger/src/surfaces/setup-config.ts").matchAll(/text\("([a-z_]+)"\)/g))
+    for (const m of src("setup").matchAll(/text\("([a-z_]+)"\)/g))
       keys.add(`${tool}:setup.${m[1]}`);
-    if (/setup\.pins/.test(src("ledger/src/surfaces/setup-config.ts")))
-      keys.add(`${tool}:setup.pins`);
-    const sources = src("ledger/src/sources/config.ts");
+    if (/setup\.pins/.test(src("setup"))) keys.add(`${tool}:setup.pins`);
+    const sources = src("sources");
     const iface = sources.slice(
       sources.indexOf("export interface SourceConfig"),
       sources.indexOf("}", sources.indexOf("export interface SourceConfig")),

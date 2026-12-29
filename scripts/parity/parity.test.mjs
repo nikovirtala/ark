@@ -1,6 +1,8 @@
 // The comparison itself, on the real tools: a copy of the candidate's build with one change on
 // purpose shows a difference, naming the command. Each change is one that the comparison once missed, or a path
-// that only a case added for it reaches.
+// that only a case added for it reaches. Each change replaces a text of the built code; when the
+// code changes or moves (ark-package/3.2 to 3.4), build-copy.mjs names the text it can't find, and
+// that text, here, is what to change.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -175,6 +177,10 @@ describe("a change in the candidate's build is found", () => {
     assert.match(report, /repository: fixture {2}command: adr show zzzzzzzz/);
     assert.match(report, /^-.*unknown decision zzzzzzzz$/m);
     assert.match(report, /^\+.*unknown decisions zzzzzzzz$/m);
+    // The report says what to add to allowed.mjs, should a design ask for the change.
+    assert.match(report, /^ {2}part: "stderr",$/m);
+    assert.match(report, /^ {2}baseline: "adr: error: unknown decision zzzzzzzz",$/m);
+    assert.match(report, /^ {2}candidate: "adr: error: unknown decisions zzzzzzzz",$/m);
   });
 
   it("one exit code", async () => {

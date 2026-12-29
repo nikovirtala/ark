@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { chmod, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { applyAllowed } from "./allowed.mjs";
+import { applyAllowed, suggestAllowed } from "./allowed.mjs";
 import { lineDiff } from "./diff.mjs";
 import { hermeticEnv } from "./env.mjs";
 import { createNormaliser } from "./normalise.mjs";
@@ -443,9 +443,17 @@ export async function compareRun({ sides, testCase, steps, base, workRoot, label
         `(a run of ${s.name} made again for the order of its events: ${s.shape}; the compared run of ${sides.baseline.name}: ${shapeOf(raws.baseline)})`,
       );
     }
+    const equal = a === b && wrongShapes.length === 0;
     return {
-      equal: a === b && wrongShapes.length === 0,
+      equal,
       diff,
+      suggested: equal
+        ? []
+        : suggestAllowed(
+            { command: `${testCase.tool} ${testCase.command}`, line },
+            applied.baseline,
+            applied.candidate,
+          ),
       allowed: applied.used,
       warnings,
       repeated: attempts,

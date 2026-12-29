@@ -73,3 +73,48 @@ export function checkAllowed(entries, usedEverywhere) {
   });
   return problems;
 }
+
+/** The first line of `a` that isn't in `b`, without the document's own `| ` prefix. */
+function firstOwn(a, b) {
+  const other = new Set(b.split("\n"));
+  const line = a.split("\n").find((l) => !other.has(l));
+  return line === undefined ? "" : line.replace(/^\| /, "");
+}
+
+/**
+ * For each part that differs, an entry for ALLOWED_DIFFERENCES to copy: the command, the part, its
+ * file, and the first line of each side's text that the other doesn't have, with gaps for the
+ * requirement and the reason.
+ */
+export function suggestAllowed({ command, line }, baseline, candidate) {
+  const other = new Map(candidate.map((s) => [segmentKey(s), s]));
+  const out = [];
+  const seen = new Set();
+  for (const s of baseline) {
+    const c = other.get(segmentKey(s));
+    if (c === undefined || c.text === s.text) continue;
+    const entry = {
+      command,
+      part: s.part === "changes" ? "file" : s.part,
+      ...(s.part === "file" ? { file: s.name.replace(/^[^:]*:/, "") } : {}),
+      baseline: firstOwn(s.text, c.text),
+      candidate: firstOwn(c.text, s.text),
+      args: line,
+      requirement: "ARK-?",
+      reason: "",
+    };
+    const key = JSON.stringify(entry);
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(entry);
+    }
+  }
+  return out;
+}
+
+/** An entry as the text to paste into ALLOWED_DIFFERENCES. */
+export function entryText(e) {
+  return `{\n${Object.entries(e)
+    .map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`)
+    .join("\n")}\n},`;
+}

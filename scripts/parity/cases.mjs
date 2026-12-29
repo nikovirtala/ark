@@ -7,10 +7,16 @@
 //   command   the top-level command, as the tool's --help lists it (cases.test.mjs checks it)
 //   args      everything after the tool's name
 //   repos     repository names; default ["fixture"]
-//   json      "both" (default) | false | "only"
+//   json      "both" (default) | false | "only"; --json goes on the last command of `steps`
 //   env       variables to set (undefined removes one) on top of the hermetic environment
 //   stdin     text for standard input
-//   before    commands run with the baseline on both copies first: [{ tool, args }]
+//   before    steps that each side runs first, with its own build, to reach the state the case
+//             starts from (a setup pinned to that side's version): [{ tool, args }]
+//   steps     the commands and file changes to run instead of `tool args`, each compared:
+//             { tool, args } (adr, issues or git), { write, text }, { replace, from, to },
+//             { remove }, { chmod, mode } (cases-core.mjs)
+//   config    the config keys the case sets, as "tool:section.key" (cases.test.mjs checks that
+//             every key of the configs has one)
 
 const ALL = [
   "ark",

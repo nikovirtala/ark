@@ -5,7 +5,8 @@ import { execFile } from "node:child_process";
 import { cp, mkdir, readdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { WORKSPACE_ROOT, withChecker } from "./sides.mjs";
+import { withChecker } from "./sides.mjs";
+import { PACKAGE_DIRS, WORKSPACE_ROOT, workspacePath } from "./workspace.mjs";
 
 const run = promisify(execFile);
 const PACKAGES = ["ledger", "adr", "issues"];
@@ -50,7 +51,7 @@ function copyOf(dest, scope) {
       const count = hits.reduce((s, h) => s + h.count, 0);
       if (count === 0 || (!every && count !== 1)) {
         throw new Error(
-          `${pkg}: expected ${every ? "some" : "one"} occurrence of ${JSON.stringify(from)}, found ${count}; the build has changed, so update the test`,
+          `${pkg}: expected ${every ? "some" : "one"} occurrence of ${JSON.stringify(from)} in its built code, found ${count}. A test of changed builds looks for this text; if the code has changed or moved (ark-package/3.2 to 3.4 move it), change the text in the test, so that it again breaks what its name says`,
         );
       }
       for (const h of hits)
@@ -80,7 +81,7 @@ function copyOf(dest, scope) {
 export async function copyBuild(dest, { root = WORKSPACE_ROOT } = {}) {
   const scope = join(dest, "node_modules", "@nikovirtala");
   for (const name of PACKAGES) {
-    const from = join(root, "packages", name);
+    const from = workspacePath(PACKAGE_DIRS[name], { root, what: `package directory of ${name}` });
     const to = join(scope, name);
     await mkdir(to, { recursive: true });
     await cp(join(from, "dist"), join(to, "dist"), { recursive: true });

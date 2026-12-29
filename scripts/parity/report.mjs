@@ -1,5 +1,6 @@
 // What the script prints: one block per difference, naming the repository and the command, with a
 // diff of what each side printed and wrote; then a summary.
+import { entryText } from "./allowed.mjs";
 
 /** The report of one failed result. */
 export function describeFailure(result) {
@@ -11,7 +12,16 @@ export function describeFailure(result) {
       String(result.error?.stack ?? result.error),
     ].join("\n");
   }
-  return [head, ...result.diff].join("\n");
+  const suggested = (result.suggested ?? []).map(entryText);
+  const allow =
+    suggested.length === 0
+      ? []
+      : [
+          "",
+          "If a design asks for this difference, add to ALLOWED_DIFFERENCES in scripts/parity/allowed.mjs (narrow each text to what changes, and name the requirement and the reason):",
+          ...suggested,
+        ];
+  return [head, ...result.diff, ...allow].join("\n");
 }
 
 export function summary({ results, skipped, problems, seconds, sides }) {

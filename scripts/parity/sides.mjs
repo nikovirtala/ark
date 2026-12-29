@@ -4,12 +4,12 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { ALLOWED_DIFFERENCES } from "./allowed.mjs";
 import { BASELINE_VERSION, installBaseline } from "./baseline.mjs";
 import { packageDirsOf, setupChecker } from "./setup-lock.mjs";
+import { PACKAGE_DIRS, WORKSPACE_ROOT, workspacePath } from "./workspace.mjs";
 
-export const WORKSPACE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
+export { WORKSPACE_ROOT };
 
 /**
  * @typedef {object} Side
@@ -17,7 +17,7 @@ export const WORKSPACE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
  * @property {Record<string, string[]>} commands  tool name ("adr", "issues") -> command and leading args.
  * @property {Record<string, string>} versions  Each tool's version (adr, issues, ledger), which it
  *   prints and writes about itself; normalised to `<version of adr>` and so on.
- * @property {Record<string, string>} [env]  Variables for this side's runs only (a coverage directory).
+ * @property {Record<string, string>} [env]  Variables for this side's runs only.
  * @property {number} [timeoutMs]  How long one command may run (default 120 s).
  * @property {Function} [checkSetup]  Checks the hashes of a setup lock with the side's own code.
  */
@@ -36,18 +36,21 @@ export async function baselineSide(options = {}) {
 
 /** The workspace build of adr and issues (`pnpm build` first). */
 export async function candidateSide({ root = WORKSPACE_ROOT } = {}) {
+  for (const tool of ["adr", "issues", "ledger"]) {
+    workspacePath(PACKAGE_DIRS[tool], { root, what: `package directory of ${tool}` });
+  }
   for (const tool of ["adr", "issues"]) {
-    if (!existsSync(join(root, "packages", tool, "dist/cli.js"))) {
-      throw new Error(`packages/${tool}/dist/cli.js is missing; run \`pnpm build\` first`);
+    if (!existsSync(join(root, PACKAGE_DIRS[tool], "dist/cli.js"))) {
+      throw new Error(`${PACKAGE_DIRS[tool]}/dist/cli.js is missing; run \`pnpm build\` first`);
     }
   }
   const read = async (pkg) =>
-    JSON.parse(await readFile(join(root, "packages", pkg, "package.json"), "utf8")).version;
+    JSON.parse(await readFile(join(root, PACKAGE_DIRS[pkg], "package.json"), "utf8")).version;
   return withChecker({
     name: "candidate",
     commands: {
-      adr: [process.execPath, join(root, "packages/adr/dist/cli.js")],
-      issues: [process.execPath, join(root, "packages/issues/dist/cli.js")],
+      adr: [process.execPath, join(root, PACKAGE_DIRS.adr, "dist/cli.js")],
+      issues: [process.execPath, join(root, PACKAGE_DIRS.issues, "dist/cli.js")],
     },
     versions: {
       adr: await read("adr"),

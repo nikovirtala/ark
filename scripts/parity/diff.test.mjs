@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { applyAllowed, checkAllowed } from "./allowed.mjs";
+import { applyAllowed, checkAllowed, entryText, suggestAllowed } from "./allowed.mjs";
 import { lineDiff } from "./diff.mjs";
 
 describe("lineDiff", () => {
@@ -143,5 +143,53 @@ describe("allowed differences", () => {
       /part "everything"/,
     );
     assert.match(checkAllowed([{ ...entry, part: undefined }], new Set([0])).join("\n"), /no part/);
+  });
+});
+
+describe("the entry that a report suggests", () => {
+  const seg = (part, text, name = "") => ({ part, name, step: 0, text });
+  it("names each part that differs, with the first line of each side that the other lacks", () => {
+    const a = [
+      seg("exit", "exit 2"),
+      seg("stderr", "--- stderr\n| adr: error: unknown decision x"),
+      seg("file", "A 0644 d\n| one", "worktree:d"),
+    ];
+    const b = [
+      seg("exit", "exit 2"),
+      seg("stderr", "--- stderr\n| adr: error: unknown decisions x"),
+      seg("file", "A 0644 d\n| two", "worktree:d"),
+    ];
+    const s = suggestAllowed({ command: "adr show", line: "adr show x" }, a, b);
+    assert.deepEqual(
+      s.map((e) => [e.part, e.file, e.baseline, e.candidate]),
+      [
+        ["stderr", undefined, "adr: error: unknown decision x", "adr: error: unknown decisions x"],
+        ["file", "d", "one", "two"],
+      ],
+    );
+    assert.match(
+      entryText(s[0]),
+      /^\{\n {2}command: "adr show",\n {2}part: "stderr",[\s\S]*requirement: "ARK-\?",\n {2}reason: "",\n\},$/,
+    );
+  });
+
+  it("allows the difference once it has a requirement and a reason", () => {
+    const a = [seg("stderr", "--- stderr\n| adr: error: unknown decision x")];
+    const b = [seg("stderr", "--- stderr\n| adr: error: unknown decisions x")];
+    const [e] = suggestAllowed({ command: "adr show", line: "adr show x" }, a, b);
+    const r = applyAllowed(
+      [{ ...e, requirement: "ARK-9", reason: "A design asks for it." }],
+      { command: "adr show", repo: "fixture", line: "adr show x" },
+      a,
+      b,
+    );
+    assert.equal(r.baseline[0].text, r.candidate[0].text);
+    assert.deepEqual(
+      checkAllowed(
+        [{ ...e, requirement: "ARK-9", reason: "A design asks for it." }],
+        new Set(r.used),
+      ),
+      [],
+    );
   });
 });
