@@ -1,5 +1,5 @@
 // Whether CI runs the parity comparison: always on a push, and on a pull request unless every file
-// it changes is one that can't change what adr and issues print, exit and write (documents, and
+// it changes (a rename counts as its old name and its new one) is one that can't change what adr and issues print, exit and write (documents, and
 // ark's own logs, which both sides read alike). A file that isn't on that list, a new kind of file
 // too, runs it. A git error fails, rather than skipping the comparison.
 //
@@ -32,7 +32,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
     let out;
     try {
-      out = execFileSync("git", ["diff", "--name-only", `origin/${base}...HEAD`], {
+      out = execFileSync("git", ["diff", "--name-only", "--no-renames", `origin/${base}...HEAD`], {
         encoding: "utf8",
       });
     } catch (e) {
