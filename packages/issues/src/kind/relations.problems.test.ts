@@ -15,7 +15,7 @@ import { logFixtureFiles, TEST_HUMAN } from "@nikovirtala/ledger/testing";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ISSUE_OPTIONS, issueKind, type SourceLog } from "../kind.js";
 import { decisionSources } from "../test-support/decisions.js";
-import { issueEvent, issueFiles, opened } from "../test-support/events.js";
+import { foldFiles, issueEvent, issueFiles, opened } from "../test-support/events.js";
 
 // What `relate` reports about each link, written out from the published issues 0.12.0 (which
 // followed the links itself) on this log, and what ledger reports about them as problems: the
@@ -367,6 +367,40 @@ describe("what is wrong with a link", () => {
       ["self", "depends-on"],
       ["self", "part-of"],
       ["self", "implements"],
+    ]);
+  });
+
+  it("is reported in the order issues 0.12.0 checked: links, the duplicate, parents, open children", async () => {
+    const [X, P1, P2, C, M, Y] = [id(41), id(42), id(43), id(44), id(95), id(96)];
+    const log = await foldFiles(
+      issueFiles([
+        {
+          id: X,
+          events: [
+            opened(X),
+            link(X, Y, "depends-on"),
+            link(X, P1, "part-of"),
+            link(X, P2, "part-of"),
+            issueEvent(X, "closed", { data: { resolution: "duplicate", of: M }, reason: "same" }),
+          ],
+        },
+        { id: P1, events: [opened(P1)] },
+        { id: P2, events: [opened(P2)] },
+        { id: C, events: [opened(C), link(C, X, "part-of")] },
+      ]),
+    );
+    const fs = issueKind.def.relate?.(log, { ...DEFAULT_ISSUE_OPTIONS, sources: new Map() }) ?? [];
+    expect(fs.map((f) => [f.severity, f.rule, f.subject, f.message, f.related ?? null])).toEqual([
+      ["error", "issue/reference-missing", X, `depends-on ${Y}, which is not in the log`, [Y]],
+      ["error", "issue/reference-missing", X, `duplicate of ${M}, which is not in the log`, [M]],
+      ["error", "issue/multiple-parents", X, `part of more than one issue: ${P1}, ${P2}`, [P1, P2]],
+      [
+        "warning",
+        "issue/closed-with-open-children",
+        X,
+        `closed while its children ${C} are not closed`,
+        [C],
+      ],
     ]);
   });
 });
