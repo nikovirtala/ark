@@ -56,6 +56,7 @@ export {
   type LogFixtureSubjectInput,
   logFixtureFiles,
 } from "./log-fixture.js";
+export { filesFromDisk, relationSchemaProblems, treeFromDisk } from "./relation-schema.js";
 export {
   applySemanticTamper,
   arbSemanticTamper,
