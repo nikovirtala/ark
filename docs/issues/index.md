@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
+| ?125 | [ark-package/1.2 Compare the servers and the refusals with 0.12.0](items/9hnttbk1-1-2-compare-the-servers-and-the-refusals-with-0-12-0.md) | nikovirtala@users.noreply.github.com |  | 2026-12-29 |
 | ?131 | [ark-package/2.3 Take a deployment patch through both channels](items/e7m2wdbt-2-3-take-a-deployment-patch-through-both-channels.md) | nikovirtala@users.noreply.github.com | needs-niko | 2026-12-29 |
 
 ## Ready
@@ -62,7 +63,6 @@
 | ?112 | [Record the reviews a change goes through, as an ark kind](items/0t30esh1-record-the-reviews-a-change-goes-through-as-an-ark-kind.md) |  |  | 2026-12-23 |
 | ?113 | [Design the hosted server and how its writes become pull requests](items/bwc2dr9k-design-the-hosted-server-and-how-its-writes-become-pull.md) |  |  | 2026-12-23 |
 | ?115 | [Say when a proposal supersedes a decision that isn't accepted](items/wwnkepxx-say-when-a-proposal-supersedes-a-decision-that-isnt-accepted.md) |  | type:bug | 2026-12-26 |
-| ?125 | [ark-package/1.2 Compare the servers and the refusals with 0.12.0](items/9hnttbk1-1-2-compare-the-servers-and-the-refusals-with-0-12-0.md) |  |  | 2026-12-28 |
 | ?127 | [ark-package/1.5 Read issues' links to decisions through ledger](items/k57fbs4q-1-5-read-issues-links-to-decisions-through-ledger.md) |  |  | 2026-12-28 |
 | ?176 | [A 2025-era client's name is lost behind createMcpHandler's stateless leg](items/80wjaetd-a-2025-era-clients-name-is-lost-behind-createmcphandlers.md) |  |  | 2026-12-28 |
 | ?178 | [Decide whether @nikovirtala/ledger is promoted to latest](items/e6t20p1g-decide-whether-nikovirtala-ledger-is-promoted-to-latest.md) |  |  | 2026-12-28 |
