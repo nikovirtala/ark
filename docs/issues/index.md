@@ -70,7 +70,6 @@
 | ?178 | [Decide whether @nikovirtala/ledger is promoted to latest](items/e6t20p1g-decide-whether-nikovirtala-ledger-is-promoted-to-latest.md) |  |  | 2026-12-28 |
 | ?180 | [Close the five-minute window in promote.mjs's packument reads](items/qedthxzp-close-the-five-minute-window-in-promote-mjss-packument-reads.md) |  |  | 2026-12-28 |
 | ?181 | [Settle how many trusted publishers npm allows for one package](items/j60dfcts-settle-how-many-trusted-publishers-npm-allows-for-one.md) |  |  | 2026-12-28 |
-| ?182 | [promote.mjs names packages/issues/dist/cli.js](items/436pfb5z-promote-mjs-names-packages-issues-dist-cli-js.md) |  | type:chore | 2026-12-29 |
 
 ## Blocked
 
@@ -139,6 +138,7 @@
 
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
+| ?182 | [promote.mjs names packages/issues/dist/cli.js](items/436pfb5z-promote-mjs-names-packages-issues-dist-cli-js.md) |  | type:chore | 2026-12-29 |
 | ?133 | [ark-package/3.1 Stop naming package paths in CI and scripts](items/psn5hexe-3-1-stop-naming-package-paths-in-ci-and-scripts.md) | nikovirtala@users.noreply.github.com |  | 2026-12-29 |
 | ?177 | [Bind promote.yml's npm identity to main with a GitHub environment](items/t8yqajkv-bind-promote-ymls-npm-identity-to-main-with-a-github.md) |  |  | 2026-12-28 |
 | ?130 | [ark-package/2.2 Move latest from promote.yml](items/1ckftnzn-2-2-move-latest-from-promote-yml.md) | nikovirtala@users.noreply.github.com |  | 2026-12-28 |
@@ -158,6 +158,5 @@
 | ?59 | [Make init set up the whole agent integration, and safe to rerun](items/cxas6afn-make-init-set-up-the-whole-agent-integration-and-safe-to.md) |  |  | 2026-11-14 |
 | ?58 | [Configure ark's own agents with MCP servers, skills, hooks and permissions](items/8706c0vk-configure-arks-own-agents-with-mcp-servers-skills-hooks-and.md) |  |  | 2026-11-14 |
 | ?81 | [Test the generated setup the way each harness runs it](items/31n4csh4-test-the-generated-setup-the-way-each-harness-runs-it.md) | nikovirtala@users.noreply.github.com |  | 2026-11-14 |
-| ?79 | [Claude Code never sees the before-edit hook's output](items/gx4hdsde-claude-code-never-sees-the-before-edit-hooks-output.md) | nikovirtala@users.noreply.github.com |  | 2026-11-14 |
 
 <!-- ledger-index/v1 numbers: 65qt4pp3=1 pcmzc2dz=2 1w06qws8=3 6930v8w9=4 f4f25st2=5 jdpc6bn7=6 m5xh8bkd=7 cqpzxvcs=8 984qb8rg=9 wy4r966a=10 vpq5v23q=11 3gyr85xq=12 0megpv2e=13 qy2ch92c=14 516asy8r=15 s3v2jada=16 f3my0702=17 1fgqfkf3=18 exnj9tym=19 wedm13pe=20 7n5e4nkf=21 bd0nsd5s=22 j897bps4=23 688fexss=24 na46n52h=25 def9qp6q=26 0vckaxpf=27 9v1rd2xt=28 mvz52a5s=29 c181sywx=30 vg2acrhm=31 66c2zs20=32 5z5rsn65=33 tcwy0e79=34 g84z3z2t=35 r2nj95bs=36 838e32bj=37 7zzt1n0x=38 bdxj8s17=39 g4nkb621=40 hw8h6qt0=41 g0qddk0t=42 nb1rxznb=43 bstz5kyj=44 f0eskrvw=45 4134kcnt=46 1e6ygf2s=47 1dxqyzxt=48 am7ghfmb=49 b3ny9n1w=50 vw51h1jx=51 86tbn2ym=52 6h2mvcse=53 489m7ag1=54 ww9n0z55=55 ja27z1g7=56 rhb2vwnt=57 8706c0vk=58 cxas6afn=59 ram953kt=60 t9vg1qty=61 m1wr4sj5=62 enawzck5=63 8sts9vt4=64 zw2a7vx4=65 rkk6e8ez=66 g16n0509=67 v61hnnfb=68 1ekmrqax=69 2bewx0nv=70 wg6ga7sd=71 gb0dft28=72 95yvfzr2=73 d37cvwm7=74 paf917nq=75 22qmqt5y=76 kwcjqe6c=77 qpcdxp42=78 gx4hdsde=79 690hzw0j=80 31n4csh4=81 5bxmyspv=82 73arqfty=83 acc99x0k=84 vgpy8v9m=85 az32q93t=86 8tyz4jed=87 1b8j22n2=88 yzeb0ghr=89 8y1dbkqj=90 23ddcbh8=91 y7705wtm=92 2hsytc9g=93 y2s1wmtf=94 22v6zrpw=95 m4n2267e=96 yjbtpxx7=97 gbkg87xg=98 01kv9s2r=99 x4c2bsqv=100 r6pmfd94=101 z6c5794b=102 an9xfqb9=103 3pbmv61v=104 t9bq27j9=105 4tajgqxa=106 zfsvytyf=107 b7cgeg7k=108 3kfm031h=109 w2ebbkcy=110 r3gkqnvs=111 0t30esh1=112 bwc2dr9k=113 drbn3222=114 wwnkepxx=115 texg9zc3=116 3yjkwqp9=117 xa34twhh=118 zwx9za98=119 wm14jwmk=120 cqjs8wrg=121 p2yayyzz=122 4q1gkdtq=123 fhtwwesp=124 9hnttbk1=125 e0q7ta55=126 k57fbs4q=127 anttk3rv=128 ykencjj3=129 1ckftnzn=130 e7m2wdbt=131 6vm1max5=132 psn5hexe=133 nc7q419c=134 vnmb4ape=135 x7wet808=136 450mqbdq=137 znjswp20=138 w2c3tk8j=139 7hs3dnb4=140 srn0fdsn=141 74g4dqkj=142 wtndyrbk=143 nckwc004=144 4500xrf3=145 yfs9r7bs=146 tqyeygnj=147 pwrbp6dq=148 y6hkh1ye=149 0s97y6rg=150 6qka63ys=151 hamfdtyq=152 cqj7jcek=153 25cq7atj=154 n5f5x7dx=155 nkb23tva=156 ensxgm5f=157 taeyhxg5=158 2xmpkjt7=159 fxarq9bc=160 p6wa10wk=161 wprpj5qy=162 bprjxs9x=163 t0p73t8y=164 8jww6x8z=165 s8zhvraj=166 g8byc6jn=167 epnkeqxb=168 qt5rt141=169 gvbhchhf=170 n15pc7k5=171 sq22ph3s=172 23ng0e77=173 txqg8jya=174 1n0kjdta=175 80wjaetd=176 t8yqajkv=177 e6t20p1g=178 7rz9jwrk=179 qedthxzp=180 j60dfcts=181 436pfb5z=182 -->

@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB0V2X7WRM3X5S733ADSRG68
+subject: 436pfb5z
+type: closed
+at: 2026-12-29T12:06:02Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Done when 1: promote.mjs runs the issues tool by name, as node_modules/.bin/issues of the checkout that the install links (the check job installs and builds first; a move back doesn't list issues and still installs nothing). Not through a path, and not through pnpm, which a move back lacks. Done when 2: the grep of ?133 finds nothing in scripts/promote.mjs. Done when 3: promote.test.ts keeps its stand-in, now at node_modules/.bin/issues of its directory, and a new test lists the open issues of this repository with the real tool, so a move that breaks the lookup shows as a failed test."
+data:
+  resolution: done
