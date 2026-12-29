@@ -31,6 +31,18 @@ export async function copyTree(from, to) {
   await execFileP("cp", ["-a", from, to]);
 }
 
+/** What of a run doesn't depend on the order of its events: per step, its exit and its streams' sizes. */
+export function shapeOf(raw) {
+  const lines = (t) =>
+    t === "" ? "none" : `${t.split("\n").length - (t.endsWith("\n") ? 1 : 0)} lines`;
+  return raw.steps
+    .map(
+      (s, i) =>
+        `step ${i + 1}: ${s.signal === null ? `exit ${s.code}` : `killed by ${s.signal}`}, stdout ${lines(s.stdout)}, stderr ${lines(s.stderr)}`,
+    )
+    .join("; ");
+}
+
 const quote = (a) => (/^[\w@%+=:,./?*{}-]+$/.test(a) ? a : JSON.stringify(a));
 
 /** The command line of a run, as a person would type it. */
@@ -370,6 +382,18 @@ export async function compareRun({ sides, testCase, steps, base, workRoot, label
     }
     const unordered = found === null;
     if (found !== null) Object.assign(raws, found);
+    // The runs that were made again aren't compared line by line, since their order is another;
+    // what doesn't depend on the order is, in every one of them: each step's exit, which streams
+    // have text, and how many lines each has. A tool that is wrong only sometimes shows here.
+    const shapes = [
+      ...tries.baseline
+        .filter((raw) => raw !== raws.baseline)
+        .map((raw) => ({ name: sides.baseline.name, shape: shapeOf(raw) })),
+      ...tries.candidate
+        .filter((raw) => raw !== raws.candidate)
+        .map((raw) => ({ name: sides.candidate.name, shape: shapeOf(raw) })),
+    ];
+    const wrongShapes = shapes.filter((s) => s.shape !== shapeOf(raws.baseline));
     for (const key of ["baseline", "candidate"]) {
       const side = sides[key];
       const raw = raws[key];
@@ -413,11 +437,17 @@ export async function compareRun({ sides, testCase, steps, base, workRoot, label
         `(the events came out in other orders in every one of ${attempts + 2} runs of the two sides: the order is the difference)`,
       );
     }
+    for (const s of wrongShapes.reverse()) {
+      diff.unshift(
+        `(a run of ${s.name} made again for the order of its events: ${s.shape}; the compared run of ${sides.baseline.name}: ${shapeOf(raws.baseline)})`,
+      );
+    }
     return {
-      equal: a === b,
+      equal: a === b && wrongShapes.length === 0,
       diff,
       allowed: applied.used,
       warnings,
+      repeated: attempts,
       baseline: render(docs.baseline),
       candidate: render(docs.candidate),
     };

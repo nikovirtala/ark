@@ -25,6 +25,12 @@ export function summary({ results, skipped, problems, seconds, sides }) {
       `${skipped.length} case/repository pairs skipped, because the repository has no value for a placeholder`,
     );
   }
+  const repeated = results.filter((r) => (r.repeated ?? 0) > 0);
+  if (repeated.length > 0) {
+    lines.push(
+      `${repeated.length} runs were made again for the order of their events, ${repeated.reduce((s, r) => s + r.repeated, 0)} more runs in all; each run's exits and output sizes were compared`,
+    );
+  }
   for (const p of problems) lines.push(`problem: ${p}`);
   for (const r of results)
     for (const w of r.warnings ?? []) lines.push(`warning (${r.run.repo}): ${w}`);

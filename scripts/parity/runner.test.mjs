@@ -223,6 +223,49 @@ describe("what the runner refuses", () => {
   });
 });
 
+describe("runs made again for the order of events", () => {
+  // Two events of one record in one second, whose files come out in the order of a random end.
+  const events = (extra) => `${SHELL}
+const d = ".git/../docs/issues/events/aaaaaaaa"; mkdirSync(d, { recursive: true });
+const t = new Date(); t.setMilliseconds(0); const at = t.toISOString().replace(".000", "");
+const stamp = at.replace(/[-:]/g, "");
+const ends = Math.random() < 0.5 ? ["0000", "zzzz"] : ["zzzz", "0000"];
+const C = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; let time = ""; for (let ms = t.getTime(), i = 0; i < 10; i++, ms = Math.floor(ms / 32)) time = C[ms % 32] + time;
+["started", "assigned"].forEach((type, i) => writeFileSync(\`\${d}/\${stamp}-\${ends[i].toLowerCase()}-\${type}.yaml\`, \`id: \${time}AAAAAAAAAAAA\${ends[i].toUpperCase()}\\nsubject: aaaaaaaa\\ntype: \${type}\\nat: \${at}\\n\`));
+${extra}`;
+
+  it("count, and the summary says so", async () => {
+    let found = null;
+    for (let i = 0; i < 20 && found === null; i++) {
+      const r = await compare(
+        await side("a", events(say("hi"))),
+        await side("b", events(say("hi"))),
+      );
+      assert.equal(r.equal, true, describeFailure(r));
+      if (r.repeated > 0) found = r;
+    }
+    assert.notEqual(found, null, "no run was made again in 20");
+  });
+
+  it("show a tool that is wrong only sometimes, in a run that isn't the compared one", async () => {
+    // b prints a second line, and exits 1, but only when its events came out in one of the orders.
+    const flaky = events(
+      'if (ends[0] === "zzzz") { console.log("hi"); console.log("again"); process.exit(1); } else console.log("hi");',
+    );
+    let seen = false;
+    for (let i = 0; i < 30 && !seen; i++) {
+      const r = await compare(await side("a", events(say("hi"))), await side("b", flaky));
+      if (
+        r.repeated > 0 &&
+        !r.equal &&
+        /made again for the order of its events/.test(r.diff.join("\n"))
+      )
+        seen = true;
+    }
+    assert.ok(seen, "in 30 runs, no run made again showed its other exit");
+  });
+});
+
 describe("a directory that isn't a repository", () => {
   it("is run, and compared", async () => {
     const r = await compare(await side("a", say("hi")), await side("b", say("hi")), {

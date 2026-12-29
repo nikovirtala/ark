@@ -110,6 +110,7 @@ async function main() {
           unexpectedSkips: unexplained,
           different: different.length,
           errors: results.filter((r) => r.error !== null).length,
+          repeated: results.filter((r) => (r.repeated ?? 0) > 0).length,
           used: [...used],
           seconds,
         })}\n`,
