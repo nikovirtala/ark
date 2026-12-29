@@ -10,11 +10,15 @@ import { PACKAGE_DIRS, WORKSPACE_ROOT, workspacePath } from "./workspace.mjs";
 
 const run = promisify(execFile);
 const PACKAGES = ["ledger", "adr", "issues"];
+/** The folder under node_modules/@nikovirtala that holds each tool in an npm install. */
+const INSTALLED = Object.freeze({ ledger: "ledger", adr: "adr", issues: "issues" });
+/** The same in a copy of the workspace build, where adr's code is in the package `@nikovirtala/ark`. */
+const WORKSPACE_COPY = Object.freeze({ ledger: "ledger", adr: "ark", issues: "issues" });
 
 /** What can be done to a copy whose packages are under `scope` (…/node_modules/@nikovirtala). */
-function copyOf(dest, scope) {
+function copyOf(dest, scope, folders) {
   const version = async (name) =>
-    JSON.parse(await readFile(join(scope, name, "package.json"), "utf8")).version;
+    JSON.parse(await readFile(join(scope, folders[name], "package.json"), "utf8")).version;
   return {
     dir: dest,
     /** A Side that runs the copy. */
@@ -22,8 +26,8 @@ function copyOf(dest, scope) {
       return withChecker({
         name,
         commands: {
-          adr: [process.execPath, join(scope, "adr/dist/cli.js")],
-          issues: [process.execPath, join(scope, "issues/dist/cli.js")],
+          adr: [process.execPath, join(scope, folders.adr, "dist/cli.js")],
+          issues: [process.execPath, join(scope, folders.issues, "dist/cli.js")],
         },
         versions: {
           adr: await version("adr"),
@@ -40,7 +44,7 @@ function copyOf(dest, scope) {
     async change(pkg, from, to, { every = false } = {}) {
       const hits = [];
       for (const name of pkg === "*" ? PACKAGES : [pkg]) {
-        const dir = join(scope, name, "dist");
+        const dir = join(scope, folders[name], "dist");
         for (const file of await readdir(dir)) {
           if (!file.endsWith(".js")) continue;
           const text = await readFile(join(dir, file), "utf8");
@@ -62,14 +66,14 @@ function copyOf(dest, scope) {
     },
     /** Adds code to the start of a package's cli.js (after its shebang line). */
     async inject(pkg, code) {
-      const path = join(scope, pkg, "dist/cli.js");
+      const path = join(scope, folders[pkg], "dist/cli.js");
       const text = await readFile(path, "utf8");
       const cut = text.startsWith("#!") ? text.indexOf("\n") + 1 : 0;
       await writeFile(path, `${text.slice(0, cut)}${code}\n${text.slice(cut)}`);
     },
     /** Sets the version in a package's manifest, which its CLI prints and writes. */
     async setVersion(pkg, v) {
-      const path = join(scope, pkg, "package.json");
+      const path = join(scope, folders[pkg], "package.json");
       const manifest = JSON.parse(await readFile(path, "utf8"));
       manifest.version = v;
       await writeFile(path, `${JSON.stringify(manifest, null, 2)}\n`);
@@ -82,7 +86,7 @@ export async function copyBuild(dest, { root = WORKSPACE_ROOT } = {}) {
   const scope = join(dest, "node_modules", "@nikovirtala");
   for (const name of PACKAGES) {
     const from = workspacePath(PACKAGE_DIRS[name], { root, what: `package directory of ${name}` });
-    const to = join(scope, name);
+    const to = join(scope, WORKSPACE_COPY[name]);
     await mkdir(to, { recursive: true });
     await cp(join(from, "dist"), join(to, "dist"), { recursive: true });
     await cp(join(from, "package.json"), join(to, "package.json"));
@@ -94,12 +98,12 @@ export async function copyBuild(dest, { root = WORKSPACE_ROOT } = {}) {
         await symlink(join(from, "node_modules", entry), join(to, "node_modules", entry));
     }
   }
-  return copyOf(dest, scope);
+  return copyOf(dest, scope, WORKSPACE_COPY);
 }
 
 /** Copies an npm install (the baseline's directory, which holds node_modules/) as it is. */
 export async function copyInstall(from, dest) {
   await mkdir(dest, { recursive: true });
   await run("cp", ["-a", join(from, "node_modules"), join(dest, "node_modules")]);
-  return copyOf(dest, join(dest, "node_modules", "@nikovirtala"));
+  return copyOf(dest, join(dest, "node_modules", "@nikovirtala"), INSTALLED);
 }

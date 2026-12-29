@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1NQJX4YFX0MBM9TBNS2MDT
+subject: rhb2vwnt
+type: scoped
+at: 2026-12-29T19:51:42Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/ark/src/kinds/adr/init.ts

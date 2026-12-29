@@ -7,7 +7,7 @@
 // - adr over MCP: a proposal may be scoped, edited and withdrawn by an agent for its proposer, and
 //   by any agent with mcp_can_decide; an accepted or deprecated decision may be rescoped only with
 //   mcp_can_decide, whoever the agent acts for; and a write that the state machine forbids gets the
-//   state machine's refusal whatever the policy (packages/adr/src/mcp/policy.ts, the first three
+//   state machine's refusal whatever the policy (packages/ark/src/kinds/adr/mcp/policy.ts, the first three
 //   lines of mcpWriteRefusal).
 // - adr on the command line keeps no rule about the person; only accept_requires_human refuses an
 //   agent, and the state machine everyone.

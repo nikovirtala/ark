@@ -1,0 +1,67 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1NQHY48VJN9CMYY8YTM3A6
+subject: gb0dft28
+type: scoped
+at: 2026-12-29T19:51:41Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/*/README.md
+    - packages/*/src/cli/**
+    - packages/ark/src/kinds/adr/README.md
+    - packages/ark/src/kinds/adr/cli/accept-copy.test.ts
+    - packages/ark/src/kinds/adr/cli/accept.ts
+    - packages/ark/src/kinds/adr/cli/attribution.test.ts
+    - packages/ark/src/kinds/adr/cli/commands.ts
+    - packages/ark/src/kinds/adr/cli/deprecate.ts
+    - packages/ark/src/kinds/adr/cli/doctor.test.ts
+    - packages/ark/src/kinds/adr/cli/doctor.ts
+    - packages/ark/src/kinds/adr/cli/editor.test.ts
+    - packages/ark/src/kinds/adr/cli/editor.ts
+    - packages/ark/src/kinds/adr/cli/for.test.ts
+    - packages/ark/src/kinds/adr/cli/for.ts
+    - packages/ark/src/kinds/adr/cli/hooks.test.ts
+    - packages/ark/src/kinds/adr/cli/hooks.ts
+    - packages/ark/src/kinds/adr/cli/index-command.test.ts
+    - packages/ark/src/kinds/adr/cli/index-command.ts
+    - packages/ark/src/kinds/adr/cli/index-invariant.absent.test.ts
+    - packages/ark/src/kinds/adr/cli/index-invariant.auto.test.ts
+    - packages/ark/src/kinds/adr/cli/index-invariant.others.test.ts
+    - packages/ark/src/kinds/adr/cli/index-invariant.property.test.ts
+    - packages/ark/src/kinds/adr/cli/index-invariant.stale-head.test.ts
+    - packages/ark/src/kinds/adr/cli/index-invariant.subject.test.ts
+    - packages/ark/src/kinds/adr/cli/index-invariant.unborn.test.ts
+    - packages/ark/src/kinds/adr/cli/init.test.ts
+    - packages/ark/src/kinds/adr/cli/init.ts
+    - packages/ark/src/kinds/adr/cli/lifecycle.test.ts
+    - packages/ark/src/kinds/adr/cli/link.ts
+    - packages/ark/src/kinds/adr/cli/list.test.ts
+    - packages/ark/src/kinds/adr/cli/list.ts
+    - packages/ark/src/kinds/adr/cli/mcp.test.ts
+    - packages/ark/src/kinds/adr/cli/mcp.ts
+    - packages/ark/src/kinds/adr/cli/new.ts
+    - packages/ark/src/kinds/adr/cli/note-link.test.ts
+    - packages/ark/src/kinds/adr/cli/note.ts
+    - packages/ark/src/kinds/adr/cli/open.ts
+    - packages/ark/src/kinds/adr/cli/reject.ts
+    - packages/ark/src/kinds/adr/cli/scope.test.ts
+    - packages/ark/src/kinds/adr/cli/scope.ts
+    - packages/ark/src/kinds/adr/cli/search.test.ts
+    - packages/ark/src/kinds/adr/cli/search.ts
+    - packages/ark/src/kinds/adr/cli/show.test.ts
+    - packages/ark/src/kinds/adr/cli/show.ts
+    - packages/ark/src/kinds/adr/cli/sources-no-index.test.ts
+    - packages/ark/src/kinds/adr/cli/sources.test.ts
+    - packages/ark/src/kinds/adr/cli/supersede.ts
+    - packages/ark/src/kinds/adr/cli/text.ts
+    - packages/ark/src/kinds/adr/cli/verify.test.ts
+    - packages/ark/src/kinds/adr/cli/withdraw.ts
+    - packages/ark/src/kinds/adr/cli/write.test.ts
+    - packages/ledger/src/cli/**

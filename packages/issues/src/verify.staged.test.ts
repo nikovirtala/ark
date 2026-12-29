@@ -6,7 +6,7 @@ import {
   proposeDecision,
   rejectDecision,
   supersedeDecision,
-} from "@nikovirtala/adr";
+} from "@nikovirtala/ark";
 import { verifyLog } from "@nikovirtala/ledger";
 import type { TempRepo } from "@nikovirtala/ledger/testing";
 import { afterEach, describe, expect, it } from "vitest";

@@ -6,7 +6,7 @@ import type { Actor } from "@nikovirtala/ledger";
 import fc from "fast-check";
 import { DEFAULT_ISSUE_OPTIONS, type IssueOptions } from "../kind.js";
 
-/** An agent actor (adr's test value; issues may import only `@nikovirtala/adr/kind`). */
+/** An agent actor (adr's test value; issues may import only `@nikovirtala/ark/kind`). */
 export const TEST_AGENT: Actor = Object.freeze({
   kind: "agent",
   name: "test-agent",

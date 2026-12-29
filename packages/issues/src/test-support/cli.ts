@@ -25,7 +25,7 @@ export const CLI = fileURLToPath(new URL("../../dist/cli.js", import.meta.url));
  * the `bin` in its manifest, for tests where both tools' hooks run.
  */
 export const ADR_CLI = (() => {
-  const manifest = createRequire(import.meta.url).resolve("@nikovirtala/adr/package.json");
+  const manifest = createRequire(import.meta.url).resolve("@nikovirtala/ark/package.json");
   const { bin } = JSON.parse(readFileSync(manifest, "utf8")) as { bin: { adr: string } };
   return join(dirname(manifest), bin.adr);
 })();

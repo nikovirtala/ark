@@ -1,4 +1,4 @@
-import type { DecisionView } from "@nikovirtala/adr/kind";
+import type { DecisionView } from "@nikovirtala/ark/kind";
 import { MemoryTree, NO_NUMBERING, type Numbering, UsageError } from "@nikovirtala/ledger";
 import { createTempRepo } from "@nikovirtala/ledger/testing";
 import fc from "fast-check";

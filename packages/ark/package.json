@@ -1,0 +1,60 @@
+{
+  "name": "@nikovirtala/ark",
+  "version": "0.12.0",
+  "private": true,
+  "description": "Architecture decision records kept as event logs in git: frozen bodies, computed status and supersession chains. CLI and library.",
+  "keywords": [
+    "adr",
+    "architecture-decision-records",
+    "git",
+    "event-sourcing",
+    "cli"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/nikovirtala/ark/tree/main/packages/ark#readme",
+  "bugs": "https://github.com/nikovirtala/ark/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nikovirtala/ark.git",
+    "directory": "packages/ark"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "adr": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/kinds/adr/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./kind": {
+      "types": "./dist/types/kinds/adr/kind.d.ts",
+      "default": "./dist/kind.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@nikovirtala/ledger": "workspace:^"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/sdk": "1.32.3"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "clean": "rm -rf dist"
+  }
+}

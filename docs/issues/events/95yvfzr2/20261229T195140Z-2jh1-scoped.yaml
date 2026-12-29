@@ -1,0 +1,20 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1NQGC8QQS8Q5331Y2Z2JH1
+subject: 95yvfzr2
+type: scoped
+at: 2026-12-29T19:51:40Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/ark/src/kinds/adr/README.md
+    - packages/ark/src/kinds/adr/kind/**
+    - packages/ark/src/kinds/adr/log.ts
+    - packages/ark/src/kinds/adr/skill.ts
+    - packages/ark/src/kinds/adr/write.ts

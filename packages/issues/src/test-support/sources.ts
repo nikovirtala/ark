@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { openDecisionLog, proposeDecision } from "@nikovirtala/adr";
+import { openDecisionLog, proposeDecision } from "@nikovirtala/ark";
 import { createTempRepo, type TempRepo } from "@nikovirtala/ledger/testing";
 import { cliRepo, newIssue, REPO_HUMAN } from "./cli.js";
 

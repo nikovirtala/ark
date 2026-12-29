@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { openDecisionLog, proposeDecision, rejectDecision } from "@nikovirtala/adr";
+import { openDecisionLog, proposeDecision, rejectDecision } from "@nikovirtala/ark";
 import type { TempRepo } from "@nikovirtala/ledger/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { issueHookCommands, runPreCommitHook } from "./hooks.js";

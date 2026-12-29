@@ -1,0 +1,29 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1NQFGCYMY5XM7SQWY6T6V0
+subject: 3pbmv61v
+type: scoped
+at: 2026-12-29T19:51:39Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - .github/CODEOWNERS
+    - packages/*/src/mcp/**
+    - packages/ark/src/kinds/adr/mcp/policy.test.ts
+    - packages/ark/src/kinds/adr/mcp/policy.ts
+    - packages/ark/src/kinds/adr/mcp/prompt.test.ts
+    - packages/ark/src/kinds/adr/mcp/prompt.ts
+    - packages/ark/src/kinds/adr/mcp/resources.test.ts
+    - packages/ark/src/kinds/adr/mcp/resources.ts
+    - packages/ark/src/kinds/adr/mcp/server.ts
+    - packages/ark/src/kinds/adr/mcp/skills.test.ts
+    - packages/ark/src/kinds/adr/mcp/source-schema.test.ts
+    - packages/ark/src/kinds/adr/mcp/text.ts
+    - packages/ark/src/kinds/adr/mcp/tools.test.ts
+    - packages/ark/src/kinds/adr/mcp/tools.ts

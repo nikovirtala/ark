@@ -50,6 +50,8 @@ describe("whether CI runs the comparison", () => {
         ".changeset/brave-cats.md",
         "packages/adr/README.md",
         "packages/issues/CHANGELOG.md",
+        "packages/ark/src/kinds/adr/README.md",
+        "packages/ark/src/kinds/adr/CHANGELOG.md",
         "LICENSE",
       ]),
       false,

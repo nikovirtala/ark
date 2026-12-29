@@ -1,0 +1,23 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MB1NPX3PRCJHF8RKVSDJSYKJ
+subject: 6wh6egkw
+type: scoped
+at: 2026-12-29T19:51:20Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/ark/src/kinds/adr/mcp/tools.ts
+    - packages/ark/src/kinds/adr/write.ts
+    - packages/issues/src/mcp/write-tools.ts
+    - packages/issues/src/write.ts
+    - packages/ledger/src/envelope/**
+    - packages/ledger/src/log/write.ts
+    - packages/ledger/src/surfaces/apply-plan.ts
+    - packages/ledger/src/verify/**

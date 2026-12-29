@@ -15,14 +15,14 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 describe("the jobs of the test matrix", () => {
   it("runs each package in one job, named after it, with the numbers in the file today", () => {
-    assert.deepEqual(testJobs(["adr", "issues"]), ["adr", "issues"]);
+    assert.deepEqual(testJobs(["ark", "issues"]), ["ark", "issues"]);
     for (const n of Object.values(SHARDS)) assert.equal(n, 1);
   });
 
   it("splits a package into `<package> <i>/<n>` jobs, each shard once", () => {
     const shards = { issues: 3 };
-    assert.deepEqual(testJobs(["adr", "issues", "ledger"], shards), [
-      "adr",
+    assert.deepEqual(testJobs(["ark", "issues", "ledger"], shards), [
+      "ark",
       "issues 1/3",
       "issues 2/3",
       "issues 3/3",
@@ -34,14 +34,14 @@ describe("the jobs of the test matrix", () => {
   it("gives a package that isn't listed one job, and refuses a number that isn't one", () => {
     assert.equal(shardsOf("new-package", {}), 1);
     for (const bad of [0, -1, 1.5, "2", null]) {
-      assert.throws(() => shardsOf("adr", { adr: bad }), /not a positive integer/);
+      assert.throws(() => shardsOf("ark", { ark: bad }), /not a positive integer/);
     }
   });
 
   it("prints the jobs as JSON for the workflow, and none for no package", () => {
     const run = (arg) =>
       execFileSync(process.execPath, [join(root, "scripts/test-shards.mjs"), arg]).toString();
-    assert.deepEqual(JSON.parse(run('["adr","ledger"]')), ["adr", "ledger"]);
+    assert.deepEqual(JSON.parse(run('["ark","ledger"]')), ["ark", "ledger"]);
     assert.deepEqual(JSON.parse(run("[]")), []);
   });
 });

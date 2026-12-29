@@ -19,6 +19,7 @@ export const IRRELEVANT = [
   /^(README|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY|RELEASING|ARCHITECTURE)\.md$/,
   /^(LICENSE|CITATION\.cff|\.markdownlint-cli2\.jsonc)$/,
   /^packages\/[^/]+\/(README|CHANGELOG)\.md$/,
+  /^packages\/[^/]+\/src\/kinds\/[^/]+\/(README|CHANGELOG)\.md$/,
 ];
 
 /** What the self-comparison depends on. */
