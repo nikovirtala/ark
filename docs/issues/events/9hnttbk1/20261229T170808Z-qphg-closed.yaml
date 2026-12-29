@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1CC2HK3RT04VTTY7ZTQPHG
+subject: 9hnttbk1
+type: closed
+at: 2026-12-29T17:08:08Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "CI runs it, and reports no difference on main: scripts/parity now compares both MCP servers, 263 runs of 243 cases (171 dialogues with 625 requests, 454 tool calls) beside the 3,542 command runs, in seven parity shards instead of five. Every run is the same on 0.12.0 and on the workspace build at this tip (main plus scripts/parity/ and ci.yml, packages/ untouched), also when the cases are run 20 times over, and 20 times over under load; the pull request has the commands, the output and the times of the CI run. A test takes one policy check out of a build and the comparison fails, naming the refusal: mcp-policy-mutations.test.mjs and mcp-policy-mutations-issues.test.mjs take out, one at a time, from a copy of the built code, accept_requires_human (the write check and verify's rule), close_requires_human, mcp_can_close (listing and the log's rule), mcp_can_decide (listing, the check at call time, the call rule), the own-proposal rule, the scope rule, the reasons of tools that aren't listed and ledger's check behind them. Each time the comparison fails on its own and again with the cases' expectations, and the report names the rule or reason (decision/agent-accepted, decision/mcp-cannot-decide, issue/agent-closed, is not available). mcp-changes.test.mjs finds 18 other changes. Every reason that the two servers give for a tool they don't list is covered, checked against the code's list: cases-mcp.test.mjs reads the names from the code (adr's DECISION_TOOLS, issues' CLOSE_TOOL and the keys of its unavailable record; neither package exports a list, so it reads the TypeScript source and fails on a new place that makes a reason, and trj4tj8t asks for an export), calls each name on both sides with every policy closed, and fails when a name has no case."
+data:
+  resolution: done
