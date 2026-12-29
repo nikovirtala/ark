@@ -304,6 +304,7 @@ jobs:
               scripts/parity/diff.test.mjs
               scripts/parity/env.test.mjs scripts/parity/main.test.mjs
               scripts/parity/normalise.test.mjs scripts/parity/observation.test.mjs
+              scripts/parity/observe.test.mjs
               scripts/parity/runner.test.mjs scripts/parity/select.test.mjs
               scripts/parity/shard.test.mjs
           - name: changed builds

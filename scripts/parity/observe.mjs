@@ -281,20 +281,58 @@ export function hexWords(texts) {
   return out;
 }
 
-/** The full id and type of each word that names an object in the repository: Map word → { sha, type }. */
+/**
+ * The objects each word may name in the repository: Map word → [{ sha, type }, …]. Usually one. A
+ * short word that several objects begin with, which `git cat-file` answers with "ambiguous", gets
+ * every one of them: a run's new commit can share its first seven characters with an object the
+ * repository had (about 1 in 2^28 per object there), and `freshOf` then picks the new one.
+ */
 export async function resolveObjects(cwd, env, words) {
   const list = [...words];
   const out = new Map();
   if (list.length === 0) return out;
-  const r = await runProcess("git", ["cat-file", "--batch-check"], {
-    cwd,
-    env,
-    stdin: `${list.join("\n")}\n`,
-  });
-  r.stdout.split("\n").forEach((line, i) => {
+  const batch = async (names) =>
+    (
+      await runProcess("git", ["cat-file", "--batch-check"], {
+        cwd,
+        env,
+        stdin: `${names.join("\n")}\n`,
+      })
+    ).stdout.split("\n");
+  const ambiguous = [];
+  (await batch(list)).forEach((line, i) => {
+    if (i >= list.length) return;
     const m = /^([0-9a-f]{40,64}) (\w+) \d+$/.exec(line);
-    if (m !== null) out.set(list[i], { sha: m[1], type: m[2] });
+    if (m !== null) out.set(list[i], [{ sha: m[1], type: m[2] }]);
+    else if (line === `${list[i]} ambiguous`) ambiguous.push(list[i]);
   });
+  for (const word of ambiguous) {
+    const shas = (
+      await runProcess("git", ["rev-parse", `--disambiguate=${word}`], { cwd, env })
+    ).stdout
+      .split("\n")
+      .filter((l) => /^[0-9a-f]{40,64}$/.test(l));
+    const found = [];
+    (await batch(shas)).forEach((line, i) => {
+      const m = /^([0-9a-f]{40,64}) (\w+) \d+$/.exec(line);
+      if (i < shas.length && m !== null) found.push({ sha: m[1], type: m[2] });
+    });
+    if (found.length > 0) out.set(word, found);
+  }
+  return out;
+}
+
+/**
+ * The words that name an object the run made: Map word → { sha, type }. `named` is what
+ * `resolveObjects` found and `gone` the full ids that the repository the case started from lacks.
+ * A word stands for a new object when exactly one of the objects it may name is new.
+ */
+export function freshOf(named, gone) {
+  const out = new Map();
+  for (const [word, objects] of named) {
+    const fresh = objects.filter((o) => gone.has(o.sha));
+    if (fresh.length === 1) out.set(word, fresh[0]);
+  }
   return out;
 }
 
