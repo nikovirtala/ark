@@ -60,8 +60,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const problems = combine(results);
   const runs = results.reduce((s, r) => s + r.runs, 0);
   const seconds = results.map((r) => r.seconds.toFixed(0)).join(", ");
+  const repeated = results.reduce((s, r) => s + (r.repeated ?? 0), 0);
   console.log(
-    `${results.length} shards made ${runs} runs of ${results[0]?.total} (${seconds} s each)`,
+    `${results.length} shards made ${runs} runs of ${results[0]?.total} (${seconds} s each); ${repeated} runs were made again for the order of their events`,
   );
   for (const p of problems) console.log(`problem: ${p}`);
   process.exitCode = problems.length === 0 ? 0 : 1;

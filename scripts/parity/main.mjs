@@ -111,6 +111,7 @@ async function main() {
           different: different.length,
           errors: results.filter((r) => r.error !== null).length,
           repeated: results.filter((r) => (r.repeated ?? 0) > 0).length,
+          moreRuns: results.reduce((s, r) => s + (r.repeated ?? 0), 0),
           used: [...used],
           seconds,
         })}\n`,
