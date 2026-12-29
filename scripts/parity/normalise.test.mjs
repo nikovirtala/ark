@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { BASELINE_VERSION } from "./baseline.mjs";
 import { createNormaliser } from "./normalise.mjs";
+import { git, runProcess } from "./observe.mjs";
+import { candidateSide } from "./sides.mjs";
 
 const NOW = Date.parse("2026-12-28T14:27:17Z");
 const facts = {
@@ -281,4 +287,38 @@ describe("normalise: paths and escaped text", () => {
       String.raw`"text": "first\n<id1>\n<commit1:40>\n<time:0:Z>\n<ulid1>"`,
     );
   });
+});
+
+// The normaliser writes a tool's own version in a package spec as `<version of adr>` on both
+// sides, so the comparison can't see which number the workspace pins. A setup that the workspace
+// writes must still pin the release that is on npm, the baseline's: a pin of another version (such
+// as the private ark package's) would make npx fetch something else. Needs `pnpm build`.
+describe("the version the workspace pins", () => {
+  for (const tool of ["adr", "issues"]) {
+    it(`is the baseline's, ${BASELINE_VERSION}, in what \`${tool} init --setup\` writes`, async () => {
+      const side = await candidateSide();
+      const dir = await mkdtemp(join(tmpdir(), "ark-parity-pin-"));
+      try {
+        const repo = join(dir, "repo");
+        await mkdir(join(dir, "home"), { recursive: true });
+        const env = { ...process.env, HOME: join(dir, "home"), GIT_CONFIG_NOSYSTEM: "1" };
+        await mkdir(repo);
+        await git(repo, env, ["init", "-q", "-b", "main"]);
+        const [cmd, ...args] = side.commands[tool];
+        const r = await runProcess(cmd, [...args, "init", "--setup", "--no-commit"], {
+          cwd: repo,
+          env,
+        });
+        assert.equal(r.code, 0, r.stderr);
+        const mcp = await readFile(join(repo, ".mcp.json"), "utf8");
+        const pins = [...mcp.matchAll(new RegExp(`@nikovirtala/${tool}@([^"]+)"`, "g"))].map(
+          (m) => m[1],
+        );
+        assert.deepEqual(pins, [BASELINE_VERSION]);
+        assert.equal(side.versions[tool], BASELINE_VERSION, `${tool}'s package version`);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+  }
 });
