@@ -158,6 +158,12 @@ export interface RelationGraph {
   backward(kind: string, id: string): readonly ResolvedLink[];
   /** The record as a link's other end sees it; `null` when it isn't in a log or isn't folded. */
   end(kind: string, id: string): LinkEnd | null;
+  /**
+   * The record that stands for `end`, as a link's other end sees it: the last of its `standIn`
+   * chain, in the same log or the same source. `null` when nothing stands for `end`, when the chain
+   * ends at a record that is missing, in a log that isn't read, or in a cycle.
+   */
+  standInEnd(end: LinkEnd): LinkEnd | null;
   /** Every problem, by kind and record id, then in link order. */
   readonly problems: readonly LinkProblem[];
 }
@@ -271,7 +277,8 @@ const key = (kind: string, id: string) => `${kind}\0${id}`;
  *
  * A link's prefix is looked up in this order: a kind of the repository that declares `prefix`
  * (`notes:<id>` names the log of the notes kind), a kind that some relation names and the repository doesn't have (the target is
- * `not-here`, not an error), then `input.sources`, through `checkReference`. A link without a
+ * `not-here`, not an error, unless `input.sources` has a source of that name: then its records are
+ * read), then `input.sources`, through `checkReference`. A link without a
  * prefix names a record of its own log. Throws `InvalidArgumentError` for two logs of one kind.
  */
 export function resolveRelations(input: RelationInput): RelationGraph {
@@ -326,13 +333,19 @@ export function resolveRelations(input: RelationInput): RelationGraph {
       case "unchecked": // `places` reads every log it holds, so it never gives this
       case "malformed-source":
       case "unknown-source": {
-        if (absent.has(own.source)) {
-          return { status: "not-here", kind: own.source, id: own.id };
-        }
         const other = checkReference<ForeignRecord, RelationSource>(ref, {
           local: { has: () => false, folded: () => false },
           sources,
         });
+        // A kind that a relation names and the repository doesn't have is not here, unless the
+        // caller holds its records as a source of that name.
+        const held =
+          other.result === "found" ||
+          other.result === "not-in-source" ||
+          (other.result === "unchecked" && other.log !== null);
+        if (absent.has(own.source) && !held) {
+          return { status: "not-here", kind: own.source, id: own.id };
+        }
         switch (other.result) {
           case "found":
             return {
@@ -446,6 +459,17 @@ export function resolveRelations(input: RelationInput): RelationGraph {
     forward: (kind, id) => forward.get(key(kind, id)) ?? NONE,
     backward: (kind, id) => incoming.get(key(kind, id)) ?? NONE,
     end: (kind, id) => prepared.get(kind)?.ends.get(id) ?? null,
+    standInEnd: (end) => {
+      const s = end.standIn;
+      if (s === null || s.ended === "cycle" || s.ended === "missing") return null;
+      const last = s.chain.at(-1);
+      if (last === undefined) return null;
+      if (end.source === null) {
+        return s.ended === "record" ? (prepared.get(end.kind)?.ends.get(last) ?? null) : null;
+      }
+      const record = sources?.get(end.source)?.subjects?.get(last);
+      return record === undefined ? null : foreignEnd(end.kind, end.source, last, record);
+    },
     problems,
   };
 }
