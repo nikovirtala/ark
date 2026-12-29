@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB0V315PFGNKDQ8XSYC1VK8Q
+subject: psn5hexe
+type: commented
+at: 2026-12-29T12:06:06Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "Correction to the closing reason: Done when 1 (the grep) is met without exception. The reason said that scripts/promote.mjs stayed; it no longer does. promote.mjs runs the issues tool by name (node_modules/.bin/issues of its checkout), packages/ledger/src/surfaces/promote.test.ts follows and has a test with the real tool, and ?436pfb5z is closed in the same pull request. What the grep finds now: scripts/parity/workspace.mjs (stays), the file names in scripts/parity/select.test.mjs, and scripts/test-inputs.txt, which lists the package."
