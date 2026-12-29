@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1HSKYPD5EG7D60PJBH2Q1X
+subject: rbhehc43
+type: closed
+at: 2026-12-29T18:42:55Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Settled in ?127's pull request: the decision log's folded log no longer rides on a SourceLog. IssueOptions.logs (optional) and DecisionLogRead.log (optional) carry it, readIssuesFrom passes decisions.log as logs, and SourceLog has its 0.12.0 shape. A local source given as plain data without logs is read as a source of the name adr, which ledger reads as the records of the kind of that name (a general rule: a source of the name of a kind that a relation names and the repository doesn't have), so it gets 0.12.0's findings and no false 'no decision log'. Tests in kind/relations.logs.test.ts: a local source with no log, a copy, a structuredClone, a source with other subjects, no source, a log given with a source whose subjects differ (the log is read), and decisions without sources."
+data:
+  resolution: done
