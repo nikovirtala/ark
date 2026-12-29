@@ -8,6 +8,7 @@ import {
   type StateHeader,
   UsageError,
 } from "@nikovirtala/ledger";
+import { writtenLinks } from "./kind/relations.js";
 import type { IssueStatus, IssueView, Rel } from "./kind.js";
 import { type ChangedSince, type IssuesRead, readNotes } from "./log.js";
 
@@ -273,7 +274,7 @@ function reference(read: IssuesRead, rel: IssueReference["rel"], to: string): Is
 
 /** Every relation of `view`: its current links in fold order, then the derived inverses. */
 function referencesOf(read: IssuesRead, view: IssueView): IssueReference[] {
-  const links = read.folded.subjects.get(view.id)?.state?.links ?? [];
+  const links = writtenLinks(read.folded, read.options, view.id);
   let parent = false;
   const out = links.map((l) => {
     if (l.rel === "part-of" && !parent) {

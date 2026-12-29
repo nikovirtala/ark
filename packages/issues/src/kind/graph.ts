@@ -1,6 +1,7 @@
-import type { FoldedLog, FoldedSubject } from "@nikovirtala/ledger";
+import type { FoldedLog, FoldedSubject, RelationGraph, ResolvedLink } from "@nikovirtala/ledger";
 import type { IssueState } from "./reduce.js";
-import type { IssueEvents, IssueStatus, Rel } from "./schemas.js";
+import { ISSUES, relationsOf } from "./relations.js";
+import type { IssueEvents, IssueStatus } from "./schemas.js";
 
 type Subject = FoldedSubject<IssueStatus, IssueState, IssueEvents>;
 type Log = FoldedLog<IssueStatus, IssueState, IssueEvents>;
@@ -64,7 +65,6 @@ export interface IssueGraph {
   readonly cycles: readonly GraphCycle[];
 }
 
-const isLocal = (to: string) => !to.includes(":");
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const sorted = (xs: Iterable<string>) => [...new Set(xs)].sort(cmp);
 
@@ -185,80 +185,78 @@ export function cycleMessage(c: GraphCycle): string {
   return `${c.rel} cycle: ${c.subject}${steps.join("")}`;
 }
 
-function build(log: Log): IssueGraph {
+/** A link whose target is an issue of this log that has folded state, other than its own. */
+const toIssue = (l: ResolvedLink): string | null =>
+  l.target.status === "found" &&
+  l.target.end.source === null &&
+  l.target.end.kind === ISSUES &&
+  l.target.end.id !== l.from.id
+    ? l.target.end.id
+    : null;
+
+/**
+ * Derives the graph from the links ledger followed (`relations`): the order of a record's links,
+ * what links to it, and the record that stands for a duplicate. The cycles, what blocks and what is
+ * ready are issues' own rules over those.
+ */
+function build(log: Log, relations: RelationGraph): IssueGraph {
   const folded = new Map<string, Subject>();
   for (const [id, s] of log.subjects) if (s.status !== null && s.state !== null) folded.set(id, s);
-  const state = (id: string) => folded.get(id)?.state ?? null;
-  const isDuplicate = (id: string) => {
-    const s = folded.get(id);
-    return s?.status === "closed" && s.state?.resolution === "duplicate";
-  };
+  const linksOf = (id: string) => relations.forward(ISSUES, id);
+  const targets = (id: string, rel: string) =>
+    linksOf(id)
+      .filter((l) => l.rel === rel)
+      .map((l) => l.to);
 
+  // The issue that tracks the work: the last folded issue on the chain of duplicates, `null` on a
+  // cycle. A chain that ends at an issue that isn't folded stops before it.
   const canonical = new Map<string, string | null>();
+  const chains = new Map<string, readonly string[]>();
+  const standIn = (id: string): { canonical: string | null; chain: readonly string[] } => {
+    const s = relations.end(ISSUES, id)?.standIn ?? null;
+    if (s === null) return { canonical: id, chain: [] };
+    if (s.ended === "cycle") return { canonical: null, chain: [] };
+    const reached = s.ended === "missing" ? s.chain.slice(0, -1) : s.chain;
+    return {
+      canonical: reached.at(-1) ?? id,
+      // `id` and each later duplicate before the canonical issue.
+      chain: reached.length === 0 ? [] : [id, ...reached.slice(0, -1)],
+    };
+  };
   const canonicalOf = (id: string): string | null => {
     const known = canonical.get(id);
     if (known !== undefined) return known;
-    const seen = [id];
-    let cur = id;
-    let result: string | null;
-    for (;;) {
-      const next = isDuplicate(cur) ? (state(cur)?.duplicateOf ?? null) : null;
-      if (next === null || !folded.has(next)) {
-        result = cur;
-        break;
-      }
-      if (seen.includes(next)) {
-        result = null;
-        break;
-      }
-      seen.push(next);
-      cur = next;
-    }
-    canonical.set(id, result);
-    return result;
+    const s = standIn(id);
+    canonical.set(id, s.canonical);
+    chains.set(id, s.chain);
+    return s.canonical;
   };
-
-  const chainOf = (id: string): string[] => {
-    const c = canonicalOf(id);
-    if (c === null || c === id) return [];
-    const chain: string[] = [];
-    for (let cur: string | null = id; cur !== null && cur !== c; ) {
-      chain.push(cur);
-      cur = state(cur)?.duplicateOf ?? null;
-    }
-    return chain;
+  const chainOf = (id: string): readonly string[] => {
+    canonicalOf(id);
+    return chains.get(id) ?? [];
   };
-
-  const targets = (id: string, rel: Rel) =>
-    (state(id)?.links ?? []).filter((l) => l.rel === rel).map((l) => l.to);
+  const isDuplicate = (id: string) => linksOf(id).some((l) => l.rel === "duplicate-of");
 
   const dependsOn: GraphEdge[] = [];
   const partOf: GraphEdge[] = [];
-  const blocks = new Map<string, string[]>();
-  const children = new Map<string, string[]>();
-  const duplicates = new Map<string, string[]>();
-  const push = (m: Map<string, string[]>, key: string, value: string) =>
-    m.set(key, [...(m.get(key) ?? []), value]);
-  for (const [x, s] of folded) {
-    const st = s.state as IssueState;
-    for (const link of st.links) {
-      if (!isLocal(link.to) || link.to === x || !folded.has(link.to)) continue;
+  for (const [x] of folded) {
+    for (const link of linksOf(x)) {
+      const to = toIssue(link);
+      if (to === null) continue;
       if (link.rel === "depends-on") {
-        dependsOn.push({ from: x, to: link.to, via: null, event: link.event });
-        push(blocks, link.to, x);
-        const c = isDuplicate(link.to) ? canonicalOf(link.to) : null;
-        if (c !== null && c !== link.to) {
-          dependsOn.push({ from: x, to: c, via: link.to, event: link.event });
-        }
+        dependsOn.push({ from: x, to, via: null, event: link.event });
+        const c = isDuplicate(to) ? canonicalOf(to) : null;
+        if (c !== null && c !== to) dependsOn.push({ from: x, to: c, via: to, event: link.event });
       } else if (link.rel === "part-of") {
-        partOf.push({ from: x, to: link.to, via: null, event: link.event });
-        push(children, link.to, x);
+        partOf.push({ from: x, to, via: null, event: link.event });
       }
     }
-    if (isDuplicate(x) && st.duplicateOf !== null && st.duplicateOf !== x) {
-      push(duplicates, st.duplicateOf, x);
-    }
   }
+  const from = (id: string, rel: string) =>
+    relations
+      .backward(ISSUES, id)
+      .filter((l) => l.rel === rel)
+      .map((l) => l.from.id);
 
   const fields = new Map<string, DerivedFields>();
   const fieldsOf = (id: string): DerivedFields | null => {
@@ -271,25 +269,24 @@ function build(log: Log): IssueGraph {
     const dependsOnIds = sorted(targets(id, "depends-on"));
     const blockedByOpen = sorted(
       dependsOnIds.flatMap((t) => {
-        if (!isLocal(t) || !folded.has(t)) return [];
+        if (t.includes(":") || !folded.has(t)) return [];
         const c = canonicalOf(t) ?? t;
         return c === id || folded.get(c)?.status === "closed" ? [] : [c];
       }),
     );
     const blocked = status !== "closed" && blockedByOpen.length > 0;
-    const kids = sorted(children.get(id) ?? []);
+    const kids = sorted(from(id, "part-of"));
     const openChild = kids.some((k) => folded.get(k)?.status !== "closed");
-    const parent = st.links.find((l) => l.rel === "part-of")?.to ?? null;
     const f: DerivedFields = {
       depends_on: dependsOnIds,
-      blocks: sorted(blocks.get(id) ?? []),
+      blocks: sorted(from(id, "depends-on")),
       blocked_by_open: blockedByOpen,
       blocked,
-      parent,
+      parent: targets(id, "part-of")[0] ?? null,
       children: kids,
       relates_to: sorted(targets(id, "relates-to")),
       implements: sorted(targets(id, "implements")),
-      duplicates: sorted(duplicates.get(id) ?? []),
+      duplicates: sorted(from(id, "duplicate-of")),
       canonical: canonicalOf(id),
       ready: status === "open" && !blocked && st.assignees.length === 0 && !openChild,
     };
@@ -310,16 +307,25 @@ function build(log: Log): IssueGraph {
   };
 }
 
-const graphs = new WeakMap<object, IssueGraph>();
+const graphs = new WeakMap<object, { relations: RelationGraph; graph: IssueGraph }>();
+
+/**
+ * The relation graph and derived fields of a folded issue log, from the links ledger followed
+ * (`relations`, or `relationsOf(log, { sources: null })`): local edges only. Built once per `FoldedLog` and
+ * relation graph, so projecting every issue is O(n + edges).
+ */
+export function issueGraphOver(log: Log, relations: RelationGraph): IssueGraph {
+  const known = graphs.get(log);
+  if (known !== undefined && known.relations === relations) return known.graph;
+  const graph = build(log, relations);
+  graphs.set(log, { relations, graph });
+  return graph;
+}
 
 /**
  * The relation graph and derived fields of a folded issue log: current links of folded subjects,
  * local edges only. Built once per `FoldedLog` object, so projecting every issue is O(n + edges).
  */
 export function issueGraph(log: Log): IssueGraph {
-  const known = graphs.get(log);
-  if (known !== undefined) return known;
-  const g = build(log);
-  graphs.set(log, g);
-  return g;
+  return issueGraphOver(log, relationsOf(log, { sources: null }));
 }

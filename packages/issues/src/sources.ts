@@ -1,9 +1,10 @@
-import { adrKind, type DecisionView } from "@nikovirtala/adr/kind";
 import {
   ConfigError,
   type FetchedSource,
   type FoldedLogOf,
   foldLog,
+  type KindLog,
+  type LogSnapshot,
   loadLog,
   type Numbering,
   type NumberingKeys,
@@ -19,6 +20,7 @@ import {
   toolConfigReader,
 } from "@nikovirtala/ledger";
 import { issueKind, type SourceLog } from "./kind.js";
+import { DECISIONS, type DecisionView } from "./link-kinds.js";
 import type { IssueLog } from "./log.js";
 
 /** The repository's own decision log, as issues reads it for `implements` links. */
@@ -33,6 +35,11 @@ export interface DecisionLogRead {
   readonly ids: ReadonlySet<string>;
   /** Folded decisions only, with adr's displays. */
   readonly views: ReadonlyMap<string, DecisionView>;
+  /**
+   * The folded log, which ledger follows `adr:<id>` links into: pass it as `IssueOptions.logs`
+   * (`readIssuesFrom` does when it is given `decisions`). Absent for a log held as data.
+   */
+  readonly log?: KindLog;
 }
 
 /**
@@ -44,7 +51,7 @@ export interface DecisionLogRead {
  */
 function adrNumberingKeys(config: ToolConfig | null, file: string | null): NumberingKeys {
   if (config === null) return { mainBranch: null, index: "none" };
-  const r = toolConfigReader(config, file, "adr");
+  const r = toolConfigReader(config, file, DECISIONS.configName);
   return parseNumberingKeys(r.table("log"), r.fail, { indexValues: ["committed", "none"] });
 }
 
@@ -57,8 +64,8 @@ function adrNumberingKeys(config: ToolConfig | null, file: string | null): Numbe
 export async function readDecisionLog(log: IssueLog): Promise<DecisionLogRead | null> {
   const adr = await openToolLog({
     cwd: log.cwd,
-    tool: "adr",
-    kind: adrKind,
+    tool: DECISIONS.configName,
+    kind: DECISIONS.kind,
     ref: log.ref,
     reader: log.reader,
     gitOptions: log.git.options,
@@ -67,34 +74,42 @@ export async function readDecisionLog(log: IssueLog): Promise<DecisionLogRead | 
   if (adr.configPath === null && snapshot.subjects.size === 0) return null;
   const keys = adrNumberingKeys(adr.config, adr.configPath);
   const numbering = await numberToolLog(adr.git, {
-    kind: adrKind,
+    kind: DECISIONS.kind,
     layout: adr.layout,
     mainRef: keys.mainBranch,
     index: keys.index,
     ref: adr.ref,
   });
-  const folded: FoldedLogOf<typeof adrKind> = foldLog(adrKind, snapshot);
+  return decisionLogOf(snapshot, adr.configPath, numbering);
+}
+
+/**
+ * The git-free core of `readDecisionLog`: folds and projects a loaded decision log with the given
+ * numbers, and keeps its folded log for the relation layer. Tests pass a MemoryTree's snapshot.
+ */
+export function decisionLogOf(
+  snapshot: LogSnapshot,
+  configPath: string | null,
+  numbering: Numbering,
+): DecisionLogRead {
+  const folded: FoldedLogOf<typeof DECISIONS.kind> = foldLog(DECISIONS.kind, snapshot);
   return {
-    root: adr.layout.root,
-    configPath: adr.configPath,
+    root: snapshot.layout.root,
+    configPath,
     numbering,
     ids: new Set(snapshot.subjects.keys()),
-    views: projectLog(adrKind, folded, { numbering }).views,
+    views: projectLog(DECISIONS.kind, folded, { numbering }).views,
+    log: { kind: DECISIONS.kind, log: folded, numbering },
   };
 }
 
-/** The local decision log as the `adr` source of `IssueOptions.sources`. */
+/** The local decision log as the `adr` source of `IssueOptions.sources`: its records. */
 export function decisionSource(d: DecisionLogRead): SourceLog {
   return {
     kind: "adr",
     local: true,
     commit: null,
-    subjects: new Map(
-      [...d.views].map(([id, v]) => [
-        id,
-        { status: v.status, display: v.display, title: v.title, effective: v.effective },
-      ]),
-    ),
+    subjects: new Map([...d.views].map(([id, v]) => [id, DECISIONS.foreign(v)])),
   };
 }
 
@@ -119,7 +134,7 @@ export function sourceLogsOf(
   config: ToolConfig | null,
 ): ReadonlyMap<string, SourceLog> {
   const out = new Map<string, SourceLog>();
-  if (decisions !== null) out.set("adr", decisionSource(decisions));
+  if (decisions !== null) out.set(DECISIONS.name, decisionSource(decisions));
   for (const s of config?.sources ?? []) {
     out.set(s.name, { kind: sourceKind(s.kind), local: false, subjects: null, commit: null });
   }
@@ -142,12 +157,7 @@ function foreignSubjects(
   kind: "issues" | "adr",
 ): Promise<SourceSubjects<string>> {
   return kind === "adr"
-    ? readSourceSubjects<typeof adrKind, string>(fetched, adrKind, (v) => ({
-        status: v.status,
-        display: v.display,
-        title: v.title,
-        effective: v.effective,
-      }))
+    ? readSourceSubjects<typeof DECISIONS.kind, string>(fetched, DECISIONS.kind, DECISIONS.foreign)
     : readSourceSubjects<typeof issueKind, string>(fetched, issueKind, (v) => ({
         status: v.state,
         display: v.display,
@@ -161,7 +171,7 @@ function foreignSubjects(
  * policy: from the local cache only (`fetch: "cache"`, the default; an uncached source is
  * `subjects: null` and its references aren't checked), or fetched first (`"network"`, a failed
  * fetch throws `SourceFetchError`). Each cached source is folded with its kind (`issues`, or
- * adr's from `@nikovirtala/adr/kind`) and numbered from its committed `index.md`.
+ * the decisions' kind from `link-kinds.ts`) and numbered from its committed `index.md`.
  */
 export async function readIssueSources(
   log: IssueLog,
@@ -173,7 +183,7 @@ export async function readIssueSources(
 ): Promise<IssueSources> {
   const decisions = o.decisions === undefined ? await readDecisionLog(log) : o.decisions;
   const logs = new Map<string, SourceLog>();
-  if (decisions !== null) logs.set("adr", decisionSource(decisions));
+  if (decisions !== null) logs.set(DECISIONS.name, decisionSource(decisions));
   const notes: string[] = [];
   const reads = await readSources(log.git, log.config?.sources ?? [], {
     fetch: o.fetch ?? "cache",

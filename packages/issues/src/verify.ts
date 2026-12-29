@@ -1,4 +1,3 @@
-import { adrKind } from "@nikovirtala/adr/kind";
 import {
   anchorCheck,
   type Check,
@@ -6,6 +5,7 @@ import {
   type FoldedLogOf,
   foldChecks,
   gitTemplates,
+  type KindLog,
   type SourceStatus,
   scopeGlobCheck,
   sourceFindings,
@@ -15,6 +15,7 @@ import {
   withGitOperation,
 } from "@nikovirtala/ledger";
 import { issueKind, type SourceLog } from "./kind.js";
+import { DECISIONS } from "./link-kinds.js";
 import type { IssueLog } from "./log.js";
 import { issueIndexCheck } from "./log-index.js";
 import { type DecisionLogRead, readDecisionLog, readIssueSources } from "./sources.js";
@@ -33,6 +34,7 @@ export function issuesChecks(
   historyRef: string | null,
   sources: ReadonlyMap<string, SourceLog>,
   statuses: readonly SourceStatus[] = [],
+  logs?: readonly KindLog[],
 ): readonly Check[] {
   return [
     ...foldChecks(issueKind, {
@@ -41,6 +43,7 @@ export function issuesChecks(
         mcpCanClose: log.issues.mcpCanClose,
         exclusive: log.issues.exclusive,
         sources,
+        ...(logs === undefined ? {} : { logs }),
       },
       templates: gitTemplates(log.git, { historyRef }),
     }),
@@ -97,14 +100,14 @@ function sourcesCheck(log: IssueLog, statuses: readonly SourceStatus[]): Check {
  */
 export function issueVerifyInputs(log: IssueLog, decisions: DecisionLogRead | null): string[] {
   const root = log.layout.root;
-  const adr = decisions?.root ?? adrKind.def.defaultRoot;
+  const adr = decisions?.root ?? DECISIONS.defaultRoot;
   return [
     "issues.toml",
     `${root}/issues.toml`,
     `${root}/templates/`,
     `${adr}/`,
-    "adr.toml",
-    `${adr}/adr.toml`,
+    `${DECISIONS.configName}.toml`,
+    `${adr}/${DECISIONS.configName}.toml`,
   ];
 }
 
@@ -127,6 +130,7 @@ export async function verifyIssues(log: IssueLog, mode: VerifyMode): Promise<Fin
         await templateHistoryRef(log.git, mode),
         sources.logs,
         sources.statuses,
+        decisions?.log === undefined ? undefined : [decisions.log],
       ),
       widenOn: issueVerifyInputs(log, decisions),
     });

@@ -1,12 +1,15 @@
-import {
-  checkReference,
-  type FoldedLog,
-  type FoldedSubject,
-  type ForeignSubject,
-  type KindFinding,
+import type {
+  FoldedLog,
+  FoldedSubject,
+  ForeignSubject,
+  KindFinding,
+  KindLog,
+  LinkProblem,
+  ResolvedLink,
 } from "@nikovirtala/ledger";
-import { cycleMessage, issueGraph } from "./graph.js";
+import { cycleMessage, issueGraphOver } from "./graph.js";
 import type { IssueState } from "./reduce.js";
+import { DECISION_LOG, ISSUES, relationsOf } from "./relations.js";
 import type { IssueEvents, IssueStatus } from "./schemas.js";
 
 /** One subject of another log that references can name: ledger's `ForeignSubject`. */
@@ -33,6 +36,11 @@ export interface IssueOptions {
   readonly exclusive: readonly string[];
   /** Other logs references can name; `null`: not read, so qualified references aren't checked. */
   readonly sources: ReadonlyMap<string, SourceLog> | null;
+  /**
+   * The repository's own logs of other kinds, folded (its decision log): links into them are
+   * followed in the log. Without one, a `local` source in `sources` stands for it, as records.
+   */
+  readonly logs?: readonly KindLog[] | undefined;
 }
 
 export const DEFAULT_ISSUE_OPTIONS: IssueOptions = Object.freeze({
@@ -140,14 +148,120 @@ function currentClosed(s: Subject): string | undefined {
   return s.applied.findLast((a) => a.event.type === "closed")?.event.id;
 }
 
+/** What a link's other end is called in a message: `a decision`, `an issue`. */
+const KIND_WORDS: Readonly<Record<string, string>> = { adr: "a decision", issues: "an issue" };
+const kindWords = (kind: string) => KIND_WORDS[kind] ?? `a ${kind}`;
+
+/**
+ * What issues says about a link into a kind that a relation names and the repository doesn't have.
+ * It is the one place: ledger reports such a link as a target that isn't here, with no problem. A
+ * link into the decision log of a repository that has none has always been an unknown source.
+ */
+function notHere(rel: string, to: string, kind: string): { rule: string; message: string } {
+  return {
+    rule: "issue/unknown-source",
+    message:
+      kind === DECISION_LOG
+        ? `${rel} ${to}: no decision log in this repository (docs/adr)`
+        : `${rel} ${to}: unknown source ${kind}; add a [[sources]] entry named ${kind}`,
+  };
+}
+
+/** The finding for one link of `id`, or `null` when it is in order. The order of checks is issues'. */
+function linkFinding(
+  link: ResolvedLink,
+  problem: LinkProblem | undefined,
+  options: IssueOptions,
+): (KindFinding & { related?: readonly string[] }) | null {
+  const { to, rel, event } = link;
+  const id = link.from.id;
+  const error = (rule: string, message: string, related: readonly string[]): KindFinding => ({
+    severity: "error",
+    rule,
+    message,
+    subject: id,
+    event,
+    ...(related.length === 0 ? {} : { related }),
+  });
+  const t = link.target;
+  const local = !to.includes(":");
+  if (problem?.code === "self") return null;
+  // `sources: null`: qualified references aren't checked, the decision log's included.
+  if (!local && options.sources === null) return null;
+  if (t.status === "not-here") {
+    const { rule, message } = notHere(rel, to, t.kind);
+    return error(rule, message, []);
+  }
+  switch (problem?.code) {
+    case "unknown-source":
+      return error(
+        "issue/unknown-source",
+        `${rel} ${to}: unknown source ${problem.source}; add a [[sources]] entry named ${problem.source}`,
+        [],
+      );
+    case "wrong-kind":
+      return error(
+        "issue/target-kind",
+        `${rel} ${to}: ${rel} needs ${kindWords(problem.expected[0] ?? "")}, and ${to} is ${kindWords(problem.actual)}`,
+        local ? [to] : [],
+      );
+    case "missing-target":
+      return error(
+        "issue/reference-missing",
+        local
+          ? `${rel} ${to}, which is not in the log`
+          : `${rel} ${to}, which is not in source ${to.slice(0, to.indexOf(":"))}`,
+        local ? [to] : [],
+      );
+    case "unfolded-target":
+      return error(
+        "issue/reference-missing",
+        local
+          ? `${rel} ${to}, which has no valid opened event`
+          : `${rel} ${to}, which is not in source ${to.slice(0, to.indexOf(":"))}`,
+        local ? [to] : [],
+      );
+    case undefined:
+    case "unread-source":
+    case "too-many":
+      break;
+  }
+  // The decision a link names, as the warning reads it: its status, and the decision in force.
+  if (t.status !== "found" || t.end.kind !== DECISION_LOG) return null;
+  const found = {
+    status: t.end.state,
+    effective:
+      t.end.standIn === null || t.end.standIn.ended === "cycle"
+        ? null
+        : (t.end.standIn.chain.at(-1) ?? null),
+  };
+  if (rel === "implements" && found.status !== "accepted") {
+    const source = to.slice(0, to.indexOf(":"));
+    const effective =
+      found.status === "superseded" && found.effective !== null
+        ? `; the decision in force is ${source}:${found.effective}`
+        : "";
+    return {
+      severity: "warning",
+      rule: "issue/implements-unaccepted",
+      message: `implements ${to}, which is ${found.status}${effective}`,
+      subject: id,
+      event,
+    };
+  }
+  return null;
+}
+
 /**
  * Cross-subject rules over the whole log: missing references, unknown sources, target kinds,
  * duplicates of duplicates, cycles (one per strongly connected component), multiple parents
  * (errors), and `implements` to an unaccepted decision and closing with open work (warnings).
+ * ledger follows the links (`relationsOf`); what is said about them, and in which order, is here.
  */
 export function relate(log: Log, options: IssueOptions): readonly KindFinding[] {
   const out: KindFinding[] = [];
-  const graph = issueGraph(log);
+  const relations = relationsOf(log, options);
+  const graph = issueGraphOver(log, relations);
   const push = (
     severity: "error" | "warning",
     rule: string,
@@ -165,115 +279,39 @@ export function relate(log: Log, options: IssueOptions): readonly KindFinding[] 
       ...(related.length === 0 ? {} : { related }),
     });
 
-  /** A local reference: missing, or present without folded state. */
-  const local = (id: string, ref: string, what: string, event: string) => {
-    const target = log.subjects.get(ref);
-    if (target !== undefined && target.status !== null) return;
-    const why =
-      target === undefined ? "which is not in the log" : "which has no valid opened event";
-    push("error", "issue/reference-missing", id, `${what} ${ref}, ${why}`, event, [ref]);
-  };
-  const localRefs = {
-    has: (ref: string) => log.subjects.has(ref),
-    folded: (ref: string) => (log.subjects.get(ref)?.status ?? null) !== null,
-  };
+  // What ledger found wrong with a link, by record and link; `too-many` by record and relation.
+  const problems = new Map<string, LinkProblem>();
+  const tooMany = new Map<string, LinkProblem & { code: "too-many" }>();
+  for (const p of relations.problems) {
+    if (p.from.kind !== ISSUES) continue;
+    if (p.code === "too-many") tooMany.set(`${p.from.id}\0${p.rel}`, p);
+    else problems.set(`${p.from.id}\0${p.rel}\0${p.to}`, p);
+  }
 
   for (const [id, s] of log.subjects) {
     const st = s.state;
     if (s.status === null || st === null) continue;
-    for (const link of st.links) {
-      const { to, rel } = link;
-      const r = checkReference<ForeignSubject, SourceLog>(to, {
-        local: localRefs,
-        sources: options.sources,
-      });
-      switch (r.result) {
-        case "local-missing":
-        case "local-unfolded":
-        case "found-local":
-          if (to === id) continue;
-          if (rel === "implements") {
-            push(
-              "error",
-              "issue/target-kind",
-              id,
-              `implements ${to}: implements needs a decision, and ${to} is an issue`,
-              link.event,
-              [to],
-            );
-            continue;
-          }
-          local(id, to, rel, link.event);
-          continue;
-        case "malformed-source":
-        case "unknown-source":
-          push(
-            "error",
-            "issue/unknown-source",
-            id,
-            r.source === "adr"
-              ? `${rel} ${to}: no decision log in this repository (docs/adr)`
-              : `${rel} ${to}: unknown source ${r.source}; add a [[sources]] entry named ${r.source}`,
-            link.event,
-            [],
-          );
-          continue;
-      }
-      if (r.log === null) continue;
-      const wants = rel === "implements" ? "adr" : "issues";
-      if (r.log.kind !== wants) {
-        const needs = rel === "implements" ? "a decision" : "an issue";
-        const is = r.log.kind === "adr" ? "a decision" : "an issue";
-        push(
-          "error",
-          "issue/target-kind",
-          id,
-          `${rel} ${to}: ${rel} needs ${needs}, and ${to} is ${is}`,
-          link.event,
-          [],
-        );
-        continue;
-      }
-      if (r.result === "unchecked") continue;
-      if (r.result === "not-in-source") {
-        push(
-          "error",
-          "issue/reference-missing",
-          id,
-          `${rel} ${to}, which is not in source ${r.source}`,
-          link.event,
-          [],
-        );
-        continue;
-      }
-      const found = r.subject;
-      if (rel === "implements" && found.status !== "accepted") {
-        const effective =
-          found.status === "superseded" && found.effective !== null && found.effective !== r.id
-            ? `; the decision in force is ${r.source}:${found.effective}`
-            : "";
-        push(
-          "warning",
-          "issue/implements-unaccepted",
-          id,
-          `implements ${to}, which is ${found.status}${effective}`,
-          link.event,
-          [],
-        );
-      }
+    const links = relations.forward(ISSUES, id);
+    for (const link of links) {
+      if (link.rel === "duplicate-of") continue;
+      const f = linkFinding(link, problems.get(`${id}\0${link.rel}\0${link.to}`), options);
+      if (f !== null) out.push(f);
     }
 
     const closed = currentClosed(s);
-    if (closed !== undefined && st.duplicateOf !== null && st.duplicateOf !== id) {
-      const of = st.duplicateOf;
-      local(id, of, "duplicate of", closed);
-      const target = log.subjects.get(of);
-      const next = target?.state?.duplicateOf ?? null;
-      if (
-        target?.status === "closed" &&
-        target.state?.resolution === "duplicate" &&
-        next !== null
-      ) {
+    const duplicate = links.find((l) => l.rel === "duplicate-of");
+    if (closed !== undefined && duplicate !== undefined && duplicate.to !== id) {
+      const of = duplicate.to;
+      const p = problems.get(`${id}\0duplicate-of\0${of}`);
+      if (p?.code === "missing-target" || p?.code === "unfolded-target") {
+        const why =
+          p.code === "missing-target"
+            ? "which is not in the log"
+            : "which has no valid opened event";
+        push("error", "issue/reference-missing", id, `duplicate of ${of}, ${why}`, closed, [of]);
+      }
+      const next = relations.forward(ISSUES, of).find((l) => l.rel === "duplicate-of")?.to ?? null;
+      if (duplicate.target.status === "found" && next !== null) {
         push(
           "error",
           "issue/duplicate-of-duplicate",
@@ -285,16 +323,15 @@ export function relate(log: Log, options: IssueOptions): readonly KindFinding[] 
       }
     }
 
-    const parents = st.links.filter((l) => l.rel === "part-of" && l.to !== id);
-    if (parents.length > 1) {
-      const latest = parents[parents.length - 1];
-      const names = sorted(parents.map((l) => l.to));
+    const parents = tooMany.get(`${id}\0part-of`);
+    if (parents?.code === "too-many") {
+      const names = sorted(parents.targets);
       push(
         "error",
         "issue/multiple-parents",
         id,
         `part of more than one issue: ${names.join(", ")}`,
-        latest?.event,
+        parents.event,
         names.filter((n) => !n.includes(":")),
       );
     }
