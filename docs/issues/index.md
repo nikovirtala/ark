@@ -69,7 +69,7 @@
 | ?180 | [Close the five-minute window in promote.mjs's packument reads](items/qedthxzp-close-the-five-minute-window-in-promote-mjss-packument-reads.md) |  |  | 2026-12-28 |
 | ?181 | [Settle how many trusted publishers npm allows for one package](items/j60dfcts-settle-how-many-trusted-publishers-npm-allows-for-one.md) |  |  | 2026-12-28 |
 | ?183 | [Draw a new event id when an event's file name is taken](items/5684pskb-draw-a-new-event-id-when-an-events-file-name-is-taken.md) |  |  | 2026-12-29 |
-| ?184 | [Let a parity dialogue write more than a few events to one record](items/15efzmrg-let-a-parity-dialogue-write-more-than-a-few-events-to-one.md) |  |  | 2026-12-29 |
+| ?184 | [Let a parity dialogue write more than a few events to one record](items/15efzmrg-let-a-parity-dialogue-write-more-than-a-few-events-to-one.md) |  | type:test | 2026-12-29 |
 
 ## Blocked
 
