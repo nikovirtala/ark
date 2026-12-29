@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB0Z45D02GV2TZE831R4KR77
+subject: 6vm1max5
+type: closed
+at: 2026-12-29T13:16:37Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: 'Both Done when conditions are met: the decision ADR-0038 (e1kkpnyp), "Move ark''s own pins after a promotion", refines ADR-0017 and was proposed in cc98d4c on main, and the owner accepted it on 2026-12-28 (`adr show e1kkpnyp`: accepted). It changes nothing until 6.14, as the issue said.'
+data:
+  resolution: done
