@@ -1,8 +1,14 @@
-import { defineKind, type Kind } from "@nikovirtala/ledger";
-import { formatIssueNumber, type IssueView, parseIssueNumber, project } from "./kind/project.js";
+import { declareRelations, defineKind, type Kind } from "@nikovirtala/ledger";
+import {
+  bodyTitle,
+  formatIssueNumber,
+  type IssueView,
+  parseIssueNumber,
+  project,
+} from "./kind/project.js";
 import { type IssueState, reduce } from "./kind/reduce.js";
 import { DEFAULT_ISSUE_OPTIONS, type IssueOptions, invariants, relate } from "./kind/rules.js";
-import { type IssueEvents, type IssueStatus, issueEvents } from "./kind/schemas.js";
+import { type IssueEvents, type IssueStatus, issueEvents, RELS } from "./kind/schemas.js";
 
 export {
   type DerivedFields,
@@ -80,4 +86,47 @@ export const issueKind: Kind<IssueStatus, IssueEvents, IssueState, IssueView, Is
       keyword: "issue",
     },
     options: DEFAULT_ISSUE_OPTIONS,
+    // The links an issue has today, for ledger's relations layer; nothing reads this yet. A
+    // duplicate's `closed.of` is a link too: the issue it is closed as a duplicate of stands in.
+    relations: declareRelations<IssueEvents, IssueState>()({
+      relations: {
+        "part-of": { to: ["issues"], max: 1 },
+        "depends-on": { to: ["issues"] },
+        "relates-to": { to: ["issues"] },
+        implements: { to: ["adr"] },
+        "duplicate-of": { to: ["issues"], max: 1 },
+      },
+      events: {
+        opened: {
+          carries: ["part-of"],
+          add: (d) => (d.parent === undefined ? [] : [{ rel: "part-of", to: d.parent }]),
+        },
+        linked: { carries: [...RELS], add: (d) => [{ rel: d.rel, to: d.to }] },
+        unlinked: { carries: [...RELS], remove: (d) => [{ rel: d.rel, to: d.to }] },
+        closed: {
+          carries: ["duplicate-of"],
+          clear: ["duplicate-of"],
+          add: (d) =>
+            d.resolution === "duplicate" && d.of !== undefined
+              ? [{ rel: "duplicate-of", to: d.of }]
+              : [],
+        },
+        reopened: { carries: [], clear: ["duplicate-of"] },
+      },
+      standIn: "duplicate-of",
+      // The link and unlink commands write the four relations of `linked`; `duplicate-of` is set
+      // by closing, and `part-of` can also be set by opening.
+      linkEvent: "linked",
+      unlinkEvent: "unlinked",
+      describe: (s) => {
+        const body = s.loaded.body;
+        return {
+          title:
+            (body === null || body === undefined ? null : bodyTitle(body.bytes)) ??
+            s.state?.title ??
+            "",
+          resolution: s.state?.resolution ?? null,
+        };
+      },
+    }),
   });
