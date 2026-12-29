@@ -319,7 +319,7 @@ jobs:
           - name: issues' policies taken out
             files: scripts/parity/mcp-policy-mutations-issues.test.mjs
           - name: other changes of the MCP servers
-            files: scripts/parity/mcp-changes.test.mjs
+            files: scripts/parity/mcp-changes.test.mjs scripts/parity/mcp-identity-mutations.test.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
