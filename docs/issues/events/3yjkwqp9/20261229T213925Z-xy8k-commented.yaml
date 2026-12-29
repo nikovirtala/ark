@@ -1,0 +1,20 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1VWT14EQPHE1DKGBDFXY8K
+subject: 3yjkwqp9
+type: commented
+at: 2026-12-29T21:39:25Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: |-
+    Gate checked in ark-package/3.2 (#187) at main's tip 6315922; left open, because the fourth condition isn't met word for word.
+    1. Met: `pnpm parity`, all 7 shards, then `combine.mjs`: 3897 runs of 3899 made, 0 different, on every repository of the list, ark's own logs and the fixture with the broken links among them, commands and both MCP servers.
+    2. Met: in issues' library only link-kinds.ts imports @nikovirtala/adr/kind (git grep); layers.test.ts "imports adr's kind in one module of the library" passes.
+    3. Met: ledger's create.transports.test.ts "serves one server of two specs the same over stdio and in createMcpHandler" passes.
+    4. Not met: #174, #172 (only the mutation texts of parity.test.mjs), #180 and #181 change no assertion of an existing test. #171 changes one in packages/ledger/src/mcp/serve.test.ts: "passes the client's name and the server env to tools" becomes "…the caller's person and fallback agent…" and expects { client, person, fallbackAgent } instead of { client, env }. #185 rewrites two tests of packages/issues/src/kind/relations.problems.test.ts ("is what issues' own checks report, with/without a decision log" become "is what issues 0.12.0 reported…", compared with 0.12.0's findings). Its edits of kind/rules.test.ts and log.test.ts change only setup. The owner decides whether these count against the condition.
