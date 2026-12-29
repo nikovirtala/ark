@@ -3,6 +3,7 @@ import type { EventEnvelope, JsonSchema } from "../envelope/types.js";
 import type { Finding, Severity } from "../findings/finding.js";
 import type { LogLayout } from "../identity/layout.js";
 import type { LoadedSubject, LogSnapshot } from "../log/snapshot.js";
+import type { RelationDeclaration } from "./relations.js";
 
 /** Phantom key carrying the TypeScript type of an event type's `data`; never present at runtime. */
 export declare const DATA: unique symbol;
@@ -147,6 +148,11 @@ export interface KindDef<S extends string, E extends EventDefs<S>, St, P, O> {
   };
   /** Defaults for the `invariants`/`relate` options. */
   readonly options: O;
+  /**
+   * The links this kind's records may start and which events carry them (`declareRelations`).
+   * Omitted: the kind starts no links. ledger's relations layer follows them in both directions.
+   */
+  readonly relations?: RelationDeclaration;
   /**
    * Scope: which whole-set event carries the glob set, in which states it is active, and the
    * comment-anchor keyword (`<keyword>:<id>`, default `sourceName`). `requireMatchIn` (a subset

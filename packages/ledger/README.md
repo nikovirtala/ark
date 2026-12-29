@@ -64,6 +64,123 @@ export const widgetKind = defineKind({
 
 Each event type says in which states it is allowed (`allowedIn`, or `"any"`) and which state it leads to (`to`, or `null` for events that don't change the state, such as notes). An event type can require a `reason` (`event/reason-required`). `body.freezeOn` names the event that freezes the body and records its hash. Optional parts: `invariants(subject, options)` for per-subject rules, `relate(log, options)` for rules across subjects, `templates` (`lintIn`, `lintOn`, `requireSections`) for template lint in verify, `numbering`, and `scope` (`event`, the set event that holds a subject's globs; `activeIn`; `keyword`, the comment-anchor keyword, default the tool's source name; `kind.anchorKeyword` is the resolved value). `defineKind` checks the definition and throws `KindDefinitionError`, for example for an event type that names an unknown state, a `scope.event` without a `data.set` array, an invalid `scope.keyword`, an event type other than the initial one with `allowedIn: []`, a freeze event that leaves the state unchanged, or a schema name not of the form `<name>/v<n>`. The result is frozen and passes `compileKind`. `kind.machine` (`terminal`, `allowed`, `next`) exposes the state machine as data, so tools can inspect it.
 
+## Relations
+
+A kind declares the links its records may start, and ledger follows them in both directions. ledger knows no kind, rule or message: names, limits and wording stay in the kinds. A test compiles the example below.
+
+```ts
+import { declareRelations, defineKind, eventType } from "@nikovirtala/ledger";
+
+const ref = { type: "string", pattern: "^(?:[a-z][a-z0-9-]*:)?[0-9a-hjkmnp-tv-z]{8}$" } as const;
+const RELS = ["part-of", "depends-on", "implements"] as const;
+type Rel = (typeof RELS)[number];
+const rel = { enum: [...RELS] } as const;
+
+const events = {
+  opened: eventType<{ title: string; parent?: string }>()({
+    data: {
+      type: "object",
+      required: ["title"],
+      properties: { title: { type: "string" }, parent: ref },
+    },
+    allowedIn: [],
+    to: "open",
+  }),
+  // A link to a plan keeps the phase it names; to a task, nothing.
+  linked: eventType<{ to: string; rel: Rel; phase?: string }>()({
+    data: {
+      type: "object",
+      required: ["to", "rel"],
+      properties: { to: ref, rel, phase: { type: "string" } },
+    },
+    allowedIn: "any",
+    to: null,
+  }),
+  unlinked: eventType<{ to: string; rel: Rel }>()({
+    data: { type: "object", required: ["to", "rel"], properties: { to: ref, rel } },
+    allowedIn: "any",
+    to: null,
+  }),
+  closed: eventType<{ of?: string }>()({
+    data: { type: "object", properties: { of: ref } },
+    allowedIn: ["open"],
+    to: "closed",
+  }),
+  reopened: eventType()({ data: { type: "object" }, allowedIn: ["closed"], to: "open" }),
+} as const;
+
+interface State {
+  readonly title: string;
+  readonly resolution: "done" | "duplicate" | null;
+}
+
+export const taskKind = defineKind({
+  name: "task",
+  schema: "task/v1",
+  states: ["open", "closed"],
+  events,
+  initial: "opened",
+  reduce: (state: State | null, e): State => {
+    const s = state ?? { title: "", resolution: null };
+    switch (e.type) {
+      case "opened":
+        return { ...s, title: e.data.title };
+      case "closed":
+        return { ...s, resolution: e.data.of === undefined ? "done" : "duplicate" };
+      case "reopened":
+        return { ...s, resolution: null };
+      default:
+        return s;
+    }
+  },
+  project: (subject) => subject.id,
+  body: "none",
+  layout: { bodies: null, events: "events" },
+  defaultRoot: "docs/tasks",
+  sourceName: "tasks",
+  options: undefined,
+  relations: declareRelations<typeof events, State>()({
+    relations: {
+      "part-of": { to: ["tasks"], max: 1 },
+      "depends-on": { to: ["tasks"] },
+      implements: { to: ["plan"], keeps: { plan: ["phase"] } },
+      "duplicate-of": { to: ["tasks"], max: 1 },
+    },
+    events: {
+      opened: {
+        carries: ["part-of"],
+        add: (d) => (d.parent === undefined ? [] : [{ rel: "part-of", to: d.parent }]),
+      },
+      // `add` gives each link's target and, for a target kind that keeps fields, their values.
+      linked: {
+        carries: [...RELS],
+        add: (d) => [
+          { rel: d.rel, to: d.to, ...(d.phase === undefined ? {} : { keeps: { phase: d.phase } }) },
+        ],
+      },
+      unlinked: { carries: [...RELS], remove: (d) => [{ rel: d.rel, to: d.to }] },
+      closed: {
+        carries: ["duplicate-of"],
+        clear: ["duplicate-of"],
+        add: (d) => (d.of === undefined ? [] : [{ rel: "duplicate-of", to: d.of }]),
+      },
+      reopened: { carries: [], clear: ["duplicate-of"] },
+    },
+    standIn: "duplicate-of",
+    linkEvent: "linked",
+    unlinkEvent: "unlinked",
+    describe: (s) => ({ title: s.state?.title ?? "", resolution: s.state?.resolution ?? null }),
+  }),
+});
+```
+
+- **Declaration.** A relation has a name, the kinds it may point at (`to`, by `Kind.sourceName`; a kind named there needn't be registered), `max` (how many one record may have; default no limit) and `keeps` (per target kind, the data fields a link keeps besides its target, as a task's link to a plan keeps the phase). An event type that carries links says which relations it can `carry`, what it `add`s and `remove`s from its `data` (`add` also gives the `keeps` values), and which relations it `clear`s first, so that a later event replaces what an earlier one set. A read may name only a relation its event carries; otherwise `currentLinks` throws `KindDefinitionError` when the event is read. `prefix: true` says the kind's name may be written as a link's prefix; the default is `false`. The same link (relation and target) stated twice counts once: the first event keeps its place and the later one only replaces what it keeps, so the link isn't listed twice and counts once toward `max`. `standIn` names the relation whose target now stands for the record (a replaced record's `replaced-by`, a duplicate's `duplicate-of`; it must have `max: 1`, and with two links the later one stands in). `describe` gives a record's title and resolution, and is all a kind that only receives links declares.
+- **What a person can write.** `linkEvent` and `unlinkEvent` name the event types of the verbs that link and unlink; a kind with no such verb leaves them out. `writableRelations(kind, { to })` gives the relations the link event carries, in declaration order, and with `to` those that may point at a kind of that name. The other relations are set by other events: `part-of` also by `opened`, `duplicate-of` by `closed`. `defineKind` refuses a name that isn't an event type that carries links and reads them (`add` for `linkEvent`, `remove` for `unlinkEvent`), and an `unlinkEvent` that carries a relation the `linkEvent` doesn't.
+- **Checks.** `declareRelations<typeof events, State>()` makes a wrong name a compile error: an event type the kind doesn't have, a relation that isn't declared (in `carries`, `clear`, a read or `standIn`), a kept field that no event type has in its data, and `data` that doesn't fit the event. `defineKind` refuses what types can't say, with a `KindDefinitionError`: a malformed name, an empty or repeated `to`, a `max` below 1, a kept field that isn't a field name or whose kind isn't in `to`, a relation no event carries, an event that reads links without carrying a relation, and a `standIn` that may have more than one target.
+- **Layer.** `resolveRelations({ logs, sources })` reads the folded log of every kind in the repository, and the `[[sources]]` (`null`: not read), in one pass, and returns a `RelationGraph` of plain data; it writes no message. `forward(kind, id)` lists a record's links in the order they became current (`currentLinks` replays one record's events: an `add` of a link that is current already keeps its place and event and takes the later `keeps`), each a `ResolvedLink` with its `rel`, `to` as written, `keeps` (and `ignored`, the sorted fields it states that the relation doesn't keep for that kind, which are read without error) and a `target`: `found` with a `LinkEnd` (kind, source, id, display, title, state, resolution and `standIn`), or `unfolded`, `missing`, `unread` (a source that isn't read), `not-here` (a kind that a relation names and the repository doesn't have, such as `plan:…` before plans exist) or `unknown-source`. A `missing` target has `source: null` when it was looked for in a log of this repository, whether the link had no prefix or its prefix is the name of a kind of the repository (`notes:<id>`): then `kind` is that name, the one `to` lists. `backward(kind, id)` lists the links of the repository's logs that lead to a record; links into a source can't be followed back. `end(kind, id)` is the record as a link's other end sees it. `problems` lists what is wrong with a link as data: `unknown-source`, `wrong-kind`, `unread-source`, `missing-target`, `unfolded-target`, `too-many` (once per record and relation, with every target) and `self`. A link to the record itself is only a `self` problem: it isn't a wrong kind, isn't counted for `too-many` and leaves no link backward, so a kind that allows it can leave it out. A prefix is looked up as a kind of the repository that declares `prefix: true` (adr does: `adr:<id>` is the decision log, a name no source may take; issues doesn't, so a source may be named `issues`), then as a kind some relation names that the repository doesn't have, then in `sources` through `checkReference`, where a name that is none of these is `unknown-source`; a link without a prefix names a record of its own log.
+- **Stand-ins.** A `LinkEnd`'s `standIn` is the chain of records that now stand for it, followed to its end: `ended` is `record` (a record with none), `missing` (not in the log), `elsewhere` (in another log; the chain's last entry is written as the link wrote it, and a source's own `effective` is taken as followed) or `cycle` (`cycleAt` is the record the chain came back to; a source record whose `effective` is `null` is a cycle with no `cycleAt`).
+- **Order.** The same input gives the same output, whatever the order of files or of `logs`: records by kind name and id, a record's links in the order they became current, and the links into a record by the record that starts them.
+
 ## Fold, projection and numbering
 
 - **Fold.** `foldLog(kind, snapshot)` replays each subject's valid events in `(at, id)` order, independent of file names and file order, through the state machine and the kind's `reduce`. An event the machine doesn't allow is skipped and the state is unchanged; a subject whose first event isn't the initial one, or a body without events, can't be folded. `compareEvents` is the order.
