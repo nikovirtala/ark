@@ -13,6 +13,7 @@ import { promisify } from "node:util";
 import { installBaseline } from "./baseline.mjs";
 import { copyBuild, copyInstall } from "./build-copy.mjs";
 import { CASES } from "./cases.mjs";
+import { hermeticEnv } from "./env.mjs";
 import { describeFailure } from "./report.mjs";
 import { prepareRepos } from "./repos.mjs";
 import { planCases, runAll } from "./run.mjs";
@@ -103,7 +104,7 @@ describe("the repository it is run from", () => {
 });
 
 describe("ark, checked out as CI checks out a pull request", () => {
-  it("has numbers, from origin/main, when there is no local main", async () => {
+  it("has numbers, from origin/main, also when the pull request opens an issue", async () => {
     const clone = join(work, "pr-checkout");
     const git = (...args) => execFileP("git", args, { cwd: clone });
     await execFileP("git", ["clone", "-q", "--no-hardlinks", WORKSPACE_ROOT, clone]);
@@ -121,6 +122,13 @@ describe("ark, checked out as CI checks out a pull request", () => {
     await git("checkout", "-q", "--detach");
     await git("branch", "-D", "main").catch(() => {});
     await assert.rejects(git("rev-parse", "--verify", "-q", "refs/heads/main"));
+    // The pull request's own issue, the newest open one. It has no number before it is on main.
+    const [command, ...lead] = baseline.commands.issues;
+    const section = ["--section", "goal=Do it.", "--section", "done=It is done."];
+    await execFileP(command, [...lead, "new", "Opened here", ...section, "--commit"], {
+      cwd: clone,
+      env: hermeticEnv(join(work, "pr-home")),
+    });
     const ark = await prepareRepos({
       baseline,
       root: join(work, "pr-bases"),

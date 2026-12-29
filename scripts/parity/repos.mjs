@@ -92,7 +92,13 @@ export async function discoverMeta(dir, baseline, { requireNumbering = false } =
   }
   const issues = listed.issues ?? [];
   const decisions = (await json("adr", ["list"])).decisions ?? [];
-  const pick = (list, test) => [...list].reverse().find(test);
+  // The newest one that has a number. A pull request's own records get theirs on main, so without
+  // this, one that opens an issue would leave the cases that need a number without a value.
+  const pick = (list, test) => {
+    const found = [...list].reverse().filter(test);
+    return found.find((r) => r.number !== null && r.number !== undefined) ?? found[0];
+  };
+  const any = () => true;
   put(
     "issue.open",
     pick(
@@ -156,7 +162,7 @@ export async function discoverMeta(dir, baseline, { requireNumbering = false } =
     pick(issues, (i) => i.assignees.length > 0),
     "number",
   );
-  put("issue.any", issues.at(-1), "number");
+  put("issue.any", pick(issues, any), "number");
   const withStatus = (s) => pick(decisions, (d) => d.status === s);
   put(
     "decision.accepted",
@@ -166,7 +172,7 @@ export async function discoverMeta(dir, baseline, { requireNumbering = false } =
   for (const s of ["proposed", "superseded", "rejected", "withdrawn", "deprecated"]) {
     put(`decision.${s}`, withStatus(s), "number");
   }
-  put("decision.any", decisions.at(-1), "number");
+  put("decision.any", pick(decisions, any), "number");
   const dup = pick(issues, (i) => i.resolution === "duplicate");
   if (dup?.duplicate_of) meta["issue.canonical"] = dup.duplicate_of;
   const commits = (await allCommits(repo, env)).reverse();
