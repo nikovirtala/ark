@@ -32,7 +32,7 @@ async function side(name, source, extra = {}) {
   return {
     name,
     commands: { issues: [process.execPath, path], adr: [process.execPath, path] },
-    versions: [],
+    versions: {},
     ...extra,
   };
 }
@@ -193,7 +193,7 @@ describe("what the runner refuses", () => {
     const gone = {
       name: "gone",
       commands: { issues: [process.execPath, join(work, "nosuchscript.mjs")] },
-      versions: [],
+      versions: {},
     };
     const r = await compare(gone, { ...gone, name: "gone too" });
     assert.equal(r.equal, false);

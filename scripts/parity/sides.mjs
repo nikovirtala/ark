@@ -15,7 +15,8 @@ export const WORKSPACE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
  * @typedef {object} Side
  * @property {string} name       "baseline" or "candidate", for reports.
  * @property {Record<string, string[]>} commands  tool name ("adr", "issues") -> command and leading args.
- * @property {string[]} versions What this side's tools print about themselves; each is normalised to <version>.
+ * @property {Record<string, string>} versions  Each tool's version (adr, issues, ledger), which it
+ *   prints and writes about itself; normalised to `<version of adr>` and so on.
  * @property {Record<string, string>} [env]  Variables for this side's runs only (a coverage directory).
  * @property {number} [timeoutMs]  How long one command may run (default 120 s).
  * @property {Function} [checkSetup]  Checks the hashes of a setup lock with the side's own code.
@@ -29,7 +30,7 @@ export async function baselineSide(options = {}) {
     commands: Object.fromEntries(
       Object.entries(installed.scripts).map(([tool, script]) => [tool, [process.execPath, script]]),
     ),
-    versions: [installed.version],
+    versions: installed.versions,
   });
 }
 
@@ -40,15 +41,19 @@ export async function candidateSide({ root = WORKSPACE_ROOT } = {}) {
       throw new Error(`packages/${tool}/dist/cli.js is missing; run \`pnpm build\` first`);
     }
   }
-  const read = async (tool) =>
-    JSON.parse(await readFile(join(root, "packages", tool, "package.json"), "utf8")).version;
+  const read = async (pkg) =>
+    JSON.parse(await readFile(join(root, "packages", pkg, "package.json"), "utf8")).version;
   return withChecker({
     name: "candidate",
     commands: {
       adr: [process.execPath, join(root, "packages/adr/dist/cli.js")],
       issues: [process.execPath, join(root, "packages/issues/dist/cli.js")],
     },
-    versions: [...new Set([await read("adr"), await read("issues")])],
+    versions: {
+      adr: await read("adr"),
+      issues: await read("issues"),
+      ledger: await read("ledger"),
+    },
   });
 }
 

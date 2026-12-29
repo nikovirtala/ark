@@ -130,8 +130,8 @@ export function segments(raw, n) {
       s.signal === null ? `exit ${s.code}${label}` : `killed by ${s.signal}${label}`,
       i,
     );
-    add("stdout", "", block(`stdout${label}`, n.text(s.stdout)), i);
-    add("stderr", "", block(`stderr${label}`, n.text(s.stderr)), i);
+    add("stdout", "", block(`stdout${label}`, n.text(s.stdout, s.tool)), i);
+    add("stderr", "", block(`stderr${label}`, n.text(s.stderr, s.tool)), i);
   });
   raw.commits.forEach((c, i) => {
     add(

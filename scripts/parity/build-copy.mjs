@@ -24,7 +24,11 @@ function copyOf(dest, scope) {
           adr: [process.execPath, join(scope, "adr/dist/cli.js")],
           issues: [process.execPath, join(scope, "issues/dist/cli.js")],
         },
-        versions: [...new Set([await version("adr"), await version("issues")])],
+        versions: {
+          adr: await version("adr"),
+          issues: await version("issues"),
+          ledger: await version("ledger"),
+        },
       });
     },
     /**

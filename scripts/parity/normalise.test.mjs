@@ -17,7 +17,7 @@ const make = (o = {}) =>
     freshSubjects: [],
     texts: [],
     paths: [],
-    versions: ["0.12.0"],
+    versions: { adr: "0.12.0", issues: "0.12.0", ledger: "0.21.1" },
     window: { from: NOW - 5000, to: NOW + 5000 },
     ...o,
   });
@@ -171,15 +171,34 @@ describe("normalise: times", () => {
 });
 
 describe("normalise: version", () => {
-  it("replaces the version where a tool writes about itself", () => {
-    const n = make();
-    assert.equal(n.text("0.12.0\n"), "<version>\n");
+  it("replaces the version where a tool writes about itself, as that tool's", () => {
+    const n = make({ tool: "issues" });
+    assert.equal(n.text("0.12.0\n"), "<version of issues>\n");
+    assert.equal(n.text("0.12.0\n", "adr"), "<version of adr>\n");
     assert.equal(
       n.text("npx -y @nikovirtala/issues@0.12.0 mcp"),
-      "npx -y @nikovirtala/issues@<version> mcp",
+      "npx -y @nikovirtala/issues@<version of issues> mcp",
     );
-    assert.equal(n.text('"version":"0.12.0"'), '"version":"<version>"');
-    assert.equal(n.text("pin=0.12.0 ;;"), "pin=<version> ;;");
+    assert.equal(n.text('"version":"0.12.0"'), '"version":"<version of issues>"');
+    assert.equal(n.text("      adr) pin=0.12.0 ;;"), "      adr) pin=<version of adr> ;;");
+    assert.equal(
+      n.text('# ark-register: {"tool":"adr","argv":["list"],"version":"0.12.0"}'),
+      '# ark-register: {"tool":"adr","argv":["list"],"version":"<version of adr>"}',
+    );
+  });
+
+  it("tells one tool's version from another's when they differ", () => {
+    const n = make({
+      tool: "issues",
+      versions: { adr: "0.13.0", issues: "0.12.1", ledger: "0.21.2" },
+    });
+    assert.equal(
+      n.text("@nikovirtala/issues@0.12.1 @nikovirtala/adr@0.13.0"),
+      "@nikovirtala/issues@<version of issues> @nikovirtala/adr@<version of adr>",
+    );
+    // issues that printed adr's version as its own, or names adr with issues' version.
+    assert.equal(n.text("0.13.0\n"), "0.13.0\n");
+    assert.equal(n.text("@nikovirtala/adr@0.12.1"), "@nikovirtala/adr@0.12.1");
   });
 
   it("leaves a version that is in the repository's own text: a title, or a pin it already holds", () => {
@@ -191,8 +210,15 @@ describe("normalise: version", () => {
     );
   });
 
+  it("leaves a version that the repository's config pins", () => {
+    const pinnedFacts = { ...facts, text: '[setup.pins]\nissues = "0.12.0"\n' };
+    const n = make({ facts: pinnedFacts });
+    assert.equal(n.text("      issues) pin=0.12.0 ;;"), "      issues) pin=0.12.0 ;;");
+    assert.equal(n.text("      adr) pin=0.12.0 ;;"), "      adr) pin=<version of adr> ;;");
+  });
+
   it("only replaces whole version numbers", () => {
-    assert.equal(make().text("@0.12.01 @10.12.0"), "@0.12.01 @10.12.0");
+    assert.equal(make({ tool: "adr" }).text("adr@0.12.01 adr@10.12.0"), "adr@0.12.01 adr@10.12.0");
   });
 });
 

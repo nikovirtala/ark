@@ -61,7 +61,7 @@ describe("the baseline against itself", () => {
     await build.setVersion("issues", "0.12.1");
     await build.setVersion("ledger", "0.21.2");
     const bumped = await build.side("0.12.1");
-    assert.deepEqual(bumped.versions, ["0.12.1"]);
+    assert.deepEqual(bumped.versions, { adr: "0.12.1", issues: "0.12.1", ledger: "0.21.2" });
     const setup = CASES.filter(
       (c) =>
         ["hooks", "init", "doctor"].includes(c.command) ||
@@ -101,6 +101,27 @@ describe("the baseline against itself", () => {
       workRoot: join(work, "runs"),
     });
     assert.deepEqual(onArk.results.filter((r) => !r.equal).map(describeFailure), []);
+  });
+
+  it("finds issues that prints adr's version as its own, when the two differ", async () => {
+    const build = await copyInstall((await installBaseline()).dir, join(work, "crossed"));
+    await build.setVersion("adr", "0.13.0");
+    await build.setVersion("issues", "0.12.1");
+    await build.change(
+      "issues",
+      'createRequire(import.meta.url)("../package.json")',
+      'createRequire(import.meta.url)("../../adr/package.json")',
+    );
+    const results = await run({ baseline, candidate: await build.side("crossed") }, [
+      { tool: "issues", command: "help", args: ["--version"], repos: ["fixture"], json: false },
+    ]);
+    const report = results.map(describeFailure).join("\n");
+    assert.ok(
+      results.every((r) => !r.equal),
+      report,
+    );
+    assert.match(report, /^-\| <version of issues>$/m);
+    assert.match(report, /^\+\| 0\.13\.0$/m);
   });
 
   it("finds a setup lock of 64 zeros, with one version and with two", async () => {

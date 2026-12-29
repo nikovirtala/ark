@@ -97,8 +97,6 @@ export function yamlReadsAsNumber(text) {
   );
 }
 
-const escapeRe = (s) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /**
  * @param {object} o
  * @param {Awaited<ReturnType<typeof readFacts>>} o.facts
@@ -106,7 +104,8 @@ const escapeRe = (s) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * @param {Iterable<string>} o.freshSubjects  Subjects of the event files this run added.
  * @param {Iterable<string>} o.texts   Every text of the observation (to find fresh dates).
  * @param {[string, string][]} o.paths  [absolute path, placeholder], longest first.
- * @param {string[]} o.versions        What this side's tools print about themselves.
+ * @param {Record<string, string>} o.versions  Each tool's version on this side: adr, issues, ledger.
+ * @param {string} [o.tool]  The tool of the case, for a version in a text that doesn't name one.
  * @param {{ from: number, to: number }} o.window  The run's own time, in milliseconds.
  * @param {{ hash: string, id: string, result: string }[]} [o.setupChecks]  What setup-lock.mjs
  *   found for each hash of a setup lock: each such hash is replaced by its result.
@@ -118,6 +117,7 @@ export function createNormaliser({
   texts,
   paths,
   versions,
+  tool: caseTool,
   window,
   setupChecks,
 }) {
@@ -144,17 +144,40 @@ export function createNormaliser({
     }
   }
 
-  // What a tool writes about itself, as whole pieces of text: a package spec, a "version" field, a
-  // pin, a line of its own. A piece that is in the repository's own text stays as it is.
-  const selfVersion = versions.flatMap((v) => {
-    const e = escapeRe(v);
-    return [
-      new RegExp(`[\\w@./-]*@${e}(?![\\d.])`, "g"),
-      new RegExp(`"version"\\s*:\\s*"${e}"`, "g"),
-      new RegExp(`\\bpin=${e}(?![\\d.])`, "g"),
-      new RegExp(`^${e}$`, "gm"),
-    ].map((re) => [re, v]);
-  });
+  // What a tool writes about itself, as whole pieces of text: a package spec, a pin, a "version"
+  // field, a line of its own. Each tool's version is its own (`<version of adr>`), so a tool that
+  // writes another's version where it should write its own shows when the two differ. A piece
+  // that is in the repository's own text stays as it is.
+  const TOOLS = Object.keys(versions);
+  // A version that the repository's config pins (`[setup.pins] adr = "0.12.0"`) is the
+  // repository's, not the tool's: a setup writes it whatever tool runs.
+  const pinned = new Map();
+  for (const m of facts.text.matchAll(/^\[setup\.pins\]$([^[]*)/gm)) {
+    for (const p of m[1].matchAll(/^\s*([a-z]+)\s*=\s*"([^"]+)"/gm))
+      pinned.set(`${p[1]}@${p[2]}`, true);
+  }
+  const V = "(\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?)(?![\\d.])";
+  const selfVersion = [
+    // @nikovirtala/adr@0.12.0, adr@0.12.0
+    [
+      new RegExp(`(?<![\\w-])(${TOOLS.join("|")})@${V}`, "g"),
+      (m) => ({ tool: m[1], version: m[2] }),
+    ],
+    // adr) pin=0.12.0 ;;
+    [
+      new RegExp(`(?<![\\w-])(${TOOLS.join("|")})\\) pin=${V}`, "g"),
+      (m) => ({ tool: m[1], version: m[2] }),
+    ],
+    // {"tool":"adr",...,"version":"0.12.0"}
+    [
+      new RegExp(`"tool":"(${TOOLS.join("|")})"[^\\n]*?"version":"${V}"`, "g"),
+      (m) => ({ tool: m[1], version: m[2] }),
+    ],
+  ];
+  const ownVersion = [
+    new RegExp(`(?<="version"\\s*:\\s*")${V}(?=")`, "g"),
+    new RegExp(`^${V}$`, "gm"),
+  ];
 
   /** One counter and one value → placeholder table per class, in the order of first appearance. */
   const tables = new Map();
@@ -202,7 +225,7 @@ export function createNormaliser({
     });
   }
 
-  function replaceFixed(text) {
+  function replaceFixed(text, tool) {
     let out = text;
     if (setupChecks !== undefined) {
       const checked = new Map(
@@ -217,21 +240,31 @@ export function createNormaliser({
       );
     }
     for (const [path, placeholder] of paths) out = out.split(path).join(placeholder);
-    for (const [re, version] of selfVersion) {
-      out = out.replace(re, (m) => {
-        const known =
-          m.includes("\n") || m === version
-            ? facts.text.includes(`\n${m}\n`)
-            : facts.text.includes(m);
-        return known ? m : m.replace(version, "<version>");
+    const known = (piece) => facts.text.includes(piece);
+    for (const [re, parts] of selfVersion) {
+      out = out.replace(re, (...args) => {
+        const m = args.slice(0, -2);
+        const { tool, version } = parts(m);
+        if (versions[tool] !== version || known(m[0]) || pinned.has(`${tool}@${version}`))
+          return m[0];
+        const at = m[0].lastIndexOf(version);
+        return `${m[0].slice(0, at)}<version of ${tool}>${m[0].slice(at + version.length)}`;
       });
+    }
+    const own = tool ?? caseTool;
+    if (own !== undefined && versions[own] !== undefined) {
+      for (const re of ownVersion) {
+        out = out.replace(re, (v) =>
+          v === versions[own] && !known(`\n${v}\n`) && !known(`"${v}"`) ? `<version of ${own}>` : v,
+        );
+      }
     }
     return out;
   }
 
   return {
     /** Normalises a text, numbering placeholders by first appearance across all calls. */
-    text: (text) => replaceFresh(replaceFixed(text), numbered),
+    text: (text, tool) => replaceFresh(replaceFixed(text, tool), numbered),
     /** Like `text` but with every placeholder unnumbered: a sort key that doesn't depend on ids. */
     sortKey: (text) => replaceFresh(replaceFixed(text), (cls) => `<${cls}>`),
   };

@@ -158,7 +158,19 @@ export async function installBaseline({
     const tool = name.split("/")[1];
     scripts[tool] = join(root, typeof pkg.bin === "string" ? pkg.bin : pkg.bin[tool]);
   }
-  return { dir: target, version, scripts };
+  const ledger = JSON.parse(
+    await readFile(join(target, "node_modules/@nikovirtala/ledger/package.json"), "utf8"),
+  ).version;
+  return {
+    dir: target,
+    version,
+    scripts,
+    versions: {
+      adr: spec.packages["@nikovirtala/adr"],
+      issues: spec.packages["@nikovirtala/issues"],
+      ledger,
+    },
+  };
 }
 
 /** Writes the lockfile of a baseline from the registry. Run when BASELINES changes. */

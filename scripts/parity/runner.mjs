@@ -131,7 +131,7 @@ async function execSteps({ side, steps, copy, caseEnv, bin, stdin }) {
       stdin,
       timeoutMs: side.timeoutMs,
     });
-    out.push({ ...r, label: labelOf(step) });
+    out.push({ ...r, label: labelOf(step), tool: step.tool === "git" ? undefined : step.tool });
   }
   return out;
 }
@@ -413,6 +413,7 @@ export async function compareRun({ sides, testCase, steps, base, workRoot, label
         texts: textsOf(raw),
         paths,
         versions: side.versions,
+        tool: testCase.tool,
         window: raw.window,
         setupChecks: raw.setupChecks,
       });

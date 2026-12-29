@@ -63,7 +63,7 @@ describe("the document of an observation", () => {
       freshSubjects: subjects,
       texts: [],
       paths: [],
-      versions: [],
+      versions: {},
       window: { from: now - 5000, to: now + 5000 },
     });
   const raw = (files) => ({
