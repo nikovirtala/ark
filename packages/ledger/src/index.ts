@@ -160,6 +160,15 @@ export {
   ulidTime,
 } from "./identity/ulid.js";
 export { defineKind, eventType, isKind } from "./kind/define.js";
+export {
+  declareRelations,
+  type LinkEventDef,
+  type LinkRead,
+  type RecordSummary,
+  type RelationDeclaration,
+  type RelationDef,
+  writableRelations,
+} from "./kind/relations.js";
 export type {
   AnyKind,
   AppliedEvent,
@@ -219,6 +228,21 @@ export {
   writeIndexCopy,
   writeIndexFile,
 } from "./log-index/index.js";
+export { currentLinks, type Link } from "./relations/links.js";
+export {
+  type ForeignRecord,
+  type KindLog,
+  type LinkEnd,
+  type LinkProblem,
+  type LinkTarget,
+  type RecordRef,
+  type RelationGraph,
+  type RelationInput,
+  type RelationSource,
+  type ResolvedLink,
+  resolveRelations,
+  type StandIn,
+} from "./relations/resolve.js";
 export { type Anchor, anchorsInLine, scanAnchors } from "./scope/anchors.js";
 export {
   anchorCheck,

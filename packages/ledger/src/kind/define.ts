@@ -2,6 +2,7 @@ import { compileKind, type EventTypeSchema, type KindSchema } from "../envelope/
 import { KindDefinitionError } from "../errors.js";
 import { normalizeLayout } from "../identity/layout.js";
 import { buildMachine } from "./machine.js";
+import { relationsProblem } from "./relations.js";
 import type { AnyKind, DATA, EventDefs, EventTypeDef, Kind, KindDef } from "./types.js";
 
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
@@ -123,6 +124,10 @@ function definitionProblem<S extends string, E extends EventDefs<S>, St, P, O>(
   }
   if (def.previousSchemas !== undefined && Object.hasOwn(def.previousSchemas, def.schema)) {
     return `schema ${JSON.stringify(def.schema)} is also listed in previousSchemas`;
+  }
+  if (def.relations !== undefined) {
+    const problem = relationsProblem(def.relations, new Set(Object.keys(def.events)));
+    if (problem !== null) return problem;
   }
   if ((def.layout.bodies === null) !== (def.body === "none")) {
     return def.body === "none"

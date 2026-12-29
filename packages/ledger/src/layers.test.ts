@@ -17,6 +17,10 @@ const RANKS: readonly [prefix: string, rank: number][] = [
   ["fold/", 7],
   ["verify/", 8],
   ["sources/", 9],
+  // relations/ imports kind/ (6), fold/ (7) and sources/ (9), and nothing below scope/ (10) imports
+  // it. It takes a rank between them, so that a cycle with sources/ is a violation, without
+  // renumbering the layers above.
+  ["relations/", 9.5],
   ["scope/", 10],
   ["log-index/", 11],
   ["hooks/", 12],
