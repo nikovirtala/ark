@@ -20,6 +20,7 @@ jobs:
     outputs:
       packages: ${{ steps.select.outputs.packages }}
       parity: ${{ steps.parity.outputs.parity }}
+      self: ${{ steps.parity.outputs.self }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,17 +60,18 @@ jobs:
           echo "packages: $packages" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "packages=$packages" >>"$GITHUB_OUTPUT"
       # The comparison with the published 0.12.0 (scripts/parity/) runs on every push to main, as the
-      # tests do, and on a pull request unless every file it changes is a document or a log
-      # (scripts/parity/select.mjs has the list). A git error fails the job instead of skipping it.
+      # tests do, and on a pull request unless every file it changes is a document or a log; its
+      # self-comparison only when what it depends on changed (scripts/parity/select.mjs has the
+      # lists). A git error fails the job instead of skipping it.
       - name: Select the parity comparison
         id: parity
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          parity=$(node scripts/parity/select.mjs "$EVENT" "$BASE_REF")
-          echo "parity: $parity" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "parity=$parity" >>"$GITHUB_OUTPUT"
+          answer=$(node scripts/parity/select.mjs "$EVENT" "$BASE_REF")
+          echo "$answer" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$answer" >>"$GITHUB_OUTPUT"
 
   verify:
     name: lint, build and verify
@@ -272,20 +274,51 @@ jobs:
               scripts/parity/shard.test.mjs
           - name: changed builds
             files: scripts/parity/parity.test.mjs
-          - name: self, version bump
-            files: scripts/parity/self.test.mjs
-          - name: self, part 1
-            files: scripts/parity/self-shapes-1.test.mjs
-          - name: self, part 2
-            files: scripts/parity/self-shapes-2.test.mjs
-          - name: order of issues start
-            files: scripts/parity/order-start.test.mjs
+          - name: order of issues start and adr accept
+            files: scripts/parity/order-start.test.mjs scripts/parity/order-accept.test.mjs
           - name: order of issues new
-            files: scripts/parity/order-new.test.mjs
-          - name: order of issues new, changed
-            files: scripts/parity/order-new-breaks.test.mjs
-          - name: order of adr accept
-            files: scripts/parity/order-accept.test.mjs
+            files: scripts/parity/order-new.test.mjs scripts/parity/order-new-breaks.test.mjs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: pnpm
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: scripts/parity/baseline-locks/*.json
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Test ${{ matrix.files.name }}
+        env:
+          FILES: ${{ matrix.files.files }}
+        # $FILES unquoted: one word per file.
+        run: node --test $FILES
+
+  # The baseline against itself: one case of every shape of every command, and a version bump.
+  # They don't depend on the workspace build, so they run only when select says self=true.
+  parity-self:
+    name: parity self (${{ matrix.files.name }})
+    needs: select
+    if: needs.select.outputs.self == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        files:
+          - name: part 1
+            files: scripts/parity/self-shapes-1.test.mjs
+          - name: part 2
+            files: scripts/parity/self-shapes-2.test.mjs
+          - name: version bump
+            files: scripts/parity/self.test.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -333,7 +366,7 @@ jobs:
   # to have, and fails unless every job above passed (or, with nothing to test, was skipped).
   check:
     if: ${{ always() }}
-    needs: [select, verify, test, docs-lint, parity-shard, parity, parity-tests]
+    needs: [select, verify, test, docs-lint, parity-shard, parity, parity-tests, parity-self]
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -346,9 +379,11 @@ jobs:
           PARITY: ${{ needs.parity.result }}
           PARITY_TESTS: ${{ needs.parity-tests.result }}
           PARITY_SELECTED: ${{ needs.select.outputs.parity }}
+          PARITY_SELF: ${{ needs.parity-self.result }}
+          SELF_SELECTED: ${{ needs.select.outputs.self }}
         run: |
           echo "select: $SELECT, verify: $VERIFY, test: $TEST, docs-lint: $DOCS_LINT (packages: ${PACKAGES:-none})"
-          echo "parity: shards $PARITY_SHARDS, joined $PARITY, tests $PARITY_TESTS (selected: ${PARITY_SELECTED:-no})"
+          echo "parity: shards $PARITY_SHARDS, joined $PARITY, tests $PARITY_TESTS, self $PARITY_SELF (selected: ${PARITY_SELECTED:-no answer}, self: ${SELF_SELECTED:-no answer})"
           [ "$SELECT" = success ] && [ "$VERIFY" = success ] && [ "$DOCS_LINT" = success ] || exit 1
           [ "$TEST" = success ] || { [ "$TEST" = skipped ] && [ "$PACKAGES" = '[]' ]; } || exit 1
           # As for the tests: skipped counts only when select said "false". Anything else that
@@ -357,4 +392,9 @@ jobs:
             true) [ "$PARITY_SHARDS" = success ] && [ "$PARITY" = success ] && [ "$PARITY_TESTS" = success ] ;;
             false) [ "$PARITY_SHARDS" = skipped ] && [ "$PARITY" = skipped ] && [ "$PARITY_TESTS" = skipped ] ;;
             *) echo "select gave no answer for parity: '$PARITY_SELECTED'"; exit 1 ;;
+          esac
+          case "$SELF_SELECTED" in
+            true) [ "$PARITY_SELF" = success ] ;;
+            false) [ "$PARITY_SELF" = skipped ] ;;
+            *) echo "select gave no answer for self: '$SELF_SELECTED'"; exit 1 ;;
           esac

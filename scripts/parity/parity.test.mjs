@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { promisify } from "node:util";
-import { copyBuild } from "./build-copy.mjs";
+import { installBaseline } from "./baseline.mjs";
+import { copyBuild, copyInstall } from "./build-copy.mjs";
 import { CASES } from "./cases.mjs";
 import { describeFailure } from "./report.mjs";
 import { prepareRepos } from "./repos.mjs";
@@ -504,5 +505,34 @@ describe("a change in the candidate's build is found", () => {
       report,
       /^-.*supersession cycle: [0-9a-z]{8} → [0-9a-z]{8} → [0-9a-z]{8} → [0-9a-z]{8}/m,
     );
+  });
+  it("finds a setup lock of 64 zeros, with one version and with two", async () => {
+    const zeros = async (dir, from) => {
+      const build = from === undefined ? await copyBuild(dir) : await copyInstall(from, dir);
+      await build.change(
+        "ledger",
+        "nextLock[piece.id] = { hash: targetHash };",
+        `nextLock[piece.id] = { hash: "${"0".repeat(64)}" };`,
+        { every: true },
+      );
+      return build;
+    };
+    const cases = [{ tool: "adr", command: "init", args: ["init", "--setup"], repos: ["empty"] }];
+    const same = await (await zeros(join(work, "zeros-same"))).side("zeros");
+    const unchanged = await (await copyBuild(join(work, "zeros-base"))).side("unchanged");
+    const one = await run({ baseline: unchanged, candidate: same }, cases);
+    assert.ok(one.every((r) => !r.equal));
+    assert.match(one.map(describeFailure).join("\n"), /^\+.*"hash": "<setup hash wrong for /m);
+    const other = await zeros(join(work, "zeros-bumped"), (await installBaseline()).dir);
+    await other.setVersion("adr", "0.12.1");
+    const two = await run(
+      {
+        baseline,
+        candidate: await other.side("0.12.1 with zeros"),
+      },
+      cases,
+    );
+    assert.ok(two.every((r) => !r.equal));
+    assert.match(two.map(describeFailure).join("\n"), /^\+.*"hash": "<setup hash wrong for /m);
   });
 });

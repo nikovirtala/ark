@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runProcess } from "./observe.mjs";
-import { selects } from "./select.mjs";
+import { selects, selectsSelf } from "./select.mjs";
 
 describe("whether CI runs the comparison", () => {
   it("runs it for anything that adr and issues are built or run from", () => {
@@ -56,6 +56,25 @@ describe("whether CI runs the comparison", () => {
     );
   });
 
+  it("runs the baseline against itself only for what it depends on", () => {
+    for (const p of [
+      "scripts/parity/cases.mjs",
+      "scripts/parity/baseline-locks/0.12.0.json",
+      ".github/workflows/ci.yml",
+      "pnpm-lock.yaml",
+    ]) {
+      assert.equal(selectsSelf([p]), true, p);
+    }
+    for (const p of [
+      "packages/adr/src/cli/show.ts",
+      "packages/ledger/package.json",
+      "docs/x.md",
+      "tsconfig.json",
+    ]) {
+      assert.equal(selectsSelf([p]), false, p);
+    }
+  });
+
   it("runs it when it can't tell what changed", () => {
     assert.equal(selects([]), true);
   });
@@ -88,7 +107,7 @@ describe("whether CI runs the comparison", () => {
         cwd: dir,
         env,
       });
-      assert.equal(r.stdout, "true\n", r.stderr);
+      assert.equal(r.stdout, "parity=true\nself=false\n", r.stderr);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -107,7 +126,7 @@ describe("whether CI runs the comparison", () => {
       cwd: process.cwd(),
       env: process.env,
     });
-    assert.equal(push.stdout, "true\n");
+    assert.equal(push.stdout, "parity=true\nself=true\n");
   });
 });
 
