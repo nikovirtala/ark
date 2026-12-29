@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MB1NSG325GFAX3EMP6WA99H1
+subject: 28dd1x6r
+type: scoped
+at: 2026-12-29T19:52:45Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/*/src/mcp/**
+    - packages/ark/src/kinds/*/mcp/**
+    - packages/ledger/src/mcp/**
