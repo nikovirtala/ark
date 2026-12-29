@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1ZKEQEHC9R43EMWB1V8Z61
+subject: taeyhxg5
+type: commented
+at: 2026-12-29T22:44:13Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: 'From ark-package/3.2 (#187) on, the private packages/ark stands at 0.12.0, the version of adr on npm, because the adr alias writes its package''s version into every pin (MCP configs, hook scripts, ark-setup.lock, git hook shims). This task sets the first released version, 0.1.0, and decides what the aliases adr and issues pin from then on: with one package version, adr would pin @nikovirtala/adr@0.1.0, which doesn''t exist. scripts/parity/normalise.test.mjs ("the version the workspace pins") fails when the workspace''s pins aren''t the baseline''s version, so it has to change with that decision.'
