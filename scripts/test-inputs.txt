@@ -9,6 +9,8 @@
 # repository; list such reads here by hand.
 docs/01-adr-v1.md adr
 docs/02-issues-v1.md issues
+docs/adr adr issues
+docs/adr/ adr issues
 commitlint.config.mjs adr
 commitlint.config.mjs issues
 scripts/check-agent-setup.mjs ledger
