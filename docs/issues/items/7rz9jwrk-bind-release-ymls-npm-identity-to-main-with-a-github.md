@@ -37,7 +37,7 @@ Not settled: whether npm's trusted publisher that names no environment accepts t
 
 **After the merge**
 
-2. Merge the pull request (rebase and merge). If no changeset waits, the `publish` job runs in `release` with an empty plan and stays green, and the run's page shows it deployed to `release` from `main`; otherwise the version PR is opened or updated and the job doesn't run. Works: a release, if npm accepts the token of a job with an environment at a configuration that has none (see above). Doesn't work: the gap is open, since a branch that drops the `environment:` line can still publish. If a release fails now at "Publish packages" with `ENEEDAUTH` or 404, nothing was published: do steps 4 and 5 for its packages and rerun the job (RELEASING.md, Troubleshooting).
+2. Merge the pull request (rebase and merge). If no changeset waits, nothing is released: the `publish` job is skipped, and with it the `pack` job, so the run's page shows no deployment to `release`; if a changeset waits, the version PR is opened or updated and the job doesn't run either. The job runs in `release` only for the merge of a version PR. Works: a release, if npm accepts the token of a job with an environment at a configuration that has none (see above). Doesn't work: the gap is open, since a branch that drops the `environment:` line can still publish. If a release fails now at "Publish packages" with `ENEEDAUTH` or 404, nothing was published: do steps 4 and 5 for its packages and rerun the job (RELEASING.md, Troubleshooting).
 
 3. Check npm, sign in, and look at the whole list of each package. Listing changes nothing:
 
@@ -73,11 +73,11 @@ Not settled: whether npm's trusted publisher that names no environment accepts t
    npm trust revoke @nikovirtala/deployment --id=<id>
    ```
 
-   After the second factor he sees (npm hides the id):
+   After the second factor he sees (npm prints the id in full):
 
    ```text
-   Attempting to revoke trusted configuration for package @nikovirtala/adr with id ***
-   Revoked trusted configuration for package @nikovirtala/adr with id ***
+   Attempting to revoke trusted configuration for package @nikovirtala/adr with id <id>
+   Revoked trusted configuration for package @nikovirtala/adr with id <id>
    ```
 
    Then he lists the package again with the command of step 3: no entry with `file: release.yml` and no environment is left, and the one for `promote.yml` is. Works: `promote.yml`, installing, and a publish with his own login. Doesn't work: publishing from `release.yml` for these four, until step 5. A release fails at "Publish packages" and publishes nothing. That is the closed gap: with no configuration for the file, no branch can publish either.
@@ -94,4 +94,4 @@ Not settled: whether npm's trusted publisher that names no environment accepts t
    He sees what will be created (`package`, `file: release.yml`, `repository: nikovirtala/ark`, `environment: release`, `permissions: publish`), `Do you want to proceed? (y/N)`, the second factor, and `Trust configuration created successfully for … with the following settings:` with the new entry. `npm trust list @nikovirtala/<package>` must show `environment: release` and `permissions: publish`. Then merge the version PR: it publishes to `next`. Works: everything for that package. Doesn't work: a package of the same release whose configuration isn't there yet. Its publish fails, and so does the publish of every package that depends on it (RELEASING.md, Troubleshooting).
 
 ## Done when
-The publish job runs in an environment that only main may deploy to; RELEASING.md describes both environments and both trusted publishers; the owner's steps (these Notes) are done, which leaves no trusted publisher for release.yml without the environment, shown by `npm trust list` for adr, issues, ledger and deployment; and a ledger test fails when a job with `id-token: write` in release.yml has no environment.
+The publish job runs in an environment that only main may deploy to; RELEASING.md describes both environments and both trusted publishers; the owner's steps (these Notes) are done, so that no trusted publisher for release.yml without the environment exists for adr, issues, ledger and deployment, shown by `npm trust list`, and RELEASING.md says how to add the one with the environment right before a package's next release; and a ledger test fails when a job with `id-token: write` in release.yml has no environment.
