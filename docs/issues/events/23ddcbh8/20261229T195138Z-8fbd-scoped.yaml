@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1NQF35SAEZEW4AZZWC8FBD
+subject: 23ddcbh8
+type: scoped
+at: 2026-12-29T19:51:38Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/ark/src/kinds/adr/test-support/cli.ts
+    - packages/ledger/src/errors.ts
+    - packages/ledger/src/surfaces/commit-recovery.test.ts

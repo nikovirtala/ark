@@ -8,5 +8,5 @@
   },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts", "src/test-support/**"],
-  "references": [{ "path": "../ledger" }, { "path": "../adr" }]
+  "references": [{ "path": "../ledger" }, { "path": "../ark" }]
 }

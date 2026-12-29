@@ -239,7 +239,7 @@ describe("the policies of adr.toml and issues.toml", () => {
     ].map((m) => m[1]);
   /** auto_commit decides whether a write commits, and is read from the shared keys; it refuses nothing to an agent. */
   const WHERE = {
-    adr: ["packages/adr/src/config.ts", ["accept_requires_human", "mcp_can_decide"]],
+    adr: ["packages/ark/src/kinds/adr/config.ts", ["accept_requires_human", "mcp_can_decide"]],
     issues: ["packages/issues/src/config.ts", ["close_requires_human", "mcp_can_close"]],
   };
 
@@ -351,12 +351,12 @@ describe("every reason that a server gives for a tool it doesn't list", () => {
    * `unavailable` record of the server's spec (ledger answers a call of a name in it with
    * "<name> is not available: <reason>"); neither package exports its list, and the built files
    * have hashed names, so the list is read from the source: adr's `DECISION_TOOLS`
-   * (packages/adr/src/mcp/policy.ts) and, in issues, the keys of the record in
+   * (packages/ark/src/kinds/adr/mcp/policy.ts) and, in issues, the keys of the record in
    * packages/issues/src/mcp/server.ts (`issues_reopen` by name, `issues_close` by CLOSE_TOOL).
    */
   async function reasons() {
-    const adrPolicy = await source("packages/adr/src/mcp/policy.ts");
-    const adrServer = await source("packages/adr/src/mcp/server.ts");
+    const adrPolicy = await source("packages/ark/src/kinds/adr/mcp/policy.ts");
+    const adrServer = await source("packages/ark/src/kinds/adr/mcp/server.ts");
     const issuesPolicy = await source("packages/issues/src/mcp/policy.ts");
     const issuesServer = await source("packages/issues/src/mcp/server.ts");
     const decisionTools = [

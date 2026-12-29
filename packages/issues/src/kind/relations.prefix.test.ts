@@ -1,4 +1,4 @@
-import { adrKind } from "@nikovirtala/adr/kind";
+import { adrKind } from "@nikovirtala/ark/kind";
 import {
   compileKind,
   type EventEnvelope,

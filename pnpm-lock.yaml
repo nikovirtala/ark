@@ -197,9 +197,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: 21.3.0
         version: 21.3.0
-      '@nikovirtala/adr':
+      '@nikovirtala/ark':
         specifier: workspace:*
-        version: link:packages/adr
+        version: link:packages/ark
       '@nikovirtala/issues':
         specifier: workspace:*
         version: link:packages/issues
@@ -219,7 +219,7 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(vite@8.4.5(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/adr:
+  packages/ark:
     dependencies:
       '@nikovirtala/ledger':
         specifier: workspace:^
@@ -262,9 +262,9 @@ importers:
 
   packages/issues:
     dependencies:
-      '@nikovirtala/adr':
+      '@nikovirtala/ark':
         specifier: workspace:^
-        version: link:../adr
+        version: link:../ark
       '@nikovirtala/ledger':
         specifier: workspace:^
         version: link:../ledger

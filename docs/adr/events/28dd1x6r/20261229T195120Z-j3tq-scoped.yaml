@@ -1,0 +1,29 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MB1NPX3PDF3KRQ345X1QJ3TQ
+subject: 28dd1x6r
+type: scoped
+at: 2026-12-29T19:51:20Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/*/src/mcp/**
+    - packages/ark/src/kinds/adr/mcp/policy.test.ts
+    - packages/ark/src/kinds/adr/mcp/policy.ts
+    - packages/ark/src/kinds/adr/mcp/prompt.test.ts
+    - packages/ark/src/kinds/adr/mcp/prompt.ts
+    - packages/ark/src/kinds/adr/mcp/resources.test.ts
+    - packages/ark/src/kinds/adr/mcp/resources.ts
+    - packages/ark/src/kinds/adr/mcp/server.ts
+    - packages/ark/src/kinds/adr/mcp/skills.test.ts
+    - packages/ark/src/kinds/adr/mcp/source-schema.test.ts
+    - packages/ark/src/kinds/adr/mcp/text.ts
+    - packages/ark/src/kinds/adr/mcp/tools.test.ts
+    - packages/ark/src/kinds/adr/mcp/tools.ts
+    - packages/ledger/src/mcp/**

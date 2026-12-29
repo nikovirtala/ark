@@ -7,16 +7,16 @@ import { fileURLToPath } from "node:url";
 
 export const WORKSPACE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-/** Each tool's package directory, relative to the workspace: package.json and dist/cli.js. */
+/** Each tool's package directory, relative to the workspace: package.json and dist/cli.js (adr's is ark's, since 3.2). */
 export const PACKAGE_DIRS = Object.freeze({
-  adr: "packages/adr",
+  adr: "packages/ark",
   issues: "packages/issues",
   ledger: "packages/ledger",
 });
 
 /** The source files the config keys are read from (help-parse.mjs `configKeys`). */
 export const CONFIG_SCHEMAS = Object.freeze({
-  adr: "packages/adr/src/config.ts",
+  adr: "packages/ark/src/kinds/adr/config.ts",
   issues: "packages/issues/src/config.ts",
   setup: "packages/ledger/src/surfaces/setup-config.ts",
   sources: "packages/ledger/src/sources/config.ts",

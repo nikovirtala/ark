@@ -1,4 +1,4 @@
-import { adrKind, type DecisionView, parseDecisionNumber } from "@nikovirtala/adr/kind";
+import { adrKind, type DecisionView, parseDecisionNumber } from "@nikovirtala/ark/kind";
 import type { ForeignSubject } from "@nikovirtala/ledger";
 
 /**

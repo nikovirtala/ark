@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 //   free of CLI and MCP code, and of adr;
 // - only cli.ts and cli/** import @nikovirtala/ledger/cli or ./cli/**;
 // - only tests and test-support/** import @nikovirtala/ledger/testing or ./test-support/**;
-// - the library imports adr only as @nikovirtala/adr/kind; tests and test-support/** may import
-//   @nikovirtala/adr to set up decision logs;
+// - the library imports adr only as @nikovirtala/ark/kind; tests and test-support/** may import
+//   @nikovirtala/ark to set up decision logs;
 // - only mcp/**, tests and test-support/** import @nikovirtala/ledger/mcp or the MCP SDK, and only
 //   cli/mcp.ts, tests and test-support/** import ./mcp/**, so only `issues mcp` loads MCP code.
 
@@ -19,7 +19,7 @@ const isKindFile = (file: string) => file === "kind.ts" || file.startsWith("kind
 const isCliFile = (file: string) => file === "cli.ts" || file.startsWith("cli/");
 const isTestSupport = (file: string) => file.startsWith("test-support/");
 const isAdrPackage = (spec: string) =>
-  spec === "@nikovirtala/adr" || spec.startsWith("@nikovirtala/adr/");
+  spec === "@nikovirtala/ark" || spec.startsWith("@nikovirtala/ark/");
 const isMcpFile = (file: string) => file.startsWith("mcp/");
 const isMcpPackage = (spec: string) =>
   spec === "@nikovirtala/ledger/mcp" || /^@modelcontextprotocol\/sdk(?:\/|$)/.test(spec);
@@ -54,9 +54,9 @@ function violations(graph: ReadonlyMap<string, readonly string[]>): string[] {
       if (testOnly && !testing) {
         out.push(`${file}: only tests and test-support/ may import ${target}`);
       }
-      if (isAdrPackage(target) && target !== "@nikovirtala/adr/kind" && !testing) {
+      if (isAdrPackage(target) && target !== "@nikovirtala/ark/kind" && !testing) {
         out.push(
-          `${file}: the library may import adr only as @nikovirtala/adr/kind, not ${target}`,
+          `${file}: the library may import adr only as @nikovirtala/ark/kind, not ${target}`,
         );
       }
       if (isMcpPackage(target) && !isMcpFile(file) && !testing) {
@@ -92,14 +92,14 @@ describe("issues layering", () => {
   it("reports each rule on a synthetic graph", () => {
     const graph = new Map<string, string[]>([
       ["kind.ts", ["@nikovirtala/ledger", "kind/schemas.ts", "log.ts"]],
-      ["kind/rules.ts", ["@nikovirtala/adr/kind", "kind/reduce.ts"]],
+      ["kind/rules.ts", ["@nikovirtala/ark/kind", "kind/reduce.ts"]],
       ["kind/graph.ts", ["@nikovirtala/ledger/cli"]],
-      ["log.ts", ["cli/text.ts", "@nikovirtala/adr", "@nikovirtala/adr/kind"]],
+      ["log.ts", ["cli/text.ts", "@nikovirtala/ark", "@nikovirtala/ark/kind"]],
       ["views.ts", ["@nikovirtala/ledger/testing", "test-support/events.ts"]],
       ["cli/list.ts", ["@nikovirtala/ledger/cli", "log.ts"]],
       ["cli.ts", ["cli/commands.ts"]],
-      ["test-support/cli.ts", ["@nikovirtala/ledger/testing", "@nikovirtala/adr", "kind.ts"]],
-      ["e2e.test.ts", ["test-support/events.ts", "@nikovirtala/adr"]],
+      ["test-support/cli.ts", ["@nikovirtala/ledger/testing", "@nikovirtala/ark", "kind.ts"]],
+      ["e2e.test.ts", ["test-support/events.ts", "@nikovirtala/ark"]],
       ["write.ts", ["@nikovirtala/ledger/mcp", "@modelcontextprotocol/sdk/types.js"]],
       ["cli/show.ts", ["mcp/server.ts"]],
       ["cli/mcp.ts", ["mcp/server.ts", "@nikovirtala/ledger/cli"]],
@@ -108,11 +108,11 @@ describe("issues layering", () => {
     ]);
     expect(violations(graph)).toEqual([
       "kind.ts: the kind may import only @nikovirtala/ledger and kind/, not log.ts",
-      "kind/rules.ts: the kind may import only @nikovirtala/ledger and kind/, not @nikovirtala/adr/kind",
+      "kind/rules.ts: the kind may import only @nikovirtala/ledger and kind/, not @nikovirtala/ark/kind",
       "kind/graph.ts: the kind may import only @nikovirtala/ledger and kind/, not @nikovirtala/ledger/cli",
       "kind/graph.ts: only cli.ts and cli/ may import @nikovirtala/ledger/cli",
       "log.ts: only cli.ts and cli/ may import cli/text.ts",
-      "log.ts: the library may import adr only as @nikovirtala/adr/kind, not @nikovirtala/adr",
+      "log.ts: the library may import adr only as @nikovirtala/ark/kind, not @nikovirtala/ark",
       "views.ts: only tests and test-support/ may import @nikovirtala/ledger/testing",
       "views.ts: only tests and test-support/ may import test-support/events.ts",
       "write.ts: only mcp/ may import @nikovirtala/ledger/mcp",

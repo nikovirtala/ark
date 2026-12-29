@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { acceptDecision, openDecisionLog, proposeDecision } from "@nikovirtala/adr";
+import { acceptDecision, openDecisionLog, proposeDecision } from "@nikovirtala/ark";
 import type { TempRepo } from "@nikovirtala/ledger/testing";
 import { describe, expect, it } from "vitest";
 import { cliEnv, cliRepo, newIssue, REPO_HUMAN, runIssues, runJson } from "../test-support/cli.js";

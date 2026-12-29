@@ -13,7 +13,7 @@ const ISSUES_CLI = built("../dist/cli.js");
 const LEDGER_CLI = built("../../ledger/dist/cli.js");
 const LEDGER_INDEX = built("../../ledger/dist/index.js");
 const LEDGER_MCP = built("../../ledger/dist/mcp.js");
-const ADR_DIR = `${dirname(built("../../adr/package.json"))}${sep}`;
+const ADR_DIR = `${dirname(built("../../ark/package.json"))}${sep}`;
 
 // A resolve hook that records every module resolved and prints the list to stderr on exit,
 // loaded with --import before an entry is imported or a script runs (adr's kind-isolation test).

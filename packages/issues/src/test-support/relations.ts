@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { adrKind, type DecisionView } from "@nikovirtala/adr/kind";
+import { adrKind, type DecisionView } from "@nikovirtala/ark/kind";
 import {
   compileKind,
   type EventEnvelope,

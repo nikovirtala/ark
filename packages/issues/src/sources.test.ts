@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { acceptDecision, openDecisionLog, proposeDecision } from "@nikovirtala/adr";
+import { acceptDecision, openDecisionLog, proposeDecision } from "@nikovirtala/ark";
 import { type Actor, ConfigError } from "@nikovirtala/ledger";
 import { createTempRepo, type TempRepo } from "@nikovirtala/ledger/testing";
 import { describe, expect, it } from "vitest";

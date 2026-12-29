@@ -9,7 +9,7 @@ import { cliEnv, requireBuilt, runIssues, runJson, TASK_FLAGS } from "./test-sup
 // adr's built binary, from the workspace package issues depends on.
 const ADR_CLI = requireBuilt(
   join(
-    dirname(createRequire(import.meta.url).resolve("@nikovirtala/adr/package.json")),
+    dirname(createRequire(import.meta.url).resolve("@nikovirtala/ark/package.json")),
     "dist/cli.js",
   ),
 );

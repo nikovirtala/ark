@@ -45,7 +45,7 @@
     "provenance": true
   },
   "dependencies": {
-    "@nikovirtala/adr": "workspace:^",
+    "@nikovirtala/ark": "workspace:^",
     "@nikovirtala/ledger": "workspace:^"
   },
   "devDependencies": {

@@ -1,0 +1,22 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MB1NPX3P5VJTHG1HA239B4H1
+subject: dhpvv3yt
+type: scoped
+at: 2026-12-29T19:51:20Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/ark/src/kinds/adr/hooks.ts
+    - packages/ark/src/kinds/adr/sources.ts
+    - packages/issues/src/hooks.ts
+    - packages/issues/src/sources.ts
+    - packages/ledger/src/cli/sources-command.ts
+    - packages/ledger/src/cli/verify-command.ts
+    - packages/ledger/src/sources/**

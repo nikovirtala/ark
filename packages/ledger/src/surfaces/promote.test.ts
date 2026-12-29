@@ -1742,8 +1742,10 @@ describe("scripts/promote.mjs helpers", () => {
   });
 
   it("keeps the packages of the table in step with the workspace", () => {
-    const names = ["adr", "deployment", "issues"];
-    expect(Object.keys(promote.PACKAGES).sort()).toEqual([...names, "ark"].sort());
+    // adr is promoted from npm only: its 0.12.0 is published, and its code is in packages/ark since
+    // ark-package/3.2, so it has no manifest of its own.
+    const names = ["deployment", "issues"];
+    expect(Object.keys(promote.PACKAGES).sort()).toEqual([...names, "adr", "ark"].sort());
     expect(
       Object.entries(promote.PACKAGES)
         .filter(([, p]) => p.ring)
@@ -1757,6 +1759,11 @@ describe("scripts/promote.mjs helpers", () => {
       expect(manifest.name).toBe(`${promote.SCOPE}/${n}`);
       expect(manifest.private).toBeUndefined();
     }
+    const ark = JSON.parse(readFileSync(new URL("packages/ark/package.json", ROOT), "utf8")) as {
+      name: string;
+      private?: boolean;
+    };
+    expect(ark).toMatchObject({ name: `${promote.SCOPE}/ark`, private: true });
   });
 });
 

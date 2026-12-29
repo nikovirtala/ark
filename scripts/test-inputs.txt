@@ -7,19 +7,19 @@
 # built from segments (join(dir, "..", "docs")), absolute paths, paths found at run time
 # (process.cwd(), git rev-parse, env vars), or a CLI spawned without cwd that reads the enclosing
 # repository; list such reads here by hand.
-docs/01-adr-v1.md adr
+docs/01-adr-v1.md ark
 docs/02-issues-v1.md issues
-docs/adr adr issues
-docs/adr/ adr issues
+docs/adr ark issues
+docs/adr/ ark issues
 docs/issues issues
 docs/issues/ issues
-commitlint.config.mjs adr
+commitlint.config.mjs ark
 commitlint.config.mjs issues
 scripts/check-agent-setup.mjs ledger
 scripts/bump-ark-pins.mjs ledger
 scripts/release-next.mjs ledger
 scripts/check-changesets.mjs ledger
-packages/issues/ adr
+packages/issues/ ark
 .github/workflows/release.yml ledger
 .github/workflows/promote.yml ledger
 scripts/promote.mjs ledger

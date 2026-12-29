@@ -1,0 +1,19 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1NQK7Y2C5A6SCG4N9RVHNQ
+subject: trj4tj8t
+type: scoped
+at: 2026-12-29T19:51:43Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/ark/src/kinds/adr/mcp/policy.ts
+    - packages/issues/src/mcp/policy.ts
+    - packages/issues/src/mcp/server.ts
+    - scripts/parity/cases-mcp.test.mjs

@@ -1,0 +1,21 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1NQH2K5MVB53GGK5A45FB0
+subject: enawzck5
+type: scoped
+at: 2026-12-29T19:51:40Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/ark/src/kinds/adr/README.md
+    - packages/ark/src/kinds/adr/config.ts
+    - packages/ark/src/kinds/adr/kind/rules.ts
+    - packages/ark/src/kinds/adr/mcp/tools.ts
+    - packages/ark/src/kinds/adr/skill.ts
+    - packages/ark/src/kinds/adr/write.ts

@@ -1,4 +1,4 @@
-import { adrKind } from "@nikovirtala/adr/kind";
+import { adrKind } from "@nikovirtala/ark/kind";
 import { compileKind, ENVELOPE_VERSION, isKind } from "@nikovirtala/ledger";
 import { expect, it } from "vitest";
 import * as kindModule from "./kind.js";
@@ -90,7 +90,7 @@ it("exports the kind's values from @nikovirtala/issues/kind", () => {
   });
 });
 
-it("reads adr's kind through the @nikovirtala/adr/kind subpath", () => {
+it("reads adr's kind through the @nikovirtala/ark/kind subpath", () => {
   expect(adrKind.name).toBe("decision");
   expect(adrKind.schema).toBe("decision/v1");
   expect(isKind(adrKind)).toBe(true);

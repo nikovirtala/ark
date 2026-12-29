@@ -4,7 +4,7 @@
 // call with the answer it must get, and every one of them is compared with 0.12.0's.
 //
 // Where the policies are read (so that this list is complete; cases-mcp.test.mjs checks it
-// against the code): `[policy]` of adr.toml is read in packages/adr/src/config.ts, which reads
+// against the code): `[policy]` of adr.toml is read in packages/ark/src/kinds/adr/config.ts, which reads
 // accept_requires_human, auto_commit and mcp_can_decide; that of issues.toml in
 // packages/issues/src/config.ts, which reads auto_commit, close_requires_human and mcp_can_close.
 // auto_commit refuses nothing to an agent; it decides whether a write commits, and whether a tool
