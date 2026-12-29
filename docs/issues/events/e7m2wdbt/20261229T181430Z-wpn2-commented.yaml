@@ -1,0 +1,23 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1G5KNA8GVHT9DXB30AWPN2
+subject: e7m2wdbt
+type: commented
+at: 2026-12-29T18:14:30Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: |-
+    The four states of @nikovirtala/deployment's dist-tags on 29 December 2026, each with where it was read:
+
+    1. After the publish, https://github.com/nikovirtala/ark/actions/runs/52537381772 (Release, on main at 1953478; published only @nikovirtala/deployment@0.1.1, to next, with provenance): `npm dist-tag ls` at 14:22 UTC read latest: 0.1.0, next: 0.1.1.
+    2. After the first promotion, https://github.com/nikovirtala/ark/actions/runs/52541649107: nobody ran `npm dist-tag ls` between this run and the next one. The state is from the run's own log, 'Moved latest of @nikovirtala/deployment from 0.1.0 to 0.1.1.' promote.yml prints that line only after `promote.mjs move` has read the registry's dist-tags (the endpoint `npm dist-tag` reads, not the cached packument) until `latest` names the version. So latest: 0.1.1. next stayed 0.1.1: the run's is-on-next check passed and a promotion moves only latest.
+    3. After the move back, https://github.com/nikovirtala/ark/actions/runs/52543973375 ('Moved latest of @nikovirtala/deployment from 0.1.1 to 0.1.0.'): `npm dist-tag ls` at about 14:56 UTC, before the last run had moved anything, read latest: 0.1.0, next: 0.1.1.
+    4. After the second promotion, https://github.com/nikovirtala/ark/actions/runs/52546474838 ('Moved latest of @nikovirtala/deployment from 0.1.0 to 0.1.1.'): read by the owner, and again separately with `npm dist-tag ls` at 14:58 UTC or later: latest: 0.1.1, next: 0.1.1.
+
+    Three of the four are outputs of `npm dist-tag ls` and one (2) is the run's log. All four runs succeeded on main at 1953478. The changeset was pull request #182 (merged, 6ed6976); its 'After merge' lists the owner's steps. `npm trust list @nikovirtala/deployment` is the owner's output, given in the closing of ?118.

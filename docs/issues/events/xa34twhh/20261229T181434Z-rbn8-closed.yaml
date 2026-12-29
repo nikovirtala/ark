@@ -1,0 +1,19 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB1G5PVEC82QE59SCK3HRBN8
+subject: xa34twhh
+type: closed
+at: 2026-12-29T18:14:34Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: |-
+  Both conditions of its gate are met, and its four tasks are closed (2.1 ?129, 2.2 ?130, 2.3 ?131 in this commit, 2.4 ?132).
+  1. A patch of @nikovirtala/deployment was on next while latest stayed on the version before, then promote.yml moved latest to it, back, and forward again: ?131's comment gives the four states and where each was read. Release run 52537381772 published 0.1.1 to next with provenance (npm dist-tag ls: latest 0.1.0, next 0.1.1). Promote run 52541649107 moved latest from 0.1.0 to 0.1.1 (the run's log, not an npm dist-tag ls: nobody ran it before the next run; promote.mjs prints the line only after reading the registry's dist-tags until latest names the version). Run 52543973375 moved it back from 0.1.1 to 0.1.0 (npm dist-tag ls: latest 0.1.0, next 0.1.1). Run 52546474838 moved it forward again from 0.1.0 to 0.1.1 (npm dist-tag ls: latest 0.1.1, next 0.1.1). Three of the four outputs are npm dist-tag ls and one is the run's log.
+  2. The trusted publishers: npm trust list @nikovirtala/deployment, the owner's output on 29 December 2026, shows release.yml with environment release and permissions 'publish, stage publish', and promote.yml with environment promote and permissions 'stage publish, manageDistTags'. So promote.yml's publisher may manage dist-tags and has no publish permission, and release.yml's may publish and has no manageDistTags. npm adds 'stage publish' to both: a staged publish only stages a version and needs the owner's approval with two-factor authentication, so promote.yml can't publish on its own. The phase 1 issue ?117 stays open: 1.2 is still open.
+data:
+  resolution: done
