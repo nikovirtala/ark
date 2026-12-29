@@ -17,6 +17,7 @@ on it, and always write it out in full rather than abbreviating it.
 Linear history is required.
 
 - Before starting work and again before merging, run `git fetch` and rebase your branch onto `origin/main`.
+- After a pull or checkout that moves or renames a package (such as `packages/adr` becoming `packages/ark`), run `pnpm install && pnpm build` before you commit: until then ark's git hooks run the old build and `git commit` and `git push` fail with a stack trace (`Cannot find module`).
 - After rebasing, check every commit builds: `git rebase --exec scripts/check-commit.sh origin/main`. This check does not run tests; they run at the branch tip.
 - Merge only via fast-forward or GitHub's "Rebase and merge", so `main` gets the reviewed commits as they are; no merge commits, no squash merges.
 - Never force-push `main`. On your own branches, use `git push --force-with-lease`, never `--force`.
@@ -86,7 +87,7 @@ Run it with `pnpm build && pnpm parity` (`--filter <text>`, `--repo <name>` and 
 
 ## Test file durations
 
-vitest runs one file's tests one after another in one worker. A file that takes longer than its package's summed file time divided by the worker count finishes last, however the other files are scheduled. `pnpm test:durations` runs every package's suite and lists the files that break this rule (`scripts/check-test-durations.mjs` explains the options, and also reads saved vitest JSON reports). Split a file that breaks it along the outermost loop of its test matrix, and give each property test its own file. Shared setup goes in the package's `src/test-support/` (`src/testing/` in ledger).
+vitest runs one file's tests one after another in one worker. A file that takes longer than its package's summed file time divided by the worker count finishes last, however the other files are scheduled. `pnpm test:durations` runs every package's suite and lists the files that break this rule (`scripts/check-test-durations.mjs` explains the options, and also reads saved vitest JSON reports). Split a file that breaks it along the outermost loop of its test matrix, and give each property test its own file. Shared setup goes in the package's `src/test-support/` (`src/kinds/<kind>/test-support/` in ark, `src/testing/` in ledger).
 
 CI can run one package's tests in several jobs: `scripts/test-shards.mjs` holds the number of jobs for each package (one today), and each job runs `vitest run --shard <i>/<n>`, which gives every test file to exactly one shard. `pnpm test:durations` runs a split package in the same shards and judges each shard's report as the job it is.
 

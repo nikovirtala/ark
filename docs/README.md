@@ -22,7 +22,7 @@ Designs that are proposed or being built live in [design/](design/):
 
 Each package README is the usage reference for its tool. Reach for these when you want commands, flags and configuration rather than rationale.
 
-- [adr README](../packages/adr/README.md) (reference and how-to). Install, commands, config, MCP server and library for the decision tool.
+- [adr README](../packages/ark/src/kinds/adr/README.md) (reference and how-to). Install, commands, config, MCP server and library for the decision tool.
 - [issues README](../packages/issues/README.md) (reference and how-to). Install, commands, config, MCP server and library for the issue tool.
 - [ledger README](../packages/ledger/README.md) (reference). The shared core library that adr and issues are built on; internal at 0.x.
 

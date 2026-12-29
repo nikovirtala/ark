@@ -2,7 +2,7 @@
   "name": "@nikovirtala/ark",
   "version": "0.12.0",
   "private": true,
-  "description": "Architecture decision records kept as event logs in git: frozen bodies, computed status and supersession chains. CLI and library.",
+  "description": "ark's kinds in one package, private and not released yet. For now it builds adr: architecture decision records kept as event logs in git. CLI and library.",
   "keywords": [
     "adr",
     "architecture-decision-records",
