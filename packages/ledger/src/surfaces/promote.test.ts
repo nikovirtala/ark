@@ -5,6 +5,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -302,13 +303,15 @@ const RING_OK = {
   ".kiro/settings/mcp.json": mcp("adr", `${ADR}@next`),
 };
 
-/** A directory with factory.toml, and optionally a stand-in for the issues CLI. */
+/** A directory with factory.toml, and optionally a stand-in for the `issues` that an install links. */
 async function workdir(o: { factory?: string; issues?: string } = {}): Promise<string> {
   const dir = await mkdtemp(join(scratch, "cwd-"));
   await writeFile(join(dir, "factory.toml"), o.factory ?? FACTORY);
   if (o.issues !== undefined) {
-    await mkdir(join(dir, "packages/issues/dist"), { recursive: true });
-    await writeFile(join(dir, "packages/issues/dist/cli.js"), o.issues);
+    await mkdir(join(dir, "node_modules/.bin"), { recursive: true });
+    const bin = join(dir, "node_modules/.bin/issues");
+    await writeFile(bin, `#!/usr/bin/env node\n${o.issues}`);
+    await chmod(bin, 0o755);
   }
   return dir;
 }
@@ -582,6 +585,28 @@ describe("promote: the moves", () => {
       expect(bare.output).toContain("or 0.2.0: unknown, the list failed");
       expect(r.output).toContain("or 0.2.0: ");
       expect(r.output).not.toContain("unknown");
+    } finally {
+      await ring.close();
+      await fx.registry.close();
+    }
+  }, 60_000);
+
+  it("lists the open issues with the workspace's own issues tool, found by name", async () => {
+    // Not a stand-in: the repository's install links `issues` into node_modules/.bin. A move of the tool's files that breaks the lookup
+    // shows here, as "couldn't list the open issues".
+    const fx = await fixture({ versions: ["0.1.0", "0.2.0"], latest: "0.1.0", next: "0.2.0" });
+    const ring = await ringServer(RING_OK);
+    try {
+      const r = await script("check", {
+        version: "0.2.0",
+        registry: fx.registry.url,
+        ring: ring.url,
+        note: "x",
+        cwd: fileURLToPath(ROOT),
+      });
+      expect(r.code, r.output).toBe(0);
+      expect(r.output).not.toContain("couldn't list the open issues");
+      expect(r.output).not.toContain("unknown, the list failed");
     } finally {
       await ring.close();
       await fx.registry.close();
@@ -1855,7 +1880,11 @@ describe(".github/workflows/promote.yml", () => {
         found.push(`${file} runs code it can't be read for`);
       }
       for (const m of code.matchAll(/\b(spawnSync|spawn)\(\s*([^,)]+)/g)) {
-        if (!["process.execPath", '"npm"'].includes((m[2] ?? "").trim()))
+        // The one other program is the `issues` that the install links, which lists open issues
+        // in a promotion (the check job, which has no token).
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: the source text of the call that is allowed
+        const issues = "`${cwd}/node_modules/.bin/issues`";
+        if (!["process.execPath", '"npm"', issues].includes((m[2] ?? "").trim()))
           found.push(`${file} spawns ${m[2]}`);
       }
       for (const m of code.matchAll(/\bnpm\(\s*\[([^\]]*)\]/g)) {

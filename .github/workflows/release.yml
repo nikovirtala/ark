@@ -185,8 +185,8 @@ jobs:
         if: steps.bump.outputs.changed == 'true'
         run: |
           pnpm build
-          node packages/adr/dist/cli.js init --setup --no-commit
-          node packages/issues/dist/cli.js init --setup --no-commit
+          pnpm exec adr init --setup --no-commit
+          pnpm exec issues init --setup --no-commit
       - name: Open the self-update pull request
         if: steps.bump.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4

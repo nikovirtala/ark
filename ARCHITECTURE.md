@@ -37,4 +37,4 @@ These hold across every ledger-based tool. See the design docs for how each is e
 - [docs/00-ark-v1.md](docs/00-ark-v1.md): ark's overview, rationale, monorepo design and roadmap.
 - [docs/01-adr-v1.md](docs/01-adr-v1.md) and [docs/02-issues-v1.md](docs/02-issues-v1.md): the two tools.
 - [docs/03-setup-v1.md](docs/03-setup-v1.md): the agent setup design.
-- [docs/adr/](docs/adr/): the decision log. List it with `node packages/adr/dist/cli.js list` from the repository root.
+- [docs/adr/](docs/adr/): the decision log. List it with `pnpm exec adr list` from the repository root.

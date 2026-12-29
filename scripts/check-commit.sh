@@ -165,23 +165,23 @@ step build "CLI and e2e tests spawn the built binaries, and dependents import de
 
 if [ -d docs/adr ]; then
   if [ -n "$base" ]; then
-    step verify "check ark's decision log against $base" node packages/adr/dist/cli.js verify --base "$base"
+    step verify "check ark's decision log against $base" pnpm exec adr verify --base "$base"
   else
-    step verify "check ark's decision log" node packages/adr/dist/cli.js verify
+    step verify "check ark's decision log" pnpm exec adr verify
   fi
   if git ls-files --error-unmatch docs/adr/index.md >/dev/null 2>&1; then
-    step index-check "docs/adr/index.md must match the log" node packages/adr/dist/cli.js index --check
+    step index-check "docs/adr/index.md must match the log" pnpm exec adr index --check
   fi
 fi
 
 if [ -d docs/issues ]; then
   if [ -n "$base" ]; then
-    step issues-verify "check ark's issue log against $base" node packages/issues/dist/cli.js verify --base "$base"
+    step issues-verify "check ark's issue log against $base" pnpm exec issues verify --base "$base"
   else
-    step issues-verify "check ark's issue log" node packages/issues/dist/cli.js verify
+    step issues-verify "check ark's issue log" pnpm exec issues verify
   fi
   if git ls-files --error-unmatch docs/issues/index.md >/dev/null 2>&1; then
-    step issues-index-check "docs/issues/index.md must match the log" node packages/issues/dist/cli.js index --check
+    step issues-index-check "docs/issues/index.md must match the log" pnpm exec issues index --check
   fi
 fi
 

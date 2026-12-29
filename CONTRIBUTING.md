@@ -32,10 +32,10 @@ The unit of work you ship is a **change**: one coherent piece of behavior. A pul
 ark tracks its own work with the `issues` tool in [docs/issues](docs/issues), and its own decisions with the `adr` tool in [docs/adr](docs/adr). Browse the open work there before you start, so you build on what exists.
 
 - Ask a question or report a bug in [GitHub issues](https://github.com/nikovirtala/ark/issues).
-- List ark's tracked work with `node packages/issues/dist/cli.js list` after `pnpm build`.
+- List ark's tracked work with `pnpm exec issues list` after `pnpm build`.
 - A pure documentation change needs no new ADR. Propose an ADR only when you change architecture, data stores, dependencies, or cross-cutting conventions.
 
-Coding agents read [.claude/skills/adr/SKILL.md](.claude/skills/adr/SKILL.md) and [.claude/skills/issues/SKILL.md](.claude/skills/issues/SKILL.md) before they record decisions or issues. Follow those skills when you work as an agent.
+Coding agents read [.kiro/skills/adr/SKILL.md](.kiro/skills/adr/SKILL.md) and [.kiro/skills/issues/SKILL.md](.kiro/skills/issues/SKILL.md) before they record decisions or issues, unless the agent loads the skills the MCP servers serve. Follow those skills when you work as an agent.
 
 ## Write commits
 
