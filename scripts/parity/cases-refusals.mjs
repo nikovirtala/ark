@@ -149,7 +149,7 @@ for (const [label, policy] of COMBINATIONS.adr) {
 
 // ---- adr: the own-proposal rule ---------------------------------------------------------------------
 // A proposal that Alice's agent made, and an agent that comes to scope, edit and withdraw it.
-const PEOPLE = [
+export const PEOPLE = [
   ["the same person and the same agent", ALICE, "owner"],
   ["the same person, another agent", ALICE_OTHER_AGENT, "owner"],
   [
@@ -162,7 +162,13 @@ const PEOPLE = [
   ["no ARK_AGENT and no ARK_ON_BEHALF_OF", NOBODY, "other"],
   ["ARK_ON_BEHALF_OF blank", { ...ALICE, ARK_ON_BEHALF_OF: "   " }, "other"],
   ["ARK_ON_BEHALF_OF empty", { ...ALICE, ARK_ON_BEHALF_OF: "" }, "other"],
-  ["ARK_ON_BEHALF_OF unexpanded", { ...ALICE, ARK_ON_BEHALF_OF: "${ARK_ON_BEHALF_OF}" }, "other"],
+  // The text of a placeholder that nobody filled in, as a harness leaves it in an environment.
+  [
+    "ARK_ON_BEHALF_OF unexpanded",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: that is the value
+    { ...ALICE, ARK_ON_BEHALF_OF: "${ARK_ON_BEHALF_OF}" },
+    "other",
+  ],
   ["ARK_ON_BEHALF_OF not an address", { ...ALICE, ARK_ON_BEHALF_OF: "alice" }, "invalid"],
   [
     "ARK_ON_BEHALF_OF with two addresses",

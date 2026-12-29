@@ -38,7 +38,7 @@ for (const tool of TOOLS) {
   add({
     tool,
     title: `${tool}: initialize and every list`,
-    repos: ["fixture", "fixture-no-config", "empty", "ark"],
+    repos: ["fixture", "fixture-no-config", "fixture-shallow", "empty", "empty-unborn", "ark"],
     steps: [serve(tool, d)],
   });
 
@@ -76,6 +76,14 @@ for (const tool of TOOLS) {
     tool,
     title: `${tool}: --root before mcp`,
     steps: [serve(tool, root, { args: ["--root", `docs/${tool}`, "mcp"] })],
+  });
+  const nowhere = new Dialogue("a directory that isn't a repository", { expectExit: true });
+  nowhere.request("tools/list");
+  add({
+    tool,
+    title: `${tool}: no repository`,
+    repos: ["no-repository"],
+    steps: [serve(tool, nowhere)],
   });
   const wrongRoot = new Dialogue("--root names a directory with no log", { expectExit: true });
   wrongRoot.request("tools/list");
@@ -212,7 +220,6 @@ for (const tool of TOOLS) {
   add({
     tool: "adr",
     title: "adr: prompts",
-    repos: ["fixture", "empty"],
     steps: [serve("adr", d)],
   });
 }
@@ -249,7 +256,6 @@ for (const tool of TOOLS) {
   add({
     tool: "issues",
     title: "issues: prompts",
-    repos: ["fixture", "empty"],
     steps: [serve("issues", d)],
   });
 }
@@ -279,7 +285,7 @@ for (const tool of TOOLS) {
   add({
     tool: "adr",
     title: "adr: resources and skills",
-    repos: ["fixture", "fixture-no-config", "empty", "ark"],
+    repos: ["fixture", "fixture-no-config"],
     steps: [serve("adr", d)],
   });
 }
@@ -306,7 +312,7 @@ for (const tool of TOOLS) {
   add({
     tool: "issues",
     title: "issues: resources and skills",
-    repos: ["fixture", "fixture-no-config", "empty", "ark"],
+    repos: ["fixture", "fixture-no-config"],
     steps: [serve("issues", d)],
   });
 }
@@ -334,7 +340,6 @@ for (const tool of TOOLS) {
   add({
     tool: "adr",
     title: "adr: the read tools",
-    repos: ["fixture", "ark"],
     steps: [serve("adr", d)],
   });
 
@@ -378,7 +383,6 @@ for (const tool of TOOLS) {
   add({
     tool: "issues",
     title: "issues: the read tools",
-    repos: ["fixture", "ark"],
     steps: [serve("issues", d)],
   });
 
@@ -532,6 +536,20 @@ for (const tool of TOOLS) {
   bad.call("adr_withdraw", { id: "{fx.decision.proposed}", extra: true }, "error");
   bad.call("adr_templates", { nosuch: 1 }, "error");
   add({ tool: "adr", title: "adr: invalid arguments", steps: [serve("adr", bad)] });
+
+  const decisionTools = new Dialogue("invalid arguments");
+  decisionTools.call("adr_accept", {}, "error");
+  decisionTools.call("adr_accept", { id: "{fx.decision.proposed}", copy_scope: "yes" }, "error");
+  decisionTools.call("adr_reject", { id: "{fx.decision.proposed}" }, "error");
+  decisionTools.call("adr_reject", { id: "{fx.decision.proposed}", reason: "" }, "error");
+  decisionTools.call("adr_deprecate", { id: "{fx.decision.base}" }, "error");
+  decisionTools.call("adr_supersede", { id: "{fx.decision.base}" }, "error");
+  decisionTools.call("adr_supersede", { id: "{fx.decision.base}", by: 7 }, "error");
+  add({
+    tool: "adr",
+    title: "adr: invalid arguments of the decision tools",
+    steps: [...policyEdits("adr", OPEN.adr), serve("adr", decisionTools)],
+  });
 
   adr("a decision that isn't there, and writes that the state refuses", (d) => {
     d.call("adr_note", { id: "zzzzzzzz", text: "A note." }, "error");
@@ -691,6 +709,9 @@ for (const tool of TOOLS) {
   bad.call("issues_update", { id: "{fx.issue.leaf}" }, "error");
   bad.call("issues_update", { id: "{fx.issue.leaf}", sections: {} }, "error");
   bad.call("issues_comment", { id: "{fx.issue.leaf}" }, "error");
+  bad.call("issues_start", {}, "error");
+  bad.call("issues_start", { id: "{fx.issue.leaf}", reason: "x" }, "error");
+  bad.call("issues_unlink", { id: "{fx.issue.leaf}" }, "error");
   bad.call("issues_stop", { id: "{fx.issue.leaf}", reason: 1 }, "error");
   bad.call("issues_link", { id: "{fx.issue.leaf}", to: "{fx.issue.c1}", rel: "blocks" }, "error");
   bad.call("issues_label", { id: "{fx.issue.leaf}" }, "error");
@@ -715,5 +736,43 @@ for (const tool of TOOLS) {
     d.call("issues_link", { id: "{fx.issue.leaf}", to: "{fx.issue.leaf}" }, "error");
     d.call("issues_close", { id: "{fx.issue.leaf}", resolution: "wontfix" }, "refused");
     d.call("issues_close", { id: "{fx.issue.leaf}" }, "refused");
+  });
+}
+
+// ---- the real logs of ark itself: reads only, by what any repository has ---------------------------------
+{
+  const d = new Dialogue("the read tools, prompts and resources on ark's own log");
+  d.call("adr_search", { query: "ledger" }, "ok");
+  d.call("adr_get", { id: "{decision.accepted}", include_history: true }, "ok");
+  d.call("adr_get", { id: "{decision.accepted.n}", ref: "{commit.head}" }, "ok");
+  d.call("adr_list", { status: ["accepted"], limit: 5 }, "ok");
+  d.call("adr_for_path", { paths: ["{path.governed}", "{path.other}"] }, "ok");
+  d.call("adr_templates", {}, "ok");
+  d.request("resources/read", { uri: "adr://index" });
+  d.request("resources/read", { uri: "adr://decision/{decision.accepted}" });
+  d.request("resources/read", { uri: "adr://decision/{decision.superseded.n}" });
+  d.request("prompts/get", { name: "adr_draft_from_discussion", arguments: { title: "Use Rust" } });
+  d.request("resources/read", { uri: "skill://adr/SKILL.md" });
+  add({ tool: "adr", title: "adr: ark's own log", repos: ["ark"], steps: [serve("adr", d)] });
+
+  const i = new Dialogue("the read tools, prompts and resources on ark's own log");
+  i.call("issues_search", { query: "parity" }, "ok");
+  i.call("issues_get", { id: "{issue.open}", include_history: true, include_comments: true }, "ok");
+  i.call("issues_get", { id: "{issue.closed.n}", ref: "{commit.head}" }, "ok");
+  i.call("issues_list", { state: ["open"], limit: 5 }, "ok");
+  i.call("issues_ready", { limit: 5 }, "ok");
+  i.call("issues_for_path", { paths: ["{path.governed}", "{path.other}"] }, "ok");
+  i.call("issues_templates", {}, "ok");
+  i.request("resources/read", { uri: "issues://index" });
+  i.request("resources/read", { uri: "issues://ready" });
+  i.request("resources/read", { uri: "issues://issue/{issue.open}" });
+  i.request("resources/read", { uri: "issues://issue/%3F{issue.progress.n}" });
+  i.request("prompts/get", { name: "issues_breakdown", arguments: { id: "{issue.parent}" } });
+  i.request("resources/read", { uri: "skill://issues/SKILL.md" });
+  add({
+    tool: "issues",
+    title: "issues: ark's own log",
+    repos: ["ark"],
+    steps: [serve("issues", i)],
   });
 }

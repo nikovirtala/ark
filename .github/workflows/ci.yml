@@ -300,9 +300,10 @@ jobs:
         files:
           - name: unit
             files: >-
-              scripts/parity/cases.test.mjs scripts/parity/check-results.test.mjs
-              scripts/parity/diff.test.mjs
+              scripts/parity/cases.test.mjs scripts/parity/cases-mcp.test.mjs
+              scripts/parity/check-results.test.mjs scripts/parity/diff.test.mjs
               scripts/parity/env.test.mjs scripts/parity/main.test.mjs
+              scripts/parity/mcp-client.test.mjs scripts/parity/mcp-runner.test.mjs
               scripts/parity/normalise.test.mjs scripts/parity/observation.test.mjs
               scripts/parity/observe.test.mjs
               scripts/parity/runner.test.mjs scripts/parity/select.test.mjs
