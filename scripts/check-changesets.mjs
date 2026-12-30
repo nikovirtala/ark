@@ -1,9 +1,9 @@
 // Refuses a changeset that names a package this repository can't release (ark-package/3.2).
 //
-// adr's code moved into the private package @nikovirtala/ark, and issues depends on it, so `main`
-// releases neither of them until ark's first release (ark-package/6.3). Changesets alone doesn't
-// say so: it ignores a changeset for an ignored or private package without a word, and stops with
-// a stack trace for a package that isn't in the workspace. This check names the changeset, the
+// adr's and issues' code moved into the private package @nikovirtala/ark, so `main` releases
+// neither of them until ark's first release (ark-package/6.3). Changesets alone doesn't say so: it
+// ignores a changeset for an ignored or private package without a word, and stops with a stack
+// trace for a package that isn't in the workspace. This check names the changeset, the
 // package and the reason, and runs in `pnpm lint` (so on every pull request) and as the first step
 // of release.yml (so a changeset that reaches `main` publishes nothing).
 //
@@ -18,6 +18,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const MOVED = Object.freeze({
   "@nikovirtala/adr":
     "adr's code is packages/ark/src/kinds/adr, part of the private package @nikovirtala/ark",
+  "@nikovirtala/issues":
+    "issues' code is packages/ark/src/kinds/issues, part of the private package @nikovirtala/ark",
 });
 
 /** The package names in a changeset's front matter (`"name": patch`), in order. */
