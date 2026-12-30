@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB31MEAMEX5V30SC6BN7P9X5
+subject: 0t30esh1
+type: commented
+at: 2026-12-30T08:38:57Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "Four review reports are kept as input for this kind, in docs/reviews/: 2026-12-29-pr-180.md, 2026-12-29-pr-181.md, 2026-12-29-pr-185.md and 2026-12-30-pr-187.md. They were written after the merges, because the review prompts told the reviewers to write no file, and they don't follow code-review/v1. Each has the report word for word, the base and the reviewed commit, what became of each finding, and for three of them where the gap came from. What they lack shows what a record needs: the first round of #180 is gone but for the prompt it led to, no requirement is counted as met or not met, and no fresh reviewer saw the fixes. #181 and #187 were high risk and had no refuter."
