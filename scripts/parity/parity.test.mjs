@@ -415,18 +415,18 @@ describe("a change in the candidate's build is found", () => {
     ],
     adrNumberAsTyped: [
       "issues",
-      `if (r.source === "adr") return \`adr:${interp("resolveDecision(read, r.id)")}\`;`,
-      `if (r.source === "adr") return \`adr:${interp("r.id")}\`;`,
+      `\${DECISIONS.name}:${interp("resolveDecision(read, r.id)")}`,
+      `\${DECISIONS.name}:${interp("r.id")}`,
     ],
     noEffective: [
       "issues",
-      'found.status === "superseded" && found.effective',
-      'found.status === "superseded!" && found.effective',
+      'state === "superseded" && standIn !== null',
+      'state === "superseded!" && standIn !== null',
     ],
     deprecatedInForce: [
       "issues",
-      'if (rel === "implements" && found.status !== "accepted") {',
-      'if (rel === "implements" && found.status !== "accepted" && found.status !== "deprecated") {',
+      'if (rel === "implements" && state !== "accepted") {',
+      'if (rel === "implements" && state !== "accepted" && state !== "deprecated") {',
     ],
     shortCycle: [
       "adr",

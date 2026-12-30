@@ -351,8 +351,7 @@ export function resolveTarget(read: IssuesRead, input: string, rel: Rel): string
     new UsageError(`use the id in ${s}; numbers in other logs need their history`);
   if (rel === "implements") {
     if ("source" in r) {
-      // The literal stays for the parity tests of changed builds, which look for this line (3.4).
-      if (r.source === "adr") return `adr:${resolveDecision(read, r.id)}`;
+      if (r.source === DECISIONS.name) return `${DECISIONS.name}:${resolveDecision(read, r.id)}`;
       if (r.result === "malformed-source" || r.result === "unknown-source") {
         throw unknown(r.source);
       }
