@@ -22,20 +22,13 @@ const check = (await import(SCRIPT.href)) as {
 const changeset = (...names: string[]) =>
   `---\n${names.map((n) => `"${n}": patch`).join("\n")}\n---\n\nSay what changed.\n`;
 
-/** The workspace as it is after the move: ark private, issues on ark, deployment alone. */
+/** The workspace as it is after the moves: ark private, ledger and deployment alone. */
 const PACKAGES = new Map<string, Record<string, unknown>>([
   ["@nikovirtala/ark", { name: "@nikovirtala/ark", private: true }],
   ["@nikovirtala/ledger", { name: "@nikovirtala/ledger" }],
   ["@nikovirtala/deployment", { name: "@nikovirtala/deployment" }],
-  [
-    "@nikovirtala/issues",
-    {
-      name: "@nikovirtala/issues",
-      dependencies: { "@nikovirtala/ark": "workspace:^", "@nikovirtala/ledger": "workspace:^" },
-    },
-  ],
 ]);
-const IGNORE = ["@nikovirtala/issues"];
+const IGNORE: string[] = [];
 const problems = (...names: string[]) =>
   check.problemsOf({
     changesets: [{ file: ".changeset/x.md", text: changeset(...names) }],
@@ -66,21 +59,19 @@ describe("scripts/check-changesets.mjs", () => {
     expect(problems("@nikovirtala/ledger", "@nikovirtala/deployment")).toEqual([]);
   });
 
-  it("refuses adr, which is no workspace package any more, and says where its code is", () => {
-    const [one, ...rest] = problems("@nikovirtala/adr");
-    expect(rest).toEqual([]);
-    expect(one).toContain(".changeset/x.md names @nikovirtala/adr, which main can't release");
-    expect(one).toContain("isn't a package of this workspace");
-    expect(one).toContain("packages/ark/src/kinds/adr");
-    expect(one).toContain("ark-package/6.3");
-  });
+  it.each(["adr", "issues"])(
+    "refuses %s, which is no workspace package any more, and says where its code is",
+    (kind) => {
+      const [one, ...rest] = problems(`@nikovirtala/${kind}`);
+      expect(rest).toEqual([]);
+      expect(one).toContain(`.changeset/x.md names @nikovirtala/${kind}, which main can't release`);
+      expect(one).toContain("isn't a package of this workspace");
+      expect(one).toContain(`packages/ark/src/kinds/${kind}`);
+      expect(one).toContain("ark-package/6.3");
+    },
+  );
 
-  it("refuses issues, which depends on the private ark, and the private ark itself", () => {
-    expect(problems("@nikovirtala/issues")).toEqual([
-      expect.stringContaining(
-        "@nikovirtala/issues, which main can't release: @nikovirtala/issues depends on the private package @nikovirtala/ark",
-      ),
-    ]);
+  it("refuses the private ark itself", () => {
     expect(problems("@nikovirtala/ark")).toEqual([
       expect.stringContaining("@nikovirtala/ark is private"),
     ]);
@@ -124,9 +115,11 @@ describe("scripts/check-changesets.mjs", () => {
         mkdirSync(dir, { recursive: true });
         writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
       }
-      // A folder without a package.json, as packages/adr is after the move.
-      mkdirSync(join(root, "packages/adr"), { recursive: true });
-      writeFileSync(join(root, "packages/adr/README.md"), "# adr\n");
+      // Folders without a package.json, as packages/adr and packages/issues are after the moves.
+      for (const kind of ["adr", "issues"]) {
+        mkdirSync(join(root, "packages", kind), { recursive: true });
+        writeFileSync(join(root, "packages", kind, "README.md"), `# ${kind}\n`);
+      }
       return spawnSync(process.execPath, [SCRIPT.pathname, "--root", root], { encoding: "utf8" });
     }
 
