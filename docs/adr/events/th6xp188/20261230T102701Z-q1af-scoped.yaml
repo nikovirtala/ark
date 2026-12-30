@@ -1,0 +1,19 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MB37TAGWHSMSG7QH9JE1Q1AF
+subject: th6xp188
+type: scoped
+at: 2026-12-30T10:27:01Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/ark/src/kinds/*/kind.ts
+    - packages/ark/src/kinds/issues/kind/relations.ts
+    - packages/ledger/src/kind/relations.ts
+    - packages/ledger/src/relations/**

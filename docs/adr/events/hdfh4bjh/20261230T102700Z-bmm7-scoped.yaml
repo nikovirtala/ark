@@ -1,0 +1,22 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MB37T9TR2CYN42T5XG41BMM7
+subject: hdfh4bjh
+type: scoped
+at: 2026-12-30T10:27:00Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - .changeset/config.json
+    - .github/workflows/promote.yml
+    - .github/workflows/release.yml
+    - packages/ark/package.json
+    - packages/ark/tsdown.config.ts
+    - packages/ledger/package.json
+    - scripts/check-changesets.mjs
