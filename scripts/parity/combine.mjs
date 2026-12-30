@@ -7,10 +7,32 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ALLOWED_DIFFERENCES, checkAllowed } from "./allowed.mjs";
 
-/** The problems of a list of shard results, as messages; none means the run is good. */
-export function combine(results, allowed = ALLOWED_DIFFERENCES) {
-  const problems = [];
+/**
+ * The problems of a list of shard results, as messages; none means the run is good. The results
+ * of a run `via` ark and of one via the binaries are two runs: each must be complete on its own
+ * (results from before `via` existed count as direct), and every one in `required` must be there.
+ */
+export function combine(results, allowed = ALLOWED_DIFFERENCES, { required = [] } = {}) {
   if (results.length === 0) return ["no shard left a result"];
+  const vias = new Map();
+  for (const r of results) {
+    const via = r.options?.via ?? "direct";
+    vias.set(via, [...(vias.get(via) ?? []), r]);
+  }
+  const problems = [];
+  for (const via of required) {
+    if (!vias.has(via)) problems.push(`no shard of the run via ${via} left a result`);
+  }
+  for (const [via, group] of vias) {
+    problems.push(...combineOne(group, vias.size > 1 ? ` (via ${via})` : ""));
+  }
+  const used = new Set(results.flatMap((r) => r.used));
+  problems.push(...checkAllowed(allowed, used));
+  return problems;
+}
+
+function combineOne(results, where) {
+  const problems = [];
   const of = results[0].of;
   const options = JSON.stringify(results[0].options ?? null);
   for (const r of results) {
@@ -42,9 +64,7 @@ export function combine(results, allowed = ALLOWED_DIFFERENCES) {
     if (r.errors > 0) problems.push(`shard ${r.shard}/${of} had ${r.errors} runs that failed`);
     for (const s of r.unexpectedSkips) problems.push(`shard ${r.shard}/${of}: ${s}`);
   }
-  const used = new Set(results.flatMap((r) => r.used));
-  problems.push(...checkAllowed(allowed, used));
-  return problems;
+  return problems.map((p) => `${p}${where}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -57,7 +77,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const results = await Promise.all(
     names.map(async (n) => JSON.parse(await readFile(join(dir, n), "utf8"))),
   );
-  const problems = combine(results);
+  // CI runs the list as the binaries and as `ark adr` and `ark issues` (.github/workflows/ci.yml).
+  const problems = combine(results, ALLOWED_DIFFERENCES, { required: ["direct", "ark"] });
   const runs = results.reduce((s, r) => s + r.runs, 0);
   const seconds = results.map((r) => r.seconds.toFixed(0)).join(", ");
   const repeated = results.reduce((s, r) => s + (r.repeated ?? 0), 0);

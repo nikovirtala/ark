@@ -1,6 +1,8 @@
 // The two sides of a comparison, and the one place that chooses them. What runs for each tool of a
-// side is data: a command and its leading arguments, so ark-package/3.5 can add `node ark.js adr`
-// and 3.7 a packed install, and 7.1 a second baseline, by changing `resolveSides` and nothing else.
+// side is data: a command and its leading arguments. The candidate runs `adr` and `issues` either
+// directly (`node dist/cli.js`) or through `ark` (`node dist/ark.js adr`), chosen by `via`
+// (ark-package/3.5); 3.7 adds a packed install, and 7.1 a second baseline, by changing
+// `resolveSides` and nothing else.
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -34,12 +36,28 @@ export async function baselineSide(options = {}) {
   });
 }
 
-/** The workspace build of adr and issues (`pnpm build` first). */
-export async function candidateSide({ root = WORKSPACE_ROOT } = {}) {
+/** How the candidate runs a tool: its own binary (`direct`), or `ark <tool>` (`ark`). */
+export const VIAS = Object.freeze(["direct", "ark"]);
+
+/** The commands of the workspace build in `dir` (a root, or a copy's package folders), per `via`. */
+export function workspaceCommands(via, script) {
+  if (!VIAS.includes(via)) {
+    throw new Error(`via must be one of ${VIAS.join(", ")}, not ${JSON.stringify(via)}`);
+  }
+  return via === "ark"
+    ? {
+        adr: [process.execPath, script("ark"), "adr"],
+        issues: [process.execPath, script("ark"), "issues"],
+      }
+    : { adr: [process.execPath, script("adr")], issues: [process.execPath, script("issues")] };
+}
+
+/** The workspace build of adr and issues (`pnpm build` first), run directly or `via` ark. */
+export async function candidateSide({ root = WORKSPACE_ROOT, via = "direct" } = {}) {
   for (const tool of ["adr", "issues", "ledger"]) {
     workspacePath(PACKAGE_DIRS[tool], { root, what: `package directory of ${tool}` });
   }
-  for (const tool of ["adr", "issues"]) {
+  for (const tool of via === "ark" ? ["ark"] : ["adr", "issues"]) {
     if (!existsSync(join(root, PACKAGE_DIRS[tool], CLI_FILES[tool]))) {
       throw new Error(
         `${PACKAGE_DIRS[tool]}/${CLI_FILES[tool]} is missing; run \`pnpm build\` first`,
@@ -49,11 +67,8 @@ export async function candidateSide({ root = WORKSPACE_ROOT } = {}) {
   const read = async (pkg) =>
     JSON.parse(await readFile(join(root, PACKAGE_DIRS[pkg], "package.json"), "utf8")).version;
   return withChecker({
-    name: "candidate",
-    commands: {
-      adr: [process.execPath, join(root, PACKAGE_DIRS.adr, CLI_FILES.adr)],
-      issues: [process.execPath, join(root, PACKAGE_DIRS.issues, CLI_FILES.issues)],
-    },
+    name: via === "ark" ? "candidate (ark)" : "candidate",
+    commands: workspaceCommands(via, (tool) => join(root, PACKAGE_DIRS[tool], CLI_FILES[tool])),
     versions: {
       adr: await read("adr"),
       issues: await read("issues"),
@@ -62,7 +77,7 @@ export async function candidateSide({ root = WORKSPACE_ROOT } = {}) {
   });
 }
 
-/** A side of `node <pkg>/dist/cli.js` commands, with the setup lock check of its own packages. */
+/** A side of `node <pkg>/dist/<cli>.js [<tool>]` commands, with the setup lock check of its own packages. */
 export function withChecker(side) {
   return { ...side, checkSetup: setupChecker(...packageDirsOf(side.commands)) };
 }
@@ -71,8 +86,12 @@ export function withChecker(side) {
  * The sides of a run, and the list of allowed differences that goes with them. `self` compares
  * the baseline with itself (the normalisation must show no difference).
  */
-export async function resolveSides({ self = false, baseline: baselineOptions } = {}) {
+export async function resolveSides({
+  self = false,
+  via = "direct",
+  baseline: baselineOptions,
+} = {}) {
   const baseline = await baselineSide(baselineOptions);
-  const candidate = self ? { ...baseline, name: "baseline again" } : await candidateSide();
+  const candidate = self ? { ...baseline, name: "baseline again" } : await candidateSide({ via });
   return { baseline, candidate, allowed: self ? [] : ALLOWED_DIFFERENCES };
 }

@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { CASES, EXPECTED_SKIPS } from "./cases.mjs";
 import { combine } from "./combine.mjs";
 import { REPOSITORIES } from "./repos.mjs";
@@ -109,6 +114,55 @@ describe("combining the shards' results", () => {
       [],
     );
     assert.match(p.join("\n"), /shard 2\/2 ran with .*"filter":"issues"/);
+  });
+
+  it("judges a run via ark and a run via the binaries each on its own, and wants both in CI", () => {
+    const via = (v, shard, o = {}) =>
+      result(shard, 2, { options: { filter: null, repo: null, self: false, via: v }, ...o });
+    const both = [via("direct", 1), via("direct", 2), via("ark", 1), via("ark", 2)];
+    assert.deepEqual(combine(both, [], { required: ["direct", "ark"] }), []);
+    assert.match(
+      combine(both.slice(0, 3), [], { required: ["direct", "ark"] }).join("\n"),
+      /shard 2\/2 left no result \(via ark\)/,
+    );
+    assert.match(
+      combine(both.slice(0, 2), [], { required: ["direct", "ark"] }).join("\n"),
+      /no shard of the run via ark left a result/,
+    );
+    assert.match(
+      combine(
+        [via("direct", 1), via("direct", 2), via("ark", 1), via("ark", 2, { different: 1 })],
+        [],
+      ).join("\n"),
+      /shard 2\/2 found 1 differences \(via ark\)/,
+    );
+  });
+
+  it("wants both runs when combine.mjs is run as CI runs it, and is good with both", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ark-combine-"));
+    try {
+      const write = (name, r) => writeFileSync(join(dir, name), JSON.stringify(r));
+      const via = (v) => ({
+        ...result(1, 1),
+        total: 5,
+        options: { filter: null, repo: null, self: false, via: v },
+      });
+      const combineCli = () =>
+        spawnSync(
+          process.execPath,
+          [fileURLToPath(new URL("./combine.mjs", import.meta.url)), dir],
+          { encoding: "utf8" },
+        );
+      write("shard-direct-1.json", via("direct"));
+      const only = combineCli();
+      assert.equal(only.status, 1, only.stdout);
+      assert.match(only.stdout, /problem: no shard of the run via ark left a result/);
+      write("shard-ark-1.json", via("ark"));
+      const both = combineCli();
+      assert.doesNotMatch(both.stdout, /no shard of the run via/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("is not good with no result at all", () => {

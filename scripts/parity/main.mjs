@@ -3,13 +3,15 @@
 //
 //   node scripts/parity/main.mjs [--filter <text>] [--repo <name>]... [--concurrency <n>]
 //     [--shard <i>/<n>] [--repeat <n>] [--results <file>] [--list] [--self] [--timings]
-//     [--lock-baseline]
+//     [--lock-baseline] [--via direct|ark]
 //
 // --repeat makes every run of the list n times, each on fresh copies, to show that no difference
 // comes and goes (a repeated run that differs is reported like any other, with its number).
 // --shard runs the i-th of n parts of the list (every run is in exactly one part); --results
 // writes what combine.mjs needs to check that all parts ran. --self runs the baseline against
 // itself: it must show no difference, or the normalisation is wrong. --lock-baseline writes the baseline's lockfile.
+// --via ark runs the workspace build as `ark adr` and `ark issues` (default `direct`: the binaries
+// `adr` and `issues`), which must print, exit and write the same.
 //
 // Needs `pnpm build` first, and the npm registry the first time (the baseline is installed under
 // $ARK_PARITY_CACHE, default <tmp>/ark-parity). It reads the workspace and writes only under
@@ -38,6 +40,7 @@ const { values } = parseArgs({
     self: { type: "boolean", default: false },
     timings: { type: "boolean", default: false },
     "lock-baseline": { type: "boolean", default: false },
+    via: { type: "string", default: "direct" },
   },
 });
 
@@ -75,7 +78,7 @@ async function main() {
       `nothing to run: ${cases.length} cases match --filter ${JSON.stringify(values.filter ?? "")} on ${names.join(", ")}${values.shard === undefined ? "" : ` in shard ${values.shard}`}`,
     );
   }
-  const sides = await resolveSides({ self: values.self });
+  const sides = await resolveSides({ self: values.self, via: values.via });
   const workRoot =
     process.env.ARK_PARITY_WORK ?? (await mkdtemp(join(tmpdir(), "ark-parity-work-")));
   try {
@@ -115,7 +118,12 @@ async function main() {
           shard,
           of,
           // What the list was made of: shards of one run must agree on it (combine.mjs).
-          options: { filter: values.filter ?? null, repo: values.repo ?? null, self: values.self },
+          options: {
+            filter: values.filter ?? null,
+            repo: values.repo ?? null,
+            self: values.self,
+            via: values.via,
+          },
           total: all.length,
           units: units.length,
           runs: results.length,
