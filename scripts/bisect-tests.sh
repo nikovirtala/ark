@@ -6,7 +6,8 @@
 #   git bisect run /tmp/bisect-tests.sh [<package>...]
 #
 # Per commit: install, build from an empty dist/, then the tests of the named packages (directories
-# under packages/), or of every package when none is named. Name the package that fails: the full
+# under packages/; adr and issues mean ark's tests where they are kinds of ark), or of every package
+# when none is named. Name the package that fails: the full
 # suite takes minutes, one package takes less.
 #
 # Exit codes follow git bisect run: 0 good, 1 bad (a test fails), 125 skip (the commit can't be
@@ -22,7 +23,14 @@ say() { echo "bisect-tests: $(git rev-parse --short HEAD): $*"; }
 
 filters=(-r)
 for p in "$@"; do
-  [ -d "packages/$p" ] || {
+  # Since ark-package/3.2 and 3.3, adr and issues are kinds of the package ark, and packages/adr and
+  # packages/issues hold only a README: a name that has no package.json there, and is one of the two,
+  # means ark's tests, so that a bisect across the moves works with the same name on both sides.
+  if [ ! -f "packages/$p/package.json" ] && { [ "$p" = adr ] || [ "$p" = issues ]; } &&
+    [ -f packages/ark/package.json ]; then
+    p=ark
+  fi
+  [ -f "packages/$p/package.json" ] || {
     echo "bisect-tests: no package packages/$p" >&2
     exit 128 # above 127: aborts the bisect instead of marking a commit
   }
