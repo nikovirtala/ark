@@ -28,7 +28,6 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@nikovirtala/ark": "workspace:*",
-    "@nikovirtala/issues": "workspace:*",
     "@types/node": "24.19.5",
     "fast-check": "4.11.1",
     "tsdown": "0.23.11",

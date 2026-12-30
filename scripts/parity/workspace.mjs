@@ -7,17 +7,23 @@ import { fileURLToPath } from "node:url";
 
 export const WORKSPACE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-/** Each tool's package directory, relative to the workspace: package.json and dist/cli.js (adr's is ark's, since 3.2). */
+/** Each tool's package directory, relative to the workspace: package.json and the CLI's file (adr's and issues' are ark's, since 3.2 and 3.3). */
 export const PACKAGE_DIRS = Object.freeze({
   adr: "packages/ark",
-  issues: "packages/issues",
+  issues: "packages/ark",
   ledger: "packages/ledger",
+});
+
+/** Each tool's CLI, relative to its package directory in the workspace build (the published packages have `dist/cli.js` each). */
+export const CLI_FILES = Object.freeze({
+  adr: "dist/cli.js",
+  issues: "dist/issues-cli.js",
 });
 
 /** The source files the config keys are read from (help-parse.mjs `configKeys`). */
 export const CONFIG_SCHEMAS = Object.freeze({
   adr: "packages/ark/src/kinds/adr/config.ts",
-  issues: "packages/issues/src/config.ts",
+  issues: "packages/ark/src/kinds/issues/config.ts",
   setup: "packages/ledger/src/surfaces/setup-config.ts",
   sources: "packages/ledger/src/sources/config.ts",
 });

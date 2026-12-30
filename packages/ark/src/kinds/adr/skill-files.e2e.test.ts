@@ -21,7 +21,7 @@ import { cliEnv } from "./test-support/decision-arbs.js";
 const TIMEOUT = 600_000;
 /** The release before this change: it writes `.claude/skills/<tool>/SKILL.md`. */
 const PUBLISHED = "0.11.0";
-const ISSUES_CLI = join(CLI, "..", "..", "..", "issues", "dist", "cli.js");
+const ISSUES_CLI = join(CLI, "..", "issues-cli.js");
 const ENV = { ARK_ON_BEHALF_OF: "niko@example.com" };
 
 interface Gap {

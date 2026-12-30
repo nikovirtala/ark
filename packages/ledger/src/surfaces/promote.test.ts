@@ -1742,10 +1742,10 @@ describe("scripts/promote.mjs helpers", () => {
   });
 
   it("keeps the packages of the table in step with the workspace", () => {
-    // adr is promoted from npm only: its 0.12.0 is published, and its code is in packages/ark since
-    // ark-package/3.2, so it has no manifest of its own.
-    const names = ["deployment", "issues"];
-    expect(Object.keys(promote.PACKAGES).sort()).toEqual([...names, "adr", "ark"].sort());
+    // adr and issues are promoted from npm only: their 0.12.0 is published, and their code is in
+    // packages/ark since ark-package/3.2 and 3.3, so they have no manifest of their own.
+    const names = ["deployment"];
+    expect(Object.keys(promote.PACKAGES).sort()).toEqual([...names, "adr", "ark", "issues"].sort());
     expect(
       Object.entries(promote.PACKAGES)
         .filter(([, p]) => p.ring)

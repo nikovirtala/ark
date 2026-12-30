@@ -1,0 +1,35 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB3135WY6RG9KM8F1TJ8RKTC
+subject: 3pbmv61v
+type: scoped
+at: 2026-12-30T08:29:31Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - .github/CODEOWNERS
+    - packages/*/src/mcp/**
+    - packages/ark/src/kinds/*/mcp/**
+    - packages/ark/src/kinds/issues/mcp/policy.test.ts
+    - packages/ark/src/kinds/issues/mcp/policy.ts
+    - packages/ark/src/kinds/issues/mcp/prompts.test.ts
+    - packages/ark/src/kinds/issues/mcp/prompts.ts
+    - packages/ark/src/kinds/issues/mcp/read-tools.test.ts
+    - packages/ark/src/kinds/issues/mcp/read-tools.ts
+    - packages/ark/src/kinds/issues/mcp/resources.test.ts
+    - packages/ark/src/kinds/issues/mcp/resources.ts
+    - packages/ark/src/kinds/issues/mcp/server.ts
+    - packages/ark/src/kinds/issues/mcp/skills.test.ts
+    - packages/ark/src/kinds/issues/mcp/source-schema.test.ts
+    - packages/ark/src/kinds/issues/mcp/text.test.ts
+    - packages/ark/src/kinds/issues/mcp/text.ts
+    - packages/ark/src/kinds/issues/mcp/tools.ts
+    - packages/ark/src/kinds/issues/mcp/write-tools.table-b.test.ts
+    - packages/ark/src/kinds/issues/mcp/write-tools.test.ts
+    - packages/ark/src/kinds/issues/mcp/write-tools.ts

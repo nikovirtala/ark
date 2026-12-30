@@ -52,6 +52,8 @@ describe("whether CI runs the comparison", () => {
         "packages/issues/CHANGELOG.md",
         "packages/ark/src/kinds/adr/README.md",
         "packages/ark/src/kinds/adr/CHANGELOG.md",
+        "packages/ark/src/kinds/issues/README.md",
+        "packages/ark/src/kinds/issues/CHANGELOG.md",
         "LICENSE",
       ]),
       false,

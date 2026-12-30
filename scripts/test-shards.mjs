@@ -2,7 +2,7 @@
 // else. CI's `select` job turns the packages to test into the jobs of the test matrix with it, and
 // `pnpm test:durations` runs each package in the same number of parts.
 //
-//   node scripts/test-shards.mjs '["ark","issues"]'    prints the matrix's jobs as JSON
+//   node scripts/test-shards.mjs '["ark","ledger"]'    prints the matrix's jobs as JSON
 //
 // A package with n > 1 runs as n jobs, `vitest run --shard i/n` for i = 1..n. vitest gives each
 // test file to exactly one shard, so every test runs once however many shards there are. A job is
@@ -16,7 +16,6 @@ import { pathToFileURL } from "node:url";
 export const SHARDS = Object.freeze({
   ark: 1,
   deployment: 1,
-  issues: 1,
   ledger: 1,
 });
 

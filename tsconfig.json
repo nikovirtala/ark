@@ -5,8 +5,6 @@
     { "path": "packages/ledger/tsconfig.test.json" },
     { "path": "packages/ark" },
     { "path": "packages/ark/tsconfig.test.json" },
-    { "path": "packages/issues" },
-    { "path": "packages/issues/tsconfig.test.json" },
     { "path": "packages/deployment" },
     { "path": "packages/deployment/tsconfig.test.json" }
   ]

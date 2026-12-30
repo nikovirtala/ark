@@ -8,18 +8,16 @@
 # (process.cwd(), git rev-parse, env vars), or a CLI spawned without cwd that reads the enclosing
 # repository; list such reads here by hand.
 docs/01-adr-v1.md ark
-docs/02-issues-v1.md issues
-docs/adr ark issues
-docs/adr/ ark issues
-docs/issues issues
-docs/issues/ issues
+docs/02-issues-v1.md ark
+docs/adr ark
+docs/adr/ ark
+docs/issues ark
+docs/issues/ ark
 commitlint.config.mjs ark
-commitlint.config.mjs issues
 scripts/check-agent-setup.mjs ledger
 scripts/bump-ark-pins.mjs ledger
 scripts/release-next.mjs ledger
 scripts/check-changesets.mjs ledger
-packages/issues/ ark
 packages/deployment/ ark
 .github/workflows/release.yml ledger
 .github/workflows/promote.yml ledger
