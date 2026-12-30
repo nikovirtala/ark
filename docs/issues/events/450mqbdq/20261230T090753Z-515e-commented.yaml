@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB339DM64TNZTSZPG8BT515E
+subject: 450mqbdq
+type: commented
+at: 2026-12-30T09:07:53Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "From ark-package/3.3 (?135, #189): the entries of ark's build are index, kind and cli (adr's) and issues-index, issues-kind and issues-cli (issues'), and the `issues` binary is dist/issues-cli.js. scripts/parity/workspace.mjs (CLI_FILES) and scripts/parity/build-copy.mjs (ENTRIES, which tells which built files are a tool's own) name them; the `ark` binary's entry goes in both. A file that two tools load, such as adr's kind chunk that issues' CLI loads, counts as the tool whose entries load it first (adr), as the package of adr did before."
