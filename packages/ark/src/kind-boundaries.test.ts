@@ -32,13 +32,14 @@ import { afterAll, describe, expect, it } from "vitest";
 // And of the built package: f. the CLIs load no MCP code, adr's none of issues' and issues' none of
 // adr's CLI code; g. the package exports only ./package.json.
 //
-// Code beside the kinds (src/cli.ts, src/kinds.ts and src/mcp/ of the work that follows) is
-// outside every kind: a kind may not import it, and these rules don't read it.
+// Code beside the kinds (src/cli.ts, src/cli/, src/kinds.ts, src/kinds-present.ts and src/mcp/) is
+// outside every kind: a kind may not import it (rule e), and these rules don't read it.
 
 /**
  * The imports between kinds that are still allowed, by the file that imports and the file it
  * imports (paths below src). issues' link-kinds.ts names adr's kind until the package has its own
- * list of kinds (ark-package/3.6, which removes this entry).
+ * list of kinds (`src/kinds.ts`, which the kinds themselves may not import, so the entry stays until
+ * issue 18283mdp reads the links from it).
  */
 export const ALLOWED_CROSS_KIND: readonly { readonly from: string; readonly to: string }[] = [
   { from: "kinds/issues/link-kinds.ts", to: "kinds/adr/kind.ts" },
@@ -507,6 +508,25 @@ describe("the rules report what they say, on trees of text", () => {
         "kinds/issues/test-support/x.ts": `import "${UP}/${UP}/adr/index.js";`,
       }),
     ).toEqual([]);
+  });
+
+  it("e. a kind imports neither the list of kinds nor the server of the package (kinds.ts, kinds-present.ts, mcp/**)", () => {
+    // The list reaches the kinds, not the other way round (ADR-0036), from any depth of a kind.
+    expect(
+      check({
+        "kinds/adr/log.ts": `import "${UP}/${UP}/kinds.js";`,
+        "kinds/adr/cli/run.ts": `import "${UP}/${UP}/${UP}/kinds-present.js";`,
+        "kinds/issues/log.ts": `import "${UP}/${UP}/mcp/server.js";`,
+        "kinds/issues/mcp/server.ts": `import "${UP}/${UP}/${UP}/mcp/server.js";`,
+      }),
+    ).toEqual([
+      "kinds/adr/log.ts: a kind may not import kinds.ts, which is outside every kind, not ../../kinds.js",
+      "kinds/adr/cli/run.ts: a kind may not import kinds-present.ts, which is outside every kind, not ../../../kinds-present.js",
+      "kinds/issues/log.ts: a kind may not import mcp/server.ts, which is outside every kind, not ../../mcp/server.js",
+      "kinds/issues/mcp/server.ts: a kind may not import mcp/server.ts, which is outside every kind, not ../../../mcp/server.js",
+    ]);
+    // Test code is held to it too, unless it is a test or test-support, which set up other kinds' logs.
+    expect(check({ "kinds/adr/log.test.ts": `import "${UP}/${UP}/kinds.js";` })).toEqual([]);
   });
 
   it("e. sees another kind whichever way a specifier climbs out of its folder and comes back", () => {

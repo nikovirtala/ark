@@ -4,7 +4,8 @@ import { adrKind, type DecisionView, parseDecisionNumber } from "../adr/kind.js"
 /**
  * The one module of issues' library that names the kinds an issue can link to, and imports them.
  * Everything else reads what it needs from here as data that any kind has, so that adding or moving
- * a kind changes this file and nothing else (ark-package 3.6 makes it the package's list of kinds).
+ * a kind changes this file and nothing else. The package's list of kinds is src/kinds.ts, which a kind
+ * may not import; reading these from it is issue 18283mdp.
  */
 
 /** What issues needs of a kind that its links can name. */
