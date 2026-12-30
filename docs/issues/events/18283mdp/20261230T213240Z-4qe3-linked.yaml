@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB4DX5JA8X411TTBP4ST4QE3
+subject: 18283mdp
+type: linked
+at: 2026-12-30T21:32:40Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  to: znjswp20
+  rel: relates-to
