@@ -1,0 +1,25 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB3139ZCSH8JY1AKW8BQGZBZ
+subject: m1wr4sj5
+type: scoped
+at: 2026-12-30T08:29:35Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - .github/workflows/*.yml
+    - mise.toml
+    - package.json
+    - packages/*/README.md
+    - packages/*/package.json
+    - packages/*/tsdown.config.ts
+    - packages/ark/src/kinds/*/README.md
+    - packages/ark/src/kinds/*/cli.ts
+    - packages/ark/src/kinds/issues/README.md
+    - packages/ark/src/kinds/issues/cli.ts

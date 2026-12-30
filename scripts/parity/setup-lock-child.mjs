@@ -10,11 +10,16 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const [adrDir, issuesDir] = process.argv.slice(2);
-const lib = (dir) => import(pathToFileURL(join(dir, "dist/index.js")).href);
+// A tool's library entry is its package's `.`, or `./issues` where issues is part of @nikovirtala/ark.
+const lib = async (dir, tool) => {
+  const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
+  const key = manifest.name === "@nikovirtala/ark" && tool === "issues" ? "./issues" : ".";
+  return import(pathToFileURL(join(dir, manifest.exports[key].default)).href);
+};
 const ledgerEntry = createRequire(join(adrDir, "package.json")).resolve("@nikovirtala/ledger");
 const ledger = await import(pathToFileURL(ledgerEntry).href);
-const adr = await lib(adrDir);
-const issues = await lib(issuesDir);
+const adr = await lib(adrDir, "adr");
+const issues = await lib(issuesDir, "issues");
 
 const encoder = new TextEncoder();
 const JSON_WIDTH = 100;

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { ALLOWED_DIFFERENCES } from "./allowed.mjs";
 import { BASELINE_VERSION, installBaseline } from "./baseline.mjs";
 import { packageDirsOf, setupChecker } from "./setup-lock.mjs";
-import { PACKAGE_DIRS, WORKSPACE_ROOT, workspacePath } from "./workspace.mjs";
+import { CLI_FILES, PACKAGE_DIRS, WORKSPACE_ROOT, workspacePath } from "./workspace.mjs";
 
 export { WORKSPACE_ROOT };
 
@@ -40,8 +40,10 @@ export async function candidateSide({ root = WORKSPACE_ROOT } = {}) {
     workspacePath(PACKAGE_DIRS[tool], { root, what: `package directory of ${tool}` });
   }
   for (const tool of ["adr", "issues"]) {
-    if (!existsSync(join(root, PACKAGE_DIRS[tool], "dist/cli.js"))) {
-      throw new Error(`${PACKAGE_DIRS[tool]}/dist/cli.js is missing; run \`pnpm build\` first`);
+    if (!existsSync(join(root, PACKAGE_DIRS[tool], CLI_FILES[tool]))) {
+      throw new Error(
+        `${PACKAGE_DIRS[tool]}/${CLI_FILES[tool]} is missing; run \`pnpm build\` first`,
+      );
     }
   }
   const read = async (pkg) =>
@@ -49,8 +51,8 @@ export async function candidateSide({ root = WORKSPACE_ROOT } = {}) {
   return withChecker({
     name: "candidate",
     commands: {
-      adr: [process.execPath, join(root, PACKAGE_DIRS.adr, "dist/cli.js")],
-      issues: [process.execPath, join(root, PACKAGE_DIRS.issues, "dist/cli.js")],
+      adr: [process.execPath, join(root, PACKAGE_DIRS.adr, CLI_FILES.adr)],
+      issues: [process.execPath, join(root, PACKAGE_DIRS.issues, CLI_FILES.issues)],
     },
     versions: {
       adr: await read("adr"),

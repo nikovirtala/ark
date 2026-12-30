@@ -7,7 +7,6 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@nikovirtala/issues"],
   "format": false,
   "privatePackages": { "version": false, "tag": false }
 }

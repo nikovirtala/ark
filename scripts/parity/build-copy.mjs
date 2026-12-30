@@ -6,17 +6,57 @@ import { cp, mkdir, readdir, readFile, symlink, writeFile } from "node:fs/promis
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { withChecker } from "./sides.mjs";
-import { PACKAGE_DIRS, WORKSPACE_ROOT, workspacePath } from "./workspace.mjs";
+import { CLI_FILES, PACKAGE_DIRS, WORKSPACE_ROOT, workspacePath } from "./workspace.mjs";
 
 const run = promisify(execFile);
 const PACKAGES = ["ledger", "adr", "issues"];
 /** The folder under node_modules/@nikovirtala that holds each tool in an npm install. */
 const INSTALLED = Object.freeze({ ledger: "ledger", adr: "adr", issues: "issues" });
-/** The same in a copy of the workspace build, where adr's code is in the package `@nikovirtala/ark`. */
-const WORKSPACE_COPY = Object.freeze({ ledger: "ledger", adr: "ark", issues: "issues" });
+/** The same in a copy of the workspace build, where adr's and issues' code is in the package `@nikovirtala/ark`. */
+const WORKSPACE_COPY = Object.freeze({ ledger: "ledger", adr: "ark", issues: "ark" });
+/** Each tool's CLI in an npm install, and in a copy of the workspace build. */
+const INSTALLED_CLI = Object.freeze({
+  ledger: "dist/cli.js",
+  adr: "dist/cli.js",
+  issues: "dist/cli.js",
+});
+const WORKSPACE_CLI = Object.freeze({ ledger: "dist/cli.js", ...CLI_FILES });
+/** The built entries of the tools that share a package, in a copy of the workspace build. */
+const ENTRIES = Object.freeze({
+  adr: ["cli.js", "index.js", "kind.js"],
+  issues: ["issues-cli.js", "issues-index.js", "issues-kind.js"],
+});
+
+/** The files a built file loads from the same folder, by `from "./x.js"` or `import("./x.js")`. */
+const LOADS = /(?:\bfrom\s*|\bimport\s*\(\s*)["']\.\/([^"']+\.js)["']/g;
+
+/**
+ * The built files of a tool that shares a folder with another (adr and issues in the package
+ * `@nikovirtala/ark`): what its entries load, directly or through chunks, without what the other
+ * tool's own entries load. issues loads adr's kind, and that chunk is adr's, as the package of
+ * adr was before the move; a text of it is a text of adr's code.
+ */
+async function filesOfTool(dir, name) {
+  const reach = async (entries) => {
+    const seen = new Set();
+    const todo = [...entries];
+    while (todo.length > 0) {
+      const file = todo.pop();
+      if (seen.has(file)) continue;
+      seen.add(file);
+      const text = await readFile(join(dir, file), "utf8");
+      for (const m of text.matchAll(LOADS)) todo.push(m[1]);
+    }
+    return seen;
+  };
+  const own = await reach(ENTRIES[name]);
+  if (name === "adr") return [...own];
+  const adr = await reach(ENTRIES.adr);
+  return [...own].filter((f) => !adr.has(f));
+}
 
 /** What can be done to a copy whose packages are under `scope` (…/node_modules/@nikovirtala). */
-function copyOf(dest, scope, folders) {
+function copyOf(dest, scope, folders, clis) {
   const version = async (name) =>
     JSON.parse(await readFile(join(scope, folders[name], "package.json"), "utf8")).version;
   return {
@@ -26,8 +66,8 @@ function copyOf(dest, scope, folders) {
       return withChecker({
         name,
         commands: {
-          adr: [process.execPath, join(scope, folders.adr, "dist/cli.js")],
-          issues: [process.execPath, join(scope, folders.issues, "dist/cli.js")],
+          adr: [process.execPath, join(scope, folders.adr, clis.adr)],
+          issues: [process.execPath, join(scope, folders.issues, clis.issues)],
         },
         versions: {
           adr: await version("adr"),
@@ -43,10 +83,15 @@ function copyOf(dest, scope, folders) {
      */
     async change(pkg, from, to, { every = false } = {}) {
       const hits = [];
+      const seen = new Set();
       for (const name of pkg === "*" ? PACKAGES : [pkg]) {
         const dir = join(scope, folders[name], "dist");
-        for (const file of await readdir(dir)) {
-          if (!file.endsWith(".js")) continue;
+        // Tools that share a package each have their own files (see filesOfTool).
+        const shared = folders.adr === folders.issues && name !== "ledger";
+        const files = shared ? await filesOfTool(dir, name) : await readdir(dir);
+        for (const file of files) {
+          if (!file.endsWith(".js") || seen.has(join(dir, file))) continue;
+          seen.add(join(dir, file));
           const text = await readFile(join(dir, file), "utf8");
           if (text.includes(from))
             hits.push({ path: join(dir, file), text, count: text.split(from).length - 1 });
@@ -66,7 +111,7 @@ function copyOf(dest, scope, folders) {
     },
     /** Adds code to the start of a package's cli.js (after its shebang line). */
     async inject(pkg, code) {
-      const path = join(scope, folders[pkg], "dist/cli.js");
+      const path = join(scope, folders[pkg], clis[pkg]);
       const text = await readFile(path, "utf8");
       const cut = text.startsWith("#!") ? text.indexOf("\n") + 1 : 0;
       await writeFile(path, `${text.slice(0, cut)}${code}\n${text.slice(cut)}`);
@@ -84,7 +129,8 @@ function copyOf(dest, scope, folders) {
 /** Copies the workspace build: each package's manifest and dist/, its dependencies linked. */
 export async function copyBuild(dest, { root = WORKSPACE_ROOT } = {}) {
   const scope = join(dest, "node_modules", "@nikovirtala");
-  for (const name of PACKAGES) {
+  // adr and issues are one package, copied once.
+  for (const name of PACKAGES.filter((n) => n !== "issues")) {
     const from = workspacePath(PACKAGE_DIRS[name], { root, what: `package directory of ${name}` });
     const to = join(scope, WORKSPACE_COPY[name]);
     await mkdir(to, { recursive: true });
@@ -98,12 +144,12 @@ export async function copyBuild(dest, { root = WORKSPACE_ROOT } = {}) {
         await symlink(join(from, "node_modules", entry), join(to, "node_modules", entry));
     }
   }
-  return copyOf(dest, scope, WORKSPACE_COPY);
+  return copyOf(dest, scope, WORKSPACE_COPY, WORKSPACE_CLI);
 }
 
 /** Copies an npm install (the baseline's directory, which holds node_modules/) as it is. */
 export async function copyInstall(from, dest) {
   await mkdir(dest, { recursive: true });
   await run("cp", ["-a", join(from, "node_modules"), join(dest, "node_modules")]);
-  return copyOf(dest, join(dest, "node_modules", "@nikovirtala"), INSTALLED);
+  return copyOf(dest, join(dest, "node_modules", "@nikovirtala"), INSTALLED, INSTALLED_CLI);
 }

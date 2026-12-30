@@ -200,9 +200,6 @@ importers:
       '@nikovirtala/ark':
         specifier: workspace:*
         version: link:packages/ark
-      '@nikovirtala/issues':
-        specifier: workspace:*
-        version: link:packages/issues
       '@types/node':
         specifier: 24.19.5
         version: 24.19.5
@@ -259,22 +256,6 @@ importers:
       constructs:
         specifier: 10.8.1
         version: 10.8.1
-
-  packages/issues:
-    dependencies:
-      '@nikovirtala/ark':
-        specifier: workspace:^
-        version: link:../ark
-      '@nikovirtala/ledger':
-        specifier: workspace:^
-        version: link:../ledger
-    devDependencies:
-      '@modelcontextprotocol/client':
-        specifier: 2.6.0
-        version: 2.6.0
-      '@modelcontextprotocol/sdk':
-        specifier: 1.32.3
-        version: 1.32.3(zod@4.6.7)
 
   packages/ledger:
     dependencies:

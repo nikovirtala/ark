@@ -1,0 +1,25 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MB3132QBY1G5TXNCJ0WQZ1KE
+subject: 4yen2hj2
+type: scoped
+at: 2026-12-30T08:29:28Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - .github/workflows/ci.yml
+    - AGENTS.md
+    - commitlint.config.*
+    - packages/*/src/config.ts
+    - packages/ark/src/kinds/*/config.ts
+    - packages/ark/src/kinds/*/write.ts
+    - packages/ark/src/kinds/issues/config.ts
+    - packages/ark/src/kinds/issues/write.ts
+    - packages/ledger/src/git/**
+    - packages/ledger/src/surfaces/commit-message.ts

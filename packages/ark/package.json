@@ -2,7 +2,7 @@
   "name": "@nikovirtala/ark",
   "version": "0.12.0",
   "private": true,
-  "description": "ark's kinds in one package, private and not released yet. For now it builds adr: architecture decision records kept as event logs in git. CLI and library.",
+  "description": "ark's kinds in one package, private and not released yet. For now it builds adr (architecture decision records kept as event logs in git) and issues (issue tracking kept as event logs in git). CLI and library.",
   "keywords": [
     "adr",
     "architecture-decision-records",
@@ -21,7 +21,8 @@
   "type": "module",
   "sideEffects": false,
   "bin": {
-    "adr": "./dist/cli.js"
+    "adr": "./dist/cli.js",
+    "issues": "./dist/issues-cli.js"
   },
   "exports": {
     ".": {
@@ -31,6 +32,14 @@
     "./kind": {
       "types": "./dist/types/kinds/adr/kind.d.ts",
       "default": "./dist/kind.js"
+    },
+    "./issues": {
+      "types": "./dist/types/kinds/issues/index.d.ts",
+      "default": "./dist/issues-index.js"
+    },
+    "./issues/kind": {
+      "types": "./dist/types/kinds/issues/kind.d.ts",
+      "default": "./dist/issues-kind.js"
     },
     "./package.json": "./package.json"
   },

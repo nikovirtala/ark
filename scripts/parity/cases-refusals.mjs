@@ -6,7 +6,7 @@
 // Where the policies are read (so that this list is complete; cases-mcp.test.mjs checks it
 // against the code): `[policy]` of adr.toml is read in packages/ark/src/kinds/adr/config.ts, which reads
 // accept_requires_human, auto_commit and mcp_can_decide; that of issues.toml in
-// packages/issues/src/config.ts, which reads auto_commit, close_requires_human and mcp_can_close.
+// packages/ark/src/kinds/issues/config.ts, which reads auto_commit, close_requires_human and mcp_can_close.
 // auto_commit refuses nothing to an agent; it decides whether a write commits, and whether a tool
 // refuses an incomplete draft (cases-mcp.mjs). The other four are the matrix below. Besides them
 // an agent is refused by: the own-proposal rule and the scope rule (adr's policy.ts), the reason

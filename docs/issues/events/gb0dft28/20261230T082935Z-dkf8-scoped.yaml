@@ -1,0 +1,66 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB3139GKVR76KGDA21QKDKF8
+subject: gb0dft28
+type: scoped
+at: 2026-12-30T08:29:35Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/*/README.md
+    - packages/*/src/cli/**
+    - packages/ark/src/kinds/*/README.md
+    - packages/ark/src/kinds/*/cli/**
+    - packages/ark/src/kinds/issues/README.md
+    - packages/ark/src/kinds/issues/cli/code-checks.test.ts
+    - packages/ark/src/kinds/issues/cli/commands.ts
+    - packages/ark/src/kinds/issues/cli/comment.test.ts
+    - packages/ark/src/kinds/issues/cli/comment.ts
+    - packages/ark/src/kinds/issues/cli/commit-staged.test.ts
+    - packages/ark/src/kinds/issues/cli/doctor.test.ts
+    - packages/ark/src/kinds/issues/cli/doctor.ts
+    - packages/ark/src/kinds/issues/cli/edit.test.ts
+    - packages/ark/src/kinds/issues/cli/edit.ts
+    - packages/ark/src/kinds/issues/cli/editor.test.ts
+    - packages/ark/src/kinds/issues/cli/editor.ts
+    - packages/ark/src/kinds/issues/cli/for.test.ts
+    - packages/ark/src/kinds/issues/cli/for.ts
+    - packages/ark/src/kinds/issues/cli/help.test.ts
+    - packages/ark/src/kinds/issues/cli/hooks.ts
+    - packages/ark/src/kinds/issues/cli/index-command.test.ts
+    - packages/ark/src/kinds/issues/cli/index-command.ts
+    - packages/ark/src/kinds/issues/cli/index-invariant.test.ts
+    - packages/ark/src/kinds/issues/cli/init.test.ts
+    - packages/ark/src/kinds/issues/cli/init.ts
+    - packages/ark/src/kinds/issues/cli/lifecycle.test.ts
+    - packages/ark/src/kinds/issues/cli/lifecycle.ts
+    - packages/ark/src/kinds/issues/cli/link.test.ts
+    - packages/ark/src/kinds/issues/cli/link.ts
+    - packages/ark/src/kinds/issues/cli/list.test.ts
+    - packages/ark/src/kinds/issues/cli/list.ts
+    - packages/ark/src/kinds/issues/cli/mcp.test.ts
+    - packages/ark/src/kinds/issues/cli/mcp.ts
+    - packages/ark/src/kinds/issues/cli/new.test.ts
+    - packages/ark/src/kinds/issues/cli/new.ts
+    - packages/ark/src/kinds/issues/cli/open.ts
+    - packages/ark/src/kinds/issues/cli/ready.test.ts
+    - packages/ark/src/kinds/issues/cli/ready.ts
+    - packages/ark/src/kinds/issues/cli/search.test.ts
+    - packages/ark/src/kinds/issues/cli/search.ts
+    - packages/ark/src/kinds/issues/cli/sets.test.ts
+    - packages/ark/src/kinds/issues/cli/sets.ts
+    - packages/ark/src/kinds/issues/cli/show.test.ts
+    - packages/ark/src/kinds/issues/cli/show.ts
+    - packages/ark/src/kinds/issues/cli/sources-no-index.test.ts
+    - packages/ark/src/kinds/issues/cli/sources.test.ts
+    - packages/ark/src/kinds/issues/cli/text.ts
+    - packages/ark/src/kinds/issues/cli/verify.test.ts
+    - packages/ark/src/kinds/issues/cli/work.test.ts
+    - packages/ark/src/kinds/issues/cli/work.ts
+    - packages/ledger/src/cli/**
