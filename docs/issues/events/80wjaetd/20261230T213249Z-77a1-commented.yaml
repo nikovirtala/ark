@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB4DXE3C80VNSHP0PS8677A1
+subject: 80wjaetd
+type: commented
+at: 2026-12-30T21:32:49Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "Seen again in ark-package/3.6: ark's mounted server (createArkMcpServer under createMcpHandler, packages/ark/src/mcp/env-isolation.test.ts) records a client with a normal name under the mounted fallback agent over HTTP, for both the SDK 1.32.3 and the 2.6.0 client, and under the client's name in memory. ark mcp relies on the host's fallback name until this is decided."
