@@ -10,7 +10,7 @@ ark keeps decisions and issues as event logs in git, like a wiki or issue tracke
 
 [Documentation](#documentation) · [Install](#install) · [Quick start](#quick-start) · [Contributing](#contributing) · [Changelog](#status-and-compatibility)
 
-ark records a project's architecture decisions and its work in the same git repository as the code, as append-only event logs that humans and coding agents read and write the same way. [adr](packages/ark/src/kinds/adr) tracks architecture decision records, [issues](packages/issues) tracks work, and both build on [ledger](packages/ledger), a shared core for git-backed, event-sourced records. For the design and rationale, read the [ark design doc](docs/00-ark-v1.md).
+ark records a project's architecture decisions and its work in the same git repository as the code, as append-only event logs that humans and coding agents read and write the same way. [adr](packages/ark/src/kinds/adr) tracks architecture decision records, [issues](packages/ark/src/kinds/issues) tracks work, and both build on [ledger](packages/ledger), a shared core for git-backed, event-sourced records. For the design and rationale, read the [ark design doc](docs/00-ark-v1.md).
 
 Each tool ships as its own npm package with its own CLI and MCP server, so you install `adr` or `issues`, not a single combined tool.
 
@@ -44,7 +44,7 @@ npx @nikovirtala/adr list
 -  67svw9m5  proposed  Use Aurora for orders
 ```
 
-A proposed decision shows its id until a human accepts it with `npx @nikovirtala/adr accept 67svw9m5`, which assigns the number `ADR-0001`. To go further, read the [adr README](packages/ark/src/kinds/adr/README.md) for every command, or the [issues README](packages/issues) to track work the same way.
+A proposed decision shows its id until a human accepts it with `npx @nikovirtala/adr accept 67svw9m5`, which assigns the number `ADR-0001`. To go further, read the [adr README](packages/ark/src/kinds/adr/README.md) for every command, or the [issues README](packages/ark/src/kinds/issues/README.md) to track work the same way.
 
 ## Why ark
 
@@ -73,7 +73,7 @@ Packages are versioned and their changelogs are written with [Changesets](https:
 ## Documentation
 
 - [adr README](packages/ark/src/kinds/adr/README.md): the CLI, library and MCP server for architecture decision records.
-- [issues README](packages/issues): the CLI, library and MCP server for issue tracking.
+- [issues README](packages/ark/src/kinds/issues/README.md): the CLI, library and MCP server for issue tracking.
 - [ledger README](packages/ledger): the shared, git-backed, event-sourced core that adr and issues build on.
 - [ark design doc](docs/00-ark-v1.md): what ark is, why it exists, and how the monorepo fits together.
 - [adr design doc](docs/01-adr-v1.md): the decision kind, its states and its rules.

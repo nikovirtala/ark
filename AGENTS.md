@@ -17,7 +17,7 @@ on it, and always write it out in full rather than abbreviating it.
 Linear history is required.
 
 - Before starting work and again before merging, run `git fetch` and rebase your branch onto `origin/main`.
-- After a pull or checkout that moves or renames a package (such as `packages/adr` becoming `packages/ark`), run `pnpm install && pnpm build` before you commit: until then ark's git hooks run the old build and `git commit` and `git push` fail with a stack trace (`Cannot find module`).
+- After a pull or checkout that moves or renames a package (such as `packages/adr` becoming `packages/ark`, or `packages/issues` moving into it), run `pnpm install && pnpm build` before you commit: until then ark's git hooks run the old build and `git commit` and `git push` fail with a stack trace (`Cannot find module`).
 - After rebasing, check every commit builds: `git rebase --exec scripts/check-commit.sh origin/main`. This check does not run tests; they run at the branch tip.
 - Merge only via fast-forward or GitHub's "Rebase and merge", so `main` gets the reviewed commits as they are; no merge commits, no squash merges.
 - Never force-push `main`. On your own branches, use `git push --force-with-lease`, never `--force`.
