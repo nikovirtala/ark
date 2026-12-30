@@ -1,0 +1,25 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB37TH2KQMHAQPP5C5XEF07H
+subject: 3yjkwqp9
+type: closed
+at: 2026-12-30T10:27:07Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: |-
+  Phase 1 is closed on 30 December 2026 with the owner's agreement, knowing that the fourth condition is not met word for word. The gate was checked in ark-package/3.2 (#187, comment on ?117) at main's tip 6315922, and again in ark-package/3.3 (#189) after issues moved into packages/ark.
+  1. Met. `pnpm parity`, all 7 shards, then `combine.mjs`, with normalise.mjs and allowed.mjs as on main: 3897 runs of 3899 made, 0 different, on every repository of the list (ark's own logs and the fixture with the broken links among them), commands and both MCP servers. The same on #189 after the move: 557, 557, 557, 557, 557, 556 and 556 runs, 0 different.
+  2. Met. In issues' library only link-kinds.ts imports adr's kind (git grep, and layers.test.ts "imports adr's kind in one module of the library", which #189 rewrote for the relative path and shows failing for a second importer).
+  3. Met. ledger's create.transports.test.ts "serves one server of two specs the same over stdio and in createMcpHandler" passes.
+  4. "No assertion of an existing test was changed" is not met to the letter. Checked against the pull requests of the phase (#174, #172, #180, #181, #171, #185):
+     - #171 (1.6), packages/ledger/src/mcp/serve.test.ts: "passes the client's name and the server env to tools" became "passes the client's name and the caller's person and fallback agent to tools", and its assertion expects { client, person, fallbackAgent } where it expected { client, env }. Why: the server is built per connection from a person and a fallback agent name (ADR-0034, two deliveries), so a tool's context no longer carries the whole environment. The same test's env { A: "1" } holds neither variable, and the new expected value says so (no person, no fallback agent). The same pull request also changed the inputs of the nine calls in packages/ledger/src/mcp/attribution.test.ts, from { client, env } to a helper that makes the context the stdio caller would make from those variables; no expected value there changed.
+     - #185 (1.5), packages/issues/src/kind/relations.problems.test.ts, two tests: "is what issues' own checks report, with a decision log" and "... without one" became "is what issues 0.12.0 reported, with a decision log" and "... without one". Before, they compared the findings of issues' own link-following with the problems that ledger reports. #185 removed that code (ledger follows the links now), so one side of the comparison was gone; the expected values are now the findings that the published 0.12.0 reported on the same log, written out (severity, rule, subject, message, related issues, the link), and ledger's problems are compared with them link by link. Same log, same links, and the answer they check is the same, in more detail than before. The edits of #185 in kind/rules.test.ts and log.test.ts change only setup, and it adds a test.
+     - #172 changes two lines of scripts/parity/parity.test.mjs, the text that a test of changed builds looks for in the built code, and no assertion. #174, #180 and #181 change no assertion of an existing test (#174 modifies no test file; #180 and #181 only add lines to layers.test.ts and main.test.mjs).
+     The behaviour that the three changed tests check is the same, and the phase is closed because the comparison with 0.12.0 (condition 1) shows directly what the condition was there to show: that nothing a person or an agent can see changed.
+data:
+  resolution: done
