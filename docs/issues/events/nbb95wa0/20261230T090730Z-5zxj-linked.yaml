@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB338QEPFBEGMN6TF2N65ZXJ
+subject: nbb95wa0
+type: linked
+at: 2026-12-30T09:07:30Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  to: vnmb4ape
+  rel: relates-to
