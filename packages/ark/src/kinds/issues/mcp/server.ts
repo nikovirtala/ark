@@ -1,5 +1,5 @@
 import { parseOnBehalfOf } from "@nikovirtala/ledger";
-import { type McpServeOptions, serveMcp } from "@nikovirtala/ledger/mcp";
+import { type McpKindSpec, type McpServeOptions, serveMcp } from "@nikovirtala/ledger/mcp";
 import type { IssuesConfig } from "../config.js";
 import { openIssueLog } from "../log.js";
 import { SKILL_MD } from "../skill.js";
@@ -41,10 +41,52 @@ export function toolNames(issues: IssuesConfig): string[] {
   return [...READ_TOOLS, ...WRITE_TOOLS.filter((t) => t !== CLOSE_TOOL || listed)];
 }
 
+/** What `ark mcp` and `issues mcp` build a server from: issues' part, its instructions and warnings. */
+export interface IssuesMcpSpec {
+  readonly spec: McpKindSpec;
+  readonly instructions: string;
+  /** The startup warnings, each written as it is (with its newline) to the server's stderr. */
+  readonly warnings: readonly string[];
+}
+
+/**
+ * issues' part of an MCP server (design §4.2), from the log at `o.cwd` as it is now: the tool
+ * list is fixed here, from the close policy at startup (design §7.3). `o.env` goes to git only:
+ * attribution comes from the connection (`mcpAttribution`), never from the environment. Opens the
+ * log, so an invalid config is an error before anything is served.
+ */
+export async function issuesMcpSpec(o: {
+  readonly cwd: string;
+  readonly root: string | null;
+  readonly env: NodeJS.ProcessEnv;
+}): Promise<IssuesMcpSpec> {
+  const log = await openIssueLog({ cwd: o.cwd, root: o.root, gitOptions: { env: o.env } });
+  const e: IssuesMcpEnv = { cwd: o.cwd, root: o.root, env: o.env };
+  const close = closeAvailability(log.issues, log.configPath);
+  const names = toolNames(log.issues);
+  const tools = [...readTools(e), ...writeTools(e)].filter((t) => names.includes(t.name));
+  const unavailable: Record<string, string> = {
+    issues_reopen: REOPEN_REASON,
+    ...(close.reason === null ? {} : { [CLOSE_TOOL]: close.reason }),
+  };
+  return {
+    spec: {
+      name: "issues",
+      tools,
+      unavailable,
+      resources: [indexResource(e), readyResource(e)],
+      resourceTemplates: [issueResource(e)],
+      prompts: issuesPrompts(e),
+      skills: [{ name: "issues", text: SKILL_MD }],
+    },
+    instructions: INSTRUCTIONS,
+    warnings: close.warning === null ? [] : [close.warning],
+  };
+}
+
 /**
  * `issues mcp` (design §4.2): checks `ARK_ON_BEHALF_OF` and opens the log first, so a bad
  * environment exits 2 before serving, then serves issues' tools over stdio until the client goes.
- * The tool list is fixed here, from the close policy at startup (design §7.3).
  */
 export async function serveIssuesMcp(o: {
   readonly cwd: string;
@@ -55,28 +97,10 @@ export async function serveIssuesMcp(o: {
   readonly transport?: McpServeOptions["transport"];
 }): Promise<void> {
   parseOnBehalfOf(o.env.ARK_ON_BEHALF_OF);
-  const log = await openIssueLog({ cwd: o.cwd, root: o.root, gitOptions: { env: o.env } });
-  const e: IssuesMcpEnv = { cwd: o.cwd, root: o.root, env: o.env };
-  const close = closeAvailability(log.issues, log.configPath);
-  const names = toolNames(log.issues);
-  const tools = [...readTools(e), ...writeTools(e)].filter((t) => names.includes(t.name));
-  const unavailable: Record<string, string> = {
-    issues_reopen: REOPEN_REASON,
-    ...(close.reason === null ? {} : { [CLOSE_TOOL]: close.reason }),
-  };
-  if (close.warning !== null) o.stderr.write(close.warning);
+  const { spec, instructions, warnings } = await issuesMcpSpec(o);
+  for (const w of warnings) o.stderr.write(w);
   await serveMcp(
-    {
-      name: "issues",
-      version: o.version,
-      instructions: INSTRUCTIONS,
-      tools,
-      unavailable,
-      resources: [indexResource(e), readyResource(e)],
-      resourceTemplates: [issueResource(e)],
-      prompts: issuesPrompts(e),
-      skills: [{ name: "issues", text: SKILL_MD }],
-    },
+    { ...spec, version: o.version, instructions },
     {
       env: o.env,
       stderr: o.stderr,

@@ -1,29 +1,44 @@
-import { type CliIO, runCli, type ToolCli, UsageError } from "@nikovirtala/ledger/cli";
+import { type CliIO, LedgerError, runCli, UsageError } from "@nikovirtala/ledger/cli";
+import { KINDS, type KindEntry, kindNamed } from "../kinds.js";
+import { arkMcpHelp, parseMcpArgs } from "./mcp-args.js";
 
 /**
- * A kind's command line: `ark <name> …` and the binary `<name>` run the same `ToolCli`. `load`
- * imports the kind's CLI module only when that kind is named, so `ark adr …` never loads issues'
- * code, `ark issues …` never loads adr's CLI, and neither loads MCP code (which each kind's
- * `mcp` command imports itself, when it runs).
+ * A command of the suite that no kind owns: it works on the repository and is the same whichever
+ * kind starts it. A new one is a new entry; nothing else in this file names one.
  */
-export interface KindCommand {
+interface SuiteCommand {
   readonly name: string;
   /** One line, for `ark --help`. */
   readonly summary: string;
-  readonly load: (version: string) => Promise<ToolCli>;
+  help(): string;
+  /** Runs it with the tokens of the command line besides its name. Loads its code when it runs. */
+  run(io: CliIO, version: string, args: readonly string[]): Promise<0 | 1 | 2>;
 }
 
-/** The kinds `ark` runs. A new kind is a new entry; nothing else in this file names a kind. */
-export const KIND_COMMANDS: readonly KindCommand[] = [
+const SUITE_COMMANDS: readonly SuiteCommand[] = [
   {
-    name: "adr",
-    summary: "architecture decision records",
-    load: async (version) => (await import("../kinds/adr/cli/commands.js")).adrCli(version),
-  },
-  {
-    name: "issues",
-    summary: "issue tracking",
-    load: async (version) => (await import("../kinds/issues/cli/commands.js")).issuesCli(version),
+    name: "mcp",
+    summary: "serve every kind the repository has as one MCP server over stdio",
+    help: arkMcpHelp,
+    async run(io, version, args) {
+      const what = parseMcpArgs(args);
+      if (what === "help") {
+        io.stdout.write(arkMcpHelp());
+        return 0;
+      }
+      if (what === "version") {
+        io.stdout.write(`${version}\n`);
+        return 0;
+      }
+      if (io.interactive) {
+        io.stderr.write(
+          "ark: ark mcp speaks MCP on stdin and stdout; start it from an MCP client\n",
+        );
+      }
+      const { serveArkMcp } = await import("../mcp/server.js");
+      await serveArkMcp({ cwd: io.cwd, env: io.env, version, stderr: io.stderr });
+      return 0;
+    },
   },
 ];
 
@@ -46,7 +61,8 @@ export function arkHelp(): string {
     "",
     "Commands:",
     table([
-      ...KIND_COMMANDS.map((k) => [`${k.name} [args]`, `run ${k.name}: ${k.summary}`] as const),
+      ...KINDS.map((k) => [`${k.name} [args]`, `run ${k.name}: ${k.summary}`] as const),
+      ...SUITE_COMMANDS.map((c) => [c.name, c.summary] as const),
       ["help [command]", "show help for a command"],
     ]),
     "",
@@ -62,9 +78,9 @@ export function arkHelp(): string {
   ].join("\n");
 }
 
-/** `adr, issues and help`: what exists, for an error message. */
+/** `adr, issues, mcp and help`: what exists, for an error message. */
 function commandNames(): string {
-  return `${KIND_COMMANDS.map((k) => k.name).join(", ")} and help`;
+  return `${[...KINDS, ...SUITE_COMMANDS].map((c) => c.name).join(", ")} and help`;
 }
 
 /**
@@ -117,8 +133,11 @@ function firstPositional(tokens: readonly string[]): { at: number; dangling: str
 
 function fail(io: CliIO, e: unknown, json: boolean): 2 {
   const message = e instanceof Error ? e.message : String(e);
-  const code = e instanceof UsageError ? e.code : "internal";
-  io.stderr.write(`ark: ${code === "usage" ? "error" : "internal error"}: ${message}\n`);
+  // A `LedgerError` is a known failure (a usage error, an invalid config, no repository): `ark mcp`
+  // raises them while it starts, as the kinds' commands do.
+  const known = e instanceof LedgerError;
+  const code = known ? e.code : "internal";
+  io.stderr.write(`ark: ${known ? "error" : "internal error"}: ${message}\n`);
   if (json) {
     const doc = { format: "ark-error/v1", error: { code, message } };
     io.stdout.write(`${JSON.stringify(doc, null, 2)}\n`);
@@ -159,7 +178,8 @@ export async function runArk(io: CliIO, version: string): Promise<0 | 1 | 2> {
       return 0;
     }
     // An unknown command is an error before any `--help` or `--version` before it takes effect.
-    if (command !== "help" && !KIND_COMMANDS.some((k) => k.name === command)) {
+    const suite = SUITE_COMMANDS.find((c) => c.name === command);
+    if (command !== "help" && suite === undefined && kindNamed(command) === undefined) {
       throw new UsageError(
         `unknown command ${JSON.stringify(command)}; the commands are ${commandNames()}`,
       );
@@ -172,8 +192,8 @@ export async function runArk(io: CliIO, version: string): Promise<0 | 1 | 2> {
       io.stdout.write(arkHelp());
       return 0;
     }
-    const rest = (kind: KindCommand, args: readonly string[]) =>
-      kind.load(version).then((tool) => runCli(tool, { ...io, argv: args }));
+    const rest = (kind: KindEntry, args: readonly string[]) =>
+      kind.loadCli(version).then((tool) => runCli(tool, { ...io, argv: args }));
     if (command === "help") {
       // `ark help [flags] <kind> [command]`: the kind's own `help [command]`, flags kept.
       const { at, dangling: missing } = firstPositional(after);
@@ -185,7 +205,19 @@ export async function runArk(io: CliIO, version: string): Promise<0 | 1 | 2> {
         io.stdout.write(arkHelp());
         return 0;
       }
-      const kind = KIND_COMMANDS.find((k) => k.name === name);
+      const named = SUITE_COMMANDS.find((c) => c.name === name);
+      if (named !== undefined) {
+        const more = after.filter((_, i) => i !== at);
+        const next = firstPositional(more);
+        if (next.at >= 0) {
+          throw new UsageError(
+            `unexpected argument ${JSON.stringify(more[next.at])}; ${named.name} has no subcommands`,
+          );
+        }
+        io.stdout.write(named.help());
+        return 0;
+      }
+      const kind = kindNamed(name);
       if (kind === undefined) {
         throw new UsageError(
           `unknown command ${JSON.stringify(name)}; the commands are ${commandNames()}`,
@@ -193,7 +225,8 @@ export async function runArk(io: CliIO, version: string): Promise<0 | 1 | 2> {
       }
       return await rest(kind, ["help", ...before, ...after.filter((_, i) => i !== at)]);
     }
-    const kind = KIND_COMMANDS.find((k) => k.name === command);
+    if (suite !== undefined) return await suite.run(io, version, [...before, ...after]);
+    const kind = kindNamed(command);
     if (kind === undefined) {
       throw new UsageError(
         `unknown command ${JSON.stringify(command)}; the commands are ${commandNames()}`,
