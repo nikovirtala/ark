@@ -14,7 +14,7 @@ import { pathToFileURL } from "node:url";
 
 /** Jobs per package, for the packages that have tests. */
 export const SHARDS = Object.freeze({
-  ark: 1,
+  ark: 3,
   deployment: 1,
   ledger: 1,
 });

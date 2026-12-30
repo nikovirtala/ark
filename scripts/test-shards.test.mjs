@@ -14,9 +14,9 @@ import { SHARDS, shardArgs, shardsOf, testJobs } from "./test-shards.mjs";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 describe("the jobs of the test matrix", () => {
-  it("runs each package in one job, named after it, with the numbers in the file today", () => {
-    assert.deepEqual(testJobs(["ark", "issues"]), ["ark", "issues"]);
-    for (const n of Object.values(SHARDS)) assert.equal(n, 1);
+  it("runs each package in one job, named after it, but ark, with the numbers in the file today", () => {
+    assert.deepEqual(testJobs(["ark", "ledger"]), ["ark 1/3", "ark 2/3", "ark 3/3", "ledger"]);
+    for (const [pkg, n] of Object.entries(SHARDS)) assert.equal(n, pkg === "ark" ? 3 : 1);
   });
 
   it("splits a package into `<package> <i>/<n>` jobs, each shard once", () => {
@@ -41,7 +41,7 @@ describe("the jobs of the test matrix", () => {
   it("prints the jobs as JSON for the workflow, and none for no package", () => {
     const run = (arg) =>
       execFileSync(process.execPath, [join(root, "scripts/test-shards.mjs"), arg]).toString();
-    assert.deepEqual(JSON.parse(run('["ark","ledger"]')), ["ark", "ledger"]);
+    assert.deepEqual(JSON.parse(run('["deployment","ledger"]')), ["deployment", "ledger"]);
     assert.deepEqual(JSON.parse(run("[]")), []);
   });
 });
