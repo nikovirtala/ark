@@ -1,0 +1,29 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB36ERCR4N6NP7VBZAYG9Q37
+subject: 0t30esh1
+type: commented
+at: 2026-12-30T10:03:13Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: |-
+    Evidence from 28 to 30 December 2026, for question 3 (who writes it, and when) and question 4 (which reviews count). It adds to the comment above on the four reports kept in `docs/reviews/`.
+
+    **What happened.** No review of a pull request left a file in `docs/reviews/` when it ended. The four reports above were written afterwards, from chat. Three things stood in the way, all in how reviews were set up:
+
+    - ark's AGENTS.md did not list the `code-review` skill of nikovirtala/skills in "Generic skills", though kiro-remote's does. A reviewer working in ark was never pointed to the skill's section 6, which says every review in a repository with `docs/reviews/` ends in a file.
+    - The review prompts told reviewers to write no review file.
+    - `docs/reviews/` held one design review (`2026-11-27-factory-v1.md`), a dated record with no front matter. Nothing in ark said that the folder was also meant for `<date>-pr-<number>.md` files.
+
+    **What it says for the design.**
+
+    1. Question 4: the folder now holds three forms. The design review and the four late reports have no front matter; a code review file starts with `schema: code-review/v1`. The name `*-pr-<number>.md` doesn't tell the last two apart, so a reader has to go by the front matter. `docs/reviews/README.md` says so. A kind has to say whether it imports the four reports and the design review or leaves them as files.
+    2. Question 3: a file that is only written when the reviewer is pointed to it is not written. The reviewer has to find the rule in the repository's own agent instructions, not in a prompt. The record can't depend on the prompt that started the review.
+    3. The ten real reviews this issue waits for, as its Done when asks, are not there yet. None of the four reports follows the schema, so the count of reviews in the plain form starts with the pull request that adds this rule.
+    4. Where ark's review findings rules and the skill's differ (severity names, who files an issue for a finding older than the change), AGENTS.md picks one and says so. A kind needs the same single answer, and the finding classes in the record should map to ark's severities.
