@@ -32,7 +32,7 @@ ark records its own decisions and work with its own tools. These logs are the ru
 
 - [Decision log](adr/) (reference). ark's architecture decisions. List them with `pnpm exec adr list` from the repository root.
 - [Issue log](issues/) (reference). ark's open and closed work. List it with `pnpm exec issues list`.
-- [Design reviews](reviews/) (history). Dated reviews of the design docs, each pinned to the commit it reviewed and kept as the cause of the revision that followed. They are records, not guidance: the design doc says what holds now.
+- [Reviews](reviews/) (history). Three forms, told apart in [its README](reviews/README.md) by the front matter, not the file name: code review files, each for one reviewed pull request, that start with `schema: code-review/v1`; four reports written after their merges (#180, #181, #185, #187), whose names match `<date>-pr-<number>.md` but that have no front matter and don't follow that schema; and dated reviews of design docs, each pinned to the commit it reviewed. All are records, not guidance: the design doc says what holds now. A program reads only the files that start with `schema: code-review/v1`.
 
 ## Map the architecture
 
