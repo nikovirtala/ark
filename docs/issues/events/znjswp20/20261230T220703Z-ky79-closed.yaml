@@ -1,0 +1,23 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB4FW3VQ8SG55QQ28WDCKY79
+subject: znjswp20
+type: closed
+at: 2026-12-30T22:07:03Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: |-
+  Every Done when condition is met, by tests that run in CI on this pull request (packages/ark/src/mcp/*.test.ts) and by the comparison.
+  1. 32 and 28 tools, over stdio and HTTP, byte for byte: transports.on.test.ts (32), transports.decide-off.test.ts (28) and transports.close-off.test.ts (27) start the built dist/ark.js mcp over real stdio and mount createArkMcpServer in createMcpHandler, on copies of one repository with both kinds, and require the same tools, prompts, resources, templates, skills, instructions, capabilities, serverInfo, read documents, write documents and refusals as one text (sha256 of each pair equal).
+  2. One log lists nothing of the other kind, and a log with no config keeps its tools: presence.test.ts (adr only and issues only, by config at the root or in the default root and by events alone; the same tools as adr mcp and issues mcp list; the other kind's tool is -32602 unknown; a config at the root whose [log] root moves the log; no kind or an empty folder, a README or a stray file exits 2 naming ark adr init and ark issues init; kinds are read once at start) and kinds-present.test.ts (the rule on trees).
+  3. Every refusal of the comparison of 1.2 is refused by ark mcp with the same reason: refusals.adr*.test.ts, refusals.issues*.test.ts run each combination of the policies, the own-proposal rule for twelve ways of naming a person, policies that change while the server runs, wrong config values and issues_reopen against ark mcp and against adr mcp or issues mcp on identical copies, and require the same text and the answer the comparison expects. pnpm parity --filter mcp: and --via ark --filter mcp: show 111 runs, 0 different, and the full parity shards pass in CI.
+  4. close policy: close-policy.test.ts shows an agent's close refused by ark issues close, issues close and issues_close over ark mcp with mcp_can_close = false or close_requires_human = true, and issues verify reporting issue/agent-closed for a close written while the policy allowed it.
+  5. A mounted server records what it was given: env-isolation.test.ts mounts createArkMcpServer with person mounted@example.com and agent mounted-agent while process.env says wrong-agent and wrong@example.com, in memory and over createMcpHandler, writes adr_note and issues_comment and reads the events; git hooks see no ARK_ variable; two servers mounted at once each record their own person.
+  Over createMcpHandler a request carries no client name, so a write is recorded under the host's fallback agent name (?176 has it).
+data:
+  resolution: done
