@@ -1,0 +1,22 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB3NHNPZ7H33H3ZRHNNH935X
+subject: vnmb4ape
+type: closed
+at: 2026-12-30T14:26:57Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: |-
+  Done in #189.
+  - Renames: git diff -M --stat origin/main shows packages/{issues/src => ark/src/kinds/issues} and the README and CHANGELOG beside the sources: 175 renames, 152 of them at 100%, 23 with edits. The pull request lists each file that is more than a rename, with its reason. A short packages/issues/README.md stays, with the two headings that the published 0.12.0 links to (#agent-setup, #config-issuestoml) and GitHub's #readme.
+  - The tests of both kinds pass with only paths and package names changed: the pull request lists each changed line of the 23 moved files, and the ones that are neither (issues' kind-isolation.test.ts and layers.test.ts, which looked for the package name, shown failing for a kind that imports adr's kind, a second importer, an import of the package name and one of adr's index). Main and the branch run the same 166 test files with the same counts per file: adr and ark's boundary test 798 tests (791 passed, 7 skipped), issues 938 (924, 14); the branch adds one file, src/vitest-projects.test.ts, which fails when a test file under packages/ark/src would run in no project or in two, and one test in issues' layers.test.ts (4 instead of 3), which shows that a specifier that climbs out of issues and comes back into adr's folder is seen as adr's. vitest keeps issues' 60 s test timeout for issues' tests only (a project each), and a catch-all project `ark` runs every other test file.
+  - The comparison with 0.12.0, all 7 shards, in CI on the move: 557, 557, 557, 557, 557, 556 and 556 runs, 3897 in all, 0 different, with scripts/parity/allowed.mjs and normalise.mjs unchanged. pnpm test:parity: 305 tests, 305 passed; every text that a mutation test replaces is found once in the files of the tool that its name says (adr's kind chunk, which issues' CLI also loads, counts for adr). init --setup for each harness, doctor, hooks install, --version and mcp, for adr, issues and both in one repository, with a build of main and with this one: 9 repositories, 499 files and outputs, byte for byte the same. Starting adr or issues takes as long as on main (25 alternating runs each: --version 59 ms, list 262 ms for adr; 60 ms and 665 ms for issues), and neither loads the other's CLI or any MCP code.
+  - adr verify: no findings. issues verify: 0 errors (the same 2 warnings as main). Every accepted decision and open issue matches the files it governed on main, moved with them: none lost (ADR-0018, ADR-0036 and ?62 lose two deleted manifests and configs of packages/issues, whose counterparts in packages/ark they match). ADR-0034 (7 files) and ADR-0035 (13 files) have a scope now.
+  - The test job of ark takes no longer than issues': ark runs in three shards (scripts/test-shards.mjs), and across the runs of CI on the move its slowest job took 203 s on Node 24, against issues' 354 s, and 197 s on Node 26, against issues' 227 s (adr's single job took 174 s on both). The numbers of the last run are in the pull request.
+data:
+  resolution: done
