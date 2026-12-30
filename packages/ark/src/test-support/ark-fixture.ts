@@ -29,6 +29,7 @@ export interface Fixture {
     readonly proposed: string;
     readonly replacer: string;
     readonly merger: string;
+    /** accepted, to supersede with and to rescope */
     readonly pairA: string;
     readonly pairB: string;
   };
@@ -54,7 +55,7 @@ export const ALL_ON = {
 };
 
 /**
- * A repository with both kinds: eleven decisions and four issues, made by the repo's own person
+ * A repository with both kinds: ten decisions and four issues, made by the repo's own person
  * through the libraries, then the two config files (as `o` says) committed on top, so the content
  * was written under the defaults whatever the policies are.
  */
@@ -94,8 +95,8 @@ export async function suiteRepo(o: SuiteOptions = {}): Promise<Fixture> {
     proposed: await proposed("Use Redis"),
     replacer: await proposed("Use Kafka"),
     merger: await proposed("Use merges"),
-    pairA: await proposed("Use A"),
-    pairB: await proposed("Use B"),
+    pairA: await accepted("Use A"),
+    pairB: await accepted("Use B"),
   };
   const issue = {
     open: await seedIssue(repo, "Login fails on Safari"),
