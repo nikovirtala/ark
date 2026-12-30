@@ -21,6 +21,8 @@ import type { TempRepo } from "@nikovirtala/ledger/testing";
 import { createArkMcpServer, serveArkMcp } from "../mcp/server.js";
 
 export const ARK_BIN = fileURLToPath(new URL("../../dist/ark.js", import.meta.url));
+export const ADR_BIN = fileURLToPath(new URL("../../dist/cli.js", import.meta.url));
+export const ISSUES_BIN = fileURLToPath(new URL("../../dist/issues-cli.js", import.meta.url));
 export const { version: ARK_VERSION } = createRequire(import.meta.url)("../../package.json") as {
   version: string;
 };
