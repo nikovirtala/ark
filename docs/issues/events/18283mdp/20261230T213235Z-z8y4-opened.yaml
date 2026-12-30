@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB4DX09YWKHDKXM5ZEQ9Z8Y4
+subject: 18283mdp
+type: opened
+at: 2026-12-30T21:32:35Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: Read issues' link targets from the package's list of kinds
+  template: task
+  template_version: 1
