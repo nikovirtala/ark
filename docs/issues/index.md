@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
+| ?135 | [ark-package/3.3 Move issues into packages/ark](items/vnmb4ape-3-3-move-issues-into-packages-ark.md) | nikovirtala@users.noreply.github.com |  | 2026-12-30 |
 
 ## Ready
 
@@ -62,7 +63,6 @@
 | ?113 | [Design the hosted server and how its writes become pull requests](items/bwc2dr9k-design-the-hosted-server-and-how-its-writes-become-pull.md) |  |  | 2026-12-23 |
 | ?115 | [Say when a proposal supersedes a decision that isn't accepted](items/wwnkepxx-say-when-a-proposal-supersedes-a-decision-that-isnt-accepted.md) |  | type:bug | 2026-12-26 |
 | ?117 | [ark-package/1 Prove the uncertain parts](items/3yjkwqp9-phase-1-prove-the-uncertain-parts.md) |  |  | 2026-12-28 |
-| ?135 | [ark-package/3.3 Move issues into packages/ark](items/vnmb4ape-3-3-move-issues-into-packages-ark.md) |  |  | 2026-12-28 |
 | ?176 | [A 2025-era client's name is lost behind createMcpHandler's stateless leg](items/80wjaetd-a-2025-era-clients-name-is-lost-behind-createmcphandlers.md) |  |  | 2026-12-28 |
 | ?178 | [Decide whether @nikovirtala/ledger is promoted to latest](items/e6t20p1g-decide-whether-nikovirtala-ledger-is-promoted-to-latest.md) |  |  | 2026-12-28 |
 | ?180 | [Close the five-minute window in promote.mjs's packument reads](items/qedthxzp-close-the-five-minute-window-in-promote-mjss-packument-reads.md) |  |  | 2026-12-28 |
