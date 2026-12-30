@@ -5,6 +5,7 @@ export default defineConfig({
   entry: {
     cli: "src/kinds/adr/cli.ts",
     "issues-cli": "src/kinds/issues/cli.ts",
+    ark: "src/cli.ts",
   },
   format: "esm",
   platform: "node",
