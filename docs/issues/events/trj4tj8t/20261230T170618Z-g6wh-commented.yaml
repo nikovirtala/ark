@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB3YNE6SKDAPX6R2TK20G6WH
+subject: trj4tj8t
+type: commented
+at: 2026-12-30T17:06:18Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "From ark-package/3.4 (?136): @nikovirtala/ark exports only ./package.json now, so 'export' in the Done when can't mean a package export. It has to be an export of an internal module that the parity test reads from the source or the build."
