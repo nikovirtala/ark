@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB3ZV06YCFH2MNEJGXS6JC8Z
+subject: x7wet808
+type: closed
+at: 2026-12-30T17:26:49Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: Each condition of the Done when is met by the pull request. (1) src/kind-boundaries.test.ts lists the folders under src/kinds and runs for each of them (a test adds a third folder, plan, and holds it to every rule); it fails for a kind module that imports the other kind, a CLI module or an MCP module, each shown once in the pull request's break runs, and also for adr's log.ts importing issues and for a climbing path. (2) packages/ark/package.json exports only ./package.json, and import() of @nikovirtala/ark, /kind, /issues and /issues/kind fails with ERR_PACKAGE_PATH_NOT_EXPORTED, which the test checks in a fresh process. (3) The pull request lists every rule of the four old tests (adr and issues layers.test.ts and kind-isolation.test.ts) next to the part of the new test that holds it. The two parity-text lines of ?127 are plain code now, the setup-lock check no longer needs a library entry, and ADR-0036's scope names the new test.
+data:
+  resolution: done
