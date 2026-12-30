@@ -22,7 +22,8 @@
   "sideEffects": false,
   "bin": {
     "adr": "./dist/cli.js",
-    "issues": "./dist/issues-cli.js"
+    "issues": "./dist/issues-cli.js",
+    "ark": "./dist/ark.js"
   },
   "exports": {
     "./package.json": "./package.json"
