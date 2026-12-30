@@ -228,23 +228,19 @@ function linkFinding(
   }
   // The decision a link names, as the warning reads it: its status, and the decision in force.
   if (t.status !== "found" || t.end.kind !== DECISION_LOG) return null;
-  const found = {
-    status: t.end.state,
-    effective:
-      t.end.standIn === null || t.end.standIn.ended === "cycle"
-        ? null
-        : (t.end.standIn.chain.at(-1) ?? null),
-  };
-  if (rel === "implements" && found.status !== "accepted") {
+  const { state, standIn } = t.end;
+  if (rel === "implements" && state !== "accepted") {
     const source = to.slice(0, to.indexOf(":"));
+    const inForce =
+      state === "superseded" && standIn !== null && standIn.ended !== "cycle"
+        ? standIn.chain.at(-1)
+        : undefined;
     const effective =
-      found.status === "superseded" && found.effective !== null
-        ? `; the decision in force is ${source}:${found.effective}`
-        : "";
+      inForce === undefined ? "" : `; the decision in force is ${source}:${inForce}`;
     return {
       severity: "warning",
       rule: "issue/implements-unaccepted",
-      message: `implements ${to}, which is ${found.status}${effective}`,
+      message: `implements ${to}, which is ${state}${effective}`,
       subject: id,
       event,
     };
