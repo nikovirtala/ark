@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
+| ?136 | [ark-package/3.4 Close the boundaries between the kinds](items/x7wet808-3-4-close-the-boundaries-between-the-kinds.md) | nikovirtala@users.noreply.github.com |  | 2026-12-30 |
 
 ## Ready
 
@@ -61,7 +62,6 @@
 | ?112 | [Record the reviews a change goes through, as an ark kind](items/0t30esh1-record-the-reviews-a-change-goes-through-as-an-ark-kind.md) |  |  | 2026-12-23 |
 | ?113 | [Design the hosted server and how its writes become pull requests](items/bwc2dr9k-design-the-hosted-server-and-how-its-writes-become-pull.md) |  |  | 2026-12-23 |
 | ?115 | [Say when a proposal supersedes a decision that isn't accepted](items/wwnkepxx-say-when-a-proposal-supersedes-a-decision-that-isnt-accepted.md) |  | type:bug | 2026-12-26 |
-| ?136 | [ark-package/3.4 Close the boundaries between the kinds](items/x7wet808-3-4-close-the-boundaries-between-the-kinds.md) |  |  | 2026-12-28 |
 | ?137 | [ark-package/3.5 Add the ark command, with adr and issues as its aliases](items/450mqbdq-3-5-add-the-ark-command-with-adr-and-issues-as-its-aliases.md) |  |  | 2026-12-28 |
 | ?176 | [A 2025-era client's name is lost behind createMcpHandler's stateless leg](items/80wjaetd-a-2025-era-clients-name-is-lost-behind-createmcphandlers.md) |  |  | 2026-12-28 |
 | ?178 | [Decide whether @nikovirtala/ledger is promoted to latest](items/e6t20p1g-decide-whether-nikovirtala-ledger-is-promoted-to-latest.md) |  |  | 2026-12-28 |
