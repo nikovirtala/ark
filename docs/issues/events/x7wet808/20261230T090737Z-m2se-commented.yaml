@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB338Y14723XDJW0C6RMM2SE
+subject: x7wet808
+type: commented
+at: 2026-12-30T09:07:37Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: "From ark-package/3.3 (?135, #189): things that 3.4 changes besides the exports. (1) scripts/parity/setup-lock-child.mjs imports each tool's library through the package's `exports` (`.` for adr, `./issues` for issues in @nikovirtala/ark), to check the hashes in ark-setup.lock against the code that wrote them; with no library entry it needs another way in, e.g. a hidden subcommand. (2) Both kind-isolation tests import their kind entries as built files (dist/kind.js and dist/issues-kind.js) and read what they load; the common test replaces them. (3) issues' test-support/cli.ts and e2e.test.ts resolve `@nikovirtala/ark/package.json` by name, which `./package.json` in exports keeps working. (4) The issues rules in layers.test.ts now look for the relative path ../adr/, and for the package name too; the common test holds both."
