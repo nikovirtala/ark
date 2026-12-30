@@ -7,17 +7,19 @@ import { fileURLToPath } from "node:url";
 
 export const WORKSPACE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-/** Each tool's package directory, relative to the workspace: package.json and the CLI's file (adr's and issues' are ark's, since 3.2 and 3.3). */
+/** Each tool's package directory (and `ark`'s, the command that runs both), relative to the workspace: package.json and the CLI's file (adr's and issues' are ark's, since 3.2 and 3.3). */
 export const PACKAGE_DIRS = Object.freeze({
   adr: "packages/ark",
   issues: "packages/ark",
+  ark: "packages/ark",
   ledger: "packages/ledger",
 });
 
-/** Each tool's CLI, relative to its package directory in the workspace build (the published packages have `dist/cli.js` each). */
+/** Each tool's CLI (and `ark`'s, which runs adr and issues as `ark adr` and `ark issues`), relative to its package directory in the workspace build (the published packages have `dist/cli.js` each). */
 export const CLI_FILES = Object.freeze({
   adr: "dist/cli.js",
   issues: "dist/issues-cli.js",
+  ark: "dist/ark.js",
 });
 
 /** The source files the config keys are read from (help-parse.mjs `configKeys`). */

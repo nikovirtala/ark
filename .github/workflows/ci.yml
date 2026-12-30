@@ -218,7 +218,9 @@ jobs:
   # adr and issues 0.12.0 from npm and the workspace build, side by side on copies of the same
   # repositories, must print, exit and write the same (scripts/parity/, ark-package/1.1). The list
   # is split into shards that each take about as long as the slowest test job; `parity` joins
-  # their results and fails unless together they made every run.
+  # their results and fails unless together they made every run. The whole list runs twice, as the
+  # binaries `adr` and `issues` (via direct) and as `ark adr` and `ark issues` (via ark,
+  # ark-package/3.5), in jobs that run side by side, so a run takes as long as before.
   parity-shard:
     needs: select
     if: needs.select.outputs.parity == 'true'
@@ -231,6 +233,7 @@ jobs:
         # The count is also SHARDS below: change both. 5 shards took about 5 minutes each before
         # the MCP servers were compared (ark-package/1.2); 7 take about as long with them.
         shard: [1, 2, 3, 4, 5, 6, 7]
+        via: [direct, ark]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -251,17 +254,18 @@ jobs:
           cache-dependency-path: scripts/parity/baseline-locks/*.json
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: Compare shard ${{ matrix.shard }} of 7 with the published 0.12.0
+      - name: Compare shard ${{ matrix.shard }} of 7 (via ${{ matrix.via }}) with the published 0.12.0
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: "7"
-        run: pnpm parity --shard "$SHARD/$SHARDS" --results "$RUNNER_TEMP/parity/shard-$SHARD.json" --timings
+          VIA: ${{ matrix.via }}
+        run: pnpm parity --via "$VIA" --shard "$SHARD/$SHARDS" --results "$RUNNER_TEMP/parity/shard-$VIA-$SHARD.json" --timings
       - name: Keep the shard's result
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: parity-shard-${{ matrix.shard }}
-          path: ${{ runner.temp }}/parity/shard-${{ matrix.shard }}.json
+          name: parity-shard-${{ matrix.via }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/parity/shard-${{ matrix.via }}-${{ matrix.shard }}.json
           if-no-files-found: ignore
           # A shard that is run again replaces its result. Archived (the default), the artifact's
           # name is `name`; with `archive: false` it would be the file's (release.yml).

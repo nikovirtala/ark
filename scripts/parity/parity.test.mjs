@@ -17,7 +17,7 @@ import { hermeticEnv } from "./env.mjs";
 import { describeFailure } from "./report.mjs";
 import { prepareRepos } from "./repos.mjs";
 import { planCases, runAll } from "./run.mjs";
-import { resolveSides, WORKSPACE_ROOT } from "./sides.mjs";
+import { candidateSide, resolveSides, WORKSPACE_ROOT } from "./sides.mjs";
 
 const execFileP = promisify(execFile);
 
@@ -170,6 +170,63 @@ describe("a change in the candidate's build is found", () => {
       only("adr", ["show", "zzzzzzzz"]),
     );
     assert.deepEqual(results.filter((r) => !r.equal).map(describeFailure), []);
+  });
+
+  it("runs `node dist/ark.js adr` and `node dist/ark.js issues` via ark, and the binaries directly", async () => {
+    const ark = (root, folder) => join(root, folder, "dist", "ark.js");
+    const root = await candidateSide({ via: "ark" });
+    assert.deepEqual(root.commands, {
+      adr: [process.execPath, ark(WORKSPACE_ROOT, "packages/ark"), "adr"],
+      issues: [process.execPath, ark(WORKSPACE_ROOT, "packages/ark"), "issues"],
+    });
+    const direct = await candidateSide();
+    assert.deepEqual(direct.commands.adr, [
+      process.execPath,
+      join(WORKSPACE_ROOT, "packages/ark/dist/cli.js"),
+    ]);
+    assert.deepEqual(direct.commands.issues, [
+      process.execPath,
+      join(WORKSPACE_ROOT, "packages/ark/dist/issues-cli.js"),
+    ]);
+    const build = await copyBuild(join(work, "commands-ark"));
+    const scope = join(build.dir, "node_modules", "@nikovirtala", "ark", "dist");
+    assert.deepEqual((await build.side("copy via ark", { via: "ark" })).commands, {
+      adr: [process.execPath, join(scope, "ark.js"), "adr"],
+      issues: [process.execPath, join(scope, "ark.js"), "issues"],
+    });
+    assert.deepEqual((await build.side("copy")).commands.adr, [
+      process.execPath,
+      join(scope, "cli.js"),
+    ]);
+    await assert.rejects(build.side("copy", { via: "bogus" }), /via must be one of direct, ark/);
+  });
+
+  it("a copy run as `ark adr` and `ark issues` shows no difference", async () => {
+    const build = await copyBuild(join(work, "same-ark"));
+    const results = await run(
+      { baseline: unchanged, candidate: await build.side("same build via ark", { via: "ark" }) },
+      [...only("adr", ["show", "zzzzzzzz"]), ...only("issues", ["show", "zzzzzzzz"])],
+    );
+    assert.deepEqual(results.filter((r) => !r.equal).map(describeFailure), []);
+  });
+
+  it("a change in adr's code is found when it runs as `ark adr`, and not in issues' commands", async () => {
+    const build = await copyBuild(join(work, "mutated-ark"));
+    await build.change(
+      "adr",
+      `unknown decision ${interp("input.trim()")}`,
+      `unknown decisions ${interp("input.trim()")}`,
+    );
+    const results = await run(
+      { baseline: unchanged, candidate: await build.side("changed via ark", { via: "ark" }) },
+      [...only("adr", ["show", "zzzzzzzz"]), ...only("issues", ["show", "zzzzzzzz"])],
+    );
+    const failed = results
+      .filter((r) => !r.equal)
+      .map(describeFailure)
+      .join("\n");
+    assert.match(failed, /command: adr show zzzzzzzz/);
+    assert.doesNotMatch(failed, /command: issues show/);
   });
 
   it("one word of one message", async () => {

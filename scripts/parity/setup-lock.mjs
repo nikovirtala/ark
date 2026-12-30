@@ -34,7 +34,7 @@ export function setupChecker(adrDir, issuesDir) {
   };
 }
 
-/** The package directories of a side whose commands are `node <pkg>/dist/cli.js`. */
+/** The package directories of a side whose commands are `node <pkg>/dist/<cli>.js [<tool>]` (the script is the commands' second item, whether it is adr's, issues' or ark's). */
 export function packageDirsOf(commands) {
   const dir = (tool) => join(commands[tool][1], "../..");
   return [dir("adr"), dir("issues")];

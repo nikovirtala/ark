@@ -5,7 +5,7 @@ import { execFile } from "node:child_process";
 import { cp, mkdir, readdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { withChecker } from "./sides.mjs";
+import { withChecker, workspaceCommands } from "./sides.mjs";
 import { CLI_FILES, PACKAGE_DIRS, WORKSPACE_ROOT, workspacePath } from "./workspace.mjs";
 
 const run = promisify(execFile);
@@ -21,7 +21,11 @@ const INSTALLED_CLI = Object.freeze({
   issues: "dist/cli.js",
 });
 const WORKSPACE_CLI = Object.freeze({ ledger: "dist/cli.js", ...CLI_FILES });
-/** The built entries of the tools that share a package, in a copy of the workspace build. */
+/**
+ * The built entries of the tools that share a package, in a copy of the workspace build. `ark.js`
+ * is in neither list: it loads both tools' CLIs by `import()`, so listing it would give each tool
+ * the other's files. It holds no tool code, only the dispatch.
+ */
 const ENTRIES = Object.freeze({
   adr: ["cli.js"],
   issues: ["issues-cli.js"],
@@ -61,14 +65,13 @@ function copyOf(dest, scope, folders, clis) {
     JSON.parse(await readFile(join(scope, folders[name], "package.json"), "utf8")).version;
   return {
     dir: dest,
-    /** A Side that runs the copy. */
-    async side(name) {
+    /** A Side that runs the copy; `via: "ark"` runs `ark adr` and `ark issues` (a workspace copy only). */
+    async side(name, { via = "direct" } = {}) {
       return withChecker({
         name,
-        commands: {
-          adr: [process.execPath, join(scope, folders.adr, clis.adr)],
-          issues: [process.execPath, join(scope, folders.issues, clis.issues)],
-        },
+        commands: workspaceCommands(via, (tool) =>
+          join(scope, folders[tool === "ark" ? "adr" : tool], clis[tool]),
+        ),
         versions: {
           adr: await version("adr"),
           issues: await version("issues"),
