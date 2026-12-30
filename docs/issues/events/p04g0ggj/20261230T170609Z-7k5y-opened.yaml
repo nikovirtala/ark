@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB3YN55BGBASEF1BGF707K5Y
+subject: p04g0ggj
+type: opened
+at: 2026-12-30T17:06:09Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  title: Stop packing dist/types in @nikovirtala/ark
+  template: task
+  template_version: 1

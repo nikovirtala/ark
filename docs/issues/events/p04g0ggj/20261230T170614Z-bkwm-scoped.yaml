@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB3YNAA5S6ZSSYCRFB99BKWM
+subject: p04g0ggj
+type: scoped
+at: 2026-12-30T17:06:14Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/ark/package.json
+    - packages/ark/tsconfig.json
