@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB3XH7AVEPCDBY5Z6SFHEWZ3
+subject: 450mqbdq
+type: closed
+at: 2026-12-30T16:46:31Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Condition 1: scripts/parity compares adr, ark adr, issues and ark issues with 0.12.0 (pnpm parity, and pnpm parity --via ark, in CI as 14 shard jobs); no run differs, the version included, since ark prints the one version of the package. Condition 2: ark with an unknown command exits 2 and names adr, issues and help, in text and as ark-error/v1 with --json (packages/ark/src/cli.test.ts). Condition 3: adr's start time is unchanged: medians over 25 alternating runs of main and the branch are 83.4 and 83.0 ms for adr --version, 371.8 and 372.2 ms for adr list (numbers in pull request 192)."
+data:
+  resolution: done
