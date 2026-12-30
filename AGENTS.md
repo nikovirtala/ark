@@ -93,14 +93,29 @@ CI can run one package's tests in several jobs: `scripts/test-shards.mjs` holds 
 
 ## Review findings
 
-ark tracks its open work in `docs/issues/` with its own `issues` tool (`pnpm exec issues` after `pnpm build`). Code reviews use it for findings that don't block:
+Every review of a pull request follows the `code-review` skill (see "Generic skills"), and ends in a file in `docs/reviews/`: `docs/reviews/<date>-pr-<number>.md`, written as that skill's `references/review-file.md` describes. A tiny change and a review that finds nothing get one too. The main agent writes it and pushes it to the pull request's branch, whoever reviewed, alone in its commit, with the message `docs(reviews): review pull request <number>`, and waits for CI on that commit. A commit that only adds a review file runs lint and the log checks, builds nothing and runs no tests (`scripts/check-commit.sh` treats it as Markdown, and CI selects no package for it), so it doesn't reopen the checks of "Before marking ready for review". After a rebase, the skill says how to tell whether the review still holds. The folder holds other forms too (a design review, four reports written after their merges), which `docs/reviews/README.md` tells apart from a code review file by the front matter `schema: code-review/v1`. An unfixed security weakness goes to the owner in chat, and never into the review file or an issue.
 
-- High and medium findings block the review and are fixed in the pull request.
-- Fix a low finding in the pull request only when it's a one-line change to code the pull request already touches. Otherwise the reviewer files it as an issue in the same pull request, with the evidence, scope globs on the affected files, a Done when, and a `relates-to` link to the issue the pull request works on.
+ark tracks its open work in `docs/issues/` with its own `issues` tool (`pnpm exec issues` after `pnpm build`). Code reviews use it for findings that don't block. The skill's names and ark's severities map like this:
+
+| Skill | ark | What happens |
+| --- | --- | --- |
+| must fix | high, medium | Blocks the review. Fixed in the pull request. |
+| minor | low | Fixed in the pull request only when it's a one-line change to code the pull request already touches. Otherwise filed as an issue. |
+| older than this change | any severity | The base does it too. Filed as an issue, or commented on the issue that has it. |
+
+The review file names each finding's skill class and adds ark's severity in brackets, for example `must fix (high)`. The tier of the skill (low, medium, high) is the risk of the whole change, and is not a finding's severity.
+
+- A finding that is filed gets an issue in the same pull request, with the evidence, scope globs on the affected files, a Done when, and a `relates-to` link to the issue the pull request works on.
 - Before filing, look for an existing issue (`issues for <path>`, and `issues search` once it exists). Comment on it instead of filing a duplicate.
 - Agents file with `ARK_AGENT` set and `ARK_ON_BEHALF_OF` naming the person they act for.
-- List the filed issues in the PR description under "Filed for later".
+- List the filed issues in the pull request description under "Filed for later", and in the review file under the finding.
 - Design reviews don't file issues. Their low findings are fixed in the design.
+
+Where the skill and ark can't both be followed, ark's rule holds:
+
+- **Who files.** The skill sends findings older than the change to the author to open. In ark the main agent files them, as it pushes the review file, in a commit before the review file. A commit that only adds issue records is one that the skill says doesn't reopen the review. The author fixes the must-fix findings, as in the skill.
+- **How many minor findings.** The skill reports three at most. ark keeps that: the main agent keeps the three worth the author's time, and what it drops is not filed. What it reports follows the table above.
+- **Fixing a minor one.** The skill leaves the choice to the author. ark's one-line rule decides it.
 
 ## Generic skills
 
@@ -111,6 +126,7 @@ These skills are read where they live, in [nikovirtala/skills](https://github.co
 | design-docs | `design-docs/SKILL.md` | Designing a change: a problem whose solution isn't obvious |
 | plan-work | `plan-work/SKILL.md` | Turning a design into phases and tasks, recorded as issues |
 | documentation | `documentation/SKILL.md` | Writing or reviewing pages under `docs/` |
+| code-review | `code-review/SKILL.md` | Reviewing a pull request, branch or diff, or judging whether a change is ready to merge. Every review of a pull request ends in a file in `docs/reviews/` |
 | coding-agent-feature-prompts | `coding-agent-feature-prompts/SKILL.md` | Choosing the next feature and writing the prompt for a coding agent |
 
 Architecture decisions in this repository are managed by adr: if your agent doesn't load skills, read .kiro/skills/adr/SKILL.md before changing architecture, and follow it.
