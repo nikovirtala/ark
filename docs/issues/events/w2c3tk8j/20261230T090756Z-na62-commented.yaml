@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB339GZDMNT2TZP0MJQYNA62
+subject: w2c3tk8j
+type: commented
+at: 2026-12-30T09:07:56Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  text: 'From ark-package/3.3 (?135, #189): scripts/parity/build-copy.mjs finds a tool''s built files by following the `from "./x.js"` and `import("./x.js")` links from the tool''s entries (filesOfTool), and the mutation tests that change ledger''s code look in packages/ledger''s dist. Once ledger is bundled, its code sits in chunks that every entry of ark loads, so a text of ledger is in files of both tools and the packed package, and the comparison''s choice of "the tool that its name says" for a ledger mutation has to be made again.'
