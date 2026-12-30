@@ -1,25 +1,41 @@
-// Run by setup-lock.mjs in a repository, with one side's own adr and issues packages: checks every
-// hash that the setup's locks (ark-setup.lock and the clone's .git/ark/setup.json) record against
-// the piece it stands for, as it is in the work tree now. Prints a JSON list of
-// { lock, id, hash, result } where result is "ok", "wrong" or "no such piece".
+// Run by setup-lock.mjs in a repository, with one side's own packages: checks every hash that the
+// setup's locks (ark-setup.lock and the clone's .git/ark/setup.json) record against the piece it
+// stands for, as it is in the work tree now. Prints a JSON list of { lock, id, hash, result } where
+// result is "ok", "wrong" or "no such piece".
 //
 //   node setup-lock-child.mjs <adr package dir> <issues package dir>
+//
+// The pieces come from ledger's setup code (`toolSetup`), which a tool's package only calls, so the
+// check loads ledger as the side has it and no tool entry: the 0.12.0 packages export a library and
+// @nikovirtala/ark exports only ./package.json, and this works for both. A tool's log is opened
+// with a placeholder kind that has the tool's name and default root; `toolSetup` reads the tool's
+// config, root and tree from the log, never its kind.
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [adrDir, issuesDir] = process.argv.slice(2);
-// A tool's library entry is its package's `.`, or `./issues` where issues is part of @nikovirtala/ark.
-const lib = async (dir, tool) => {
-  const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
-  const key = manifest.name === "@nikovirtala/ark" && tool === "issues" ? "./issues" : ".";
-  return import(pathToFileURL(join(dir, manifest.exports[key].default)).href);
-};
+const [adrDir] = process.argv.slice(2);
 const ledgerEntry = createRequire(join(adrDir, "package.json")).resolve("@nikovirtala/ledger");
 const ledger = await import(pathToFileURL(ledgerEntry).href);
-const adr = await lib(adrDir, "adr");
-const issues = await lib(issuesDir, "issues");
+
+/** A kind that only names the tool and its default root, enough for `openToolLog`. */
+const placeholderKind = (tool) =>
+  ledger.defineKind({
+    name: tool,
+    schema: `${tool}/v1`,
+    states: ["open"],
+    events: {
+      created: ledger.eventType()({ data: { type: "object" }, allowedIn: [], to: "open" }),
+    },
+    initial: "created",
+    reduce: () => ({}),
+    project: () => ({}),
+    body: "none",
+    layout: { bodies: null, events: "events" },
+    defaultRoot: ledger.ARK_TOOLS.find((t) => t.tool === tool).defaultRoot,
+    options: undefined,
+  });
 
 const encoder = new TextEncoder();
 const JSON_WIDTH = 100;
@@ -75,13 +91,10 @@ function ownedHash(piece, bytes) {
 }
 
 const pieces = new Map();
-for (const [tool, open] of [
-  ["adr", adr.openDecisionLog],
-  ["issues", issues.openIssueLog],
-]) {
+for (const tool of ["adr", "issues"]) {
   let log;
   try {
-    log = await open({ cwd: process.cwd() });
+    log = await ledger.openToolLog({ cwd: process.cwd(), tool, kind: placeholderKind(tool) });
   } catch {
     continue;
   }
