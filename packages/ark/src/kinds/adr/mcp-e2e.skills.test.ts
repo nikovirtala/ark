@@ -1,12 +1,11 @@
 /**
  * End to end: the BUILT `adr mcp`, spawned over real stdio, serves its skill through the MCP Skills
  * extension (SEP-2640): a v2 client lists it and reads it with the SDK's digest, size and
- * frontmatter checks, and the text equals what the built package's `init --skill` writes. A 1.x
- * client (the 2025 era) reads the same text as an ordinary resource.
+ * frontmatter checks, and the text equals what the built package's `init --skill` writes, which is
+ * the source's `SKILL_MD`. A 1.x client (the 2025 era) reads the same text as an ordinary resource.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -15,6 +14,7 @@ import { StdioClientTransport as V1Stdio } from "@modelcontextprotocol/sdk/clien
 import type { TempRepo } from "@nikovirtala/ledger/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pkg from "../../../package.json" with { type: "json" };
+import { SKILL_MD } from "./skill.js";
 import { CLI, cliRepo, requireBuilt, runAdr } from "./test-support/cli.js";
 import { cliEnv } from "./test-support/decision-arbs.js";
 
@@ -31,9 +31,10 @@ describe("adr mcp serves its skill (built)", () => {
     r = await cliRepo({ "adr.toml": '[log]\nindex = "committed"\n' });
     const init = runAdr(r, ["init", "--skill", "--commit"]);
     expect(init.status, init.stderr).toBe(0);
-    // The skill text of the built package, not of the sources the test runs from.
-    const dist = requireBuilt(join(CLI, "..", "index.js"));
-    built = ((await import(pathToFileURL(dist).href)) as { SKILL_MD: string }).SKILL_MD;
+    // The skill text of the built package: what its `init --skill` wrote, which is the text of the
+    // sources too (the built package has no library entry to import it from).
+    built = await readFile(join(r.root, ".claude/skills/adr/SKILL.md"), "utf8");
+    expect(built).toBe(SKILL_MD);
   }, TIMEOUT);
 
   afterAll(async () => {
