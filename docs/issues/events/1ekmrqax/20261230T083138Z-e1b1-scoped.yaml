@@ -1,0 +1,19 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB31726FW3X6KCC3S5J6E1B1
+subject: 1ekmrqax
+type: scoped
+at: 2026-12-30T08:31:38Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+data:
+  set:
+    - packages/*/README.md
+    - packages/ark/src/kinds/*/README.md
+    - packages/ark/src/kinds/*/init.ts
+    - packages/ledger/src/surfaces/tool-init.ts
