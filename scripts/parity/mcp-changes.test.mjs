@@ -109,11 +109,7 @@ describe("a change in what a client sees is found", () => {
   it("the server's version", async () => {
     await suite.different(
       (b) =>
-        b.change(
-          "adr",
-          'name: "adr",\n\t\tversion: o.version,',
-          'name: "adr",\n\t\tversion: "9.9.9",',
-        ),
+        b.change("adr", "...spec,\n\t\tversion: o.version,", '...spec,\n\t\tversion: "9.9.9",'),
       lists("adr"),
       [/^-.*"version": "<version of adr>"$/m, /^\+.*"version": "9\.9\.9"$/m],
     );
@@ -187,7 +183,7 @@ describe("a change in what a client's calls do is found", () => {
       (b) =>
         b.change(
           "adr",
-          raw`o.stderr.write("adr: warning: adr_accept refuses agents while [policy] accept_requires_human is true\n")`,
+          raw`warnings.push("adr: warning: adr_accept refuses agents while [policy] accept_requires_human is true\n")`,
           "void 0",
         ),
       [/^adr mcp: accept, reject, .* under accept_requires_human = true, mcp_can_decide = true$/],
