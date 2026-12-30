@@ -23,8 +23,8 @@ const INSTALLED_CLI = Object.freeze({
 const WORKSPACE_CLI = Object.freeze({ ledger: "dist/cli.js", ...CLI_FILES });
 /** The built entries of the tools that share a package, in a copy of the workspace build. */
 const ENTRIES = Object.freeze({
-  adr: ["cli.js", "index.js", "kind.js"],
-  issues: ["issues-cli.js", "issues-index.js", "issues-kind.js"],
+  adr: ["cli.js"],
+  issues: ["issues-cli.js"],
 });
 
 /** The files a built file loads from the same folder, by `from "./x.js"` or `import("./x.js")`. */

@@ -254,24 +254,7 @@ Support as listed in the [MCP Skills extension's implementations](https://github
 
 ## Library
 
-The CLI is a thin layer over the library, and the MCP server uses the same functions and returns the same JSON documents.
-
-```ts
-import { listDecisions, openDecisionLog, readDecisions, showDecision, verifyDecisions } from "@nikovirtala/adr";
-
-const log = await openDecisionLog({ cwd: process.cwd() });
-const read = await readDecisions(log);
-const { decisions } = listDecisions(read, { status: ["accepted"] });
-const findings = await verifyDecisions(log, { type: "full" });
-```
-
-`initDecisionLog`, `proposeDecision`, `acceptDecision`, `rejectDecision`, `withdrawDecision`, `deprecateDecision`, `supersedeDecision`, `noteDecision`, `linkDecision`, `scopeDecision` and `followScopeRenames` write, `decisionsFor` answers `adr for`, `resolveDecision` turns an id or number into an id, and `stateHeader` gives the header `show` prints. `searchDecisions` answers `adr search`, `listTemplates` lists the usable templates (`adr-templates/v1`), `updateDraft` replaces sections of a proposed draft, `sourcesNote` gives the local-only note, and `SKILL_MD` is the agent skill. `indexDecisionLog` and `renderDecisionIndex` regenerate or render the index, and `installDecisionHooks`, `uninstallDecisionHooks`, `printDecisionHooks`, `runPreCommitHook` and `addHookTrailers` are the hook commands.
-
-`@nikovirtala/adr/kind` exports only the decision kind (`adrKind`, made with ledger's `defineKind`) and its types, without any CLI code, for tools that fold decision logs themselves, such as issues linking to decisions:
-
-```ts
-import { adrKind } from "@nikovirtala/adr/kind";
-```
+The CLI and the MCP server are thin layers over one set of functions in this folder, and they print the same JSON documents. The package `@nikovirtala/ark` exports no library entry and no kind subpath ([ADR-0036](../../../../../docs/adr/decisions/xg56zcmw-keep-each-kind-apart-from-cli-and-mcp-code-inside-the-ark.md)): it exports only `./package.json`, and importing anything else fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. The library entries `@nikovirtala/adr` and `@nikovirtala/adr/kind` belong to the 0.12.0 release on npm.
 
 ## Not yet included
 

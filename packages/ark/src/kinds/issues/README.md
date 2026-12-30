@@ -344,21 +344,4 @@ adr's pointer line names another path, so both can sit in one `AGENTS.md`. With 
 
 ## Library
 
-The CLI is a thin layer over the library, and the MCP server uses the same functions and returns the same JSON documents.
-
-```ts
-import { closeIssue, listIssues, openIssueLog, readIssues, readyIssues, verifyIssues } from "@nikovirtala/issues";
-
-const log = await openIssueLog({ cwd: process.cwd() });
-const read = await readIssues(log);
-const { issues } = readyIssues(read, { labels: ["type:bug"] });
-const findings = await verifyIssues(log, { type: "full" });
-```
-
-`initIssueLog`, `openIssue`, `editIssue`, `startIssue`, `stopIssue`, `closeIssue`, `reopenIssue`, `assignIssue`, `labelIssue`, `scopeIssue`, `commentIssue`, `linkIssue` and `unlinkIssue` write; `listIssues`, `showIssue`, `readyIssues`, `searchIssues`, `issuesFor`, `issueCommits` and `listTemplates` (`issues-templates/v1`) read; `renderIssueIndexText` renders the index table of a read; `resolveIssue` and `resolveTarget` turn arguments into ids; `setCurrentIssue`, `readCurrentIssue` and `clearCurrentIssue` manage the current issue; `stateHeader` gives the header `show` prints; `SKILL_MD` is the skill text `init --skill` writes.
-
-`@nikovirtala/issues/kind` exports only the issue kind (`issueKind`, made with ledger's `defineKind`), its relation graph (`issueGraph`) and their types, without any CLI code, for tools that fold issue logs themselves:
-
-```ts
-import { issueKind } from "@nikovirtala/issues/kind";
-```
+The CLI and the MCP server are thin layers over one set of functions in this folder, and they print the same JSON documents. The package `@nikovirtala/ark` exports no library entry and no kind subpath ([ADR-0036](../../../../../docs/adr/decisions/xg56zcmw-keep-each-kind-apart-from-cli-and-mcp-code-inside-the-ark.md)): it exports only `./package.json`, and importing anything else fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. The library entries `@nikovirtala/issues` and `@nikovirtala/issues/kind` belong to the 0.12.0 release on npm.
