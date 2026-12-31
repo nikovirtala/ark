@@ -112,6 +112,9 @@ export function runArkCli(
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
+/** A registry address that refuses every connection, for the tests that don't test the check. */
+export const NO_REGISTRY = "http://127.0.0.1:1";
+
 /** The environment to spawn a process on `repo` with: the repo's, and no agent unless `env` says. */
 export function spawnEnv(repo: Repo, env: NodeJS.ProcessEnv = {}): Record<string, string> {
   const merged: NodeJS.ProcessEnv = {
@@ -121,6 +124,8 @@ export function spawnEnv(repo: Repo, env: NodeJS.ProcessEnv = {}): Record<string
     ARK_ON_BEHALF_OF: undefined,
     VISUAL: undefined,
     EDITOR: undefined,
+    // Nothing a test starts asks the real registry: a closed port answers at once.
+    ARK_REGISTRY_URL: NO_REGISTRY,
     ...env,
   };
   return Object.fromEntries(
@@ -194,6 +199,7 @@ export async function connect(repo: Repo, o: ConnectOptions = {}): Promise<Conne
             fallbackAgent: fallbackAgentFromEnv(caller),
             gitEnv,
             warnings: sink,
+            versionCheck: false,
           })
         ).server,
     );
@@ -217,6 +223,7 @@ export async function connect(repo: Repo, o: ConnectOptions = {}): Promise<Conne
     version,
     stderr: sink,
     transport: serverSide,
+    versionCheck: false,
   });
   // A server that fails to start rejects `served` before the client has anything to connect to.
   await Promise.race([client.connect(clientSide), served]);
