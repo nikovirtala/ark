@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, posix, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
+import { MCP_SOURCE, mcpSources, sourcesOf } from "./test-support/built-sources.js";
 
 // One test holds ADR-0036 and ARK-20 for every directory under src/kinds, whatever its name: a kind
 // is a directory, and a new one is covered the moment it exists. The rules, for the files of one
@@ -660,9 +661,12 @@ registerHooks({
 process.on("exit", () => process.stderr.write("\\nRESOLVED " + JSON.stringify(urls) + "\\n"));
 `)}`;
 
-/** The files and every URL resolved by `node <entry> --version`, and the sources of those files. */
-function loadedBy(entry: string): { files: string[]; urls: string[]; sources: string[] } {
-  const out = spawnSync(process.execPath, ["--import", RECORDER, entry, "--version"], {
+/** The files and every URL resolved by `node <entry> <args>`, and the sources of those files. */
+function loadedBy(
+  entry: string,
+  args: readonly string[] = ["--version"],
+): { files: string[]; urls: string[]; sources: string[] } {
+  const out = spawnSync(process.execPath, ["--import", RECORDER, entry, ...args], {
     encoding: "utf8",
   });
   expect(out.status, out.stderr).toBe(0);
@@ -673,24 +677,18 @@ function loadedBy(entry: string): { files: string[]; urls: string[]; sources: st
     ),
   ];
   // The built chunks have hashed names; their source maps say which of the sources are in them.
-  const sources = files
-    .filter((f) => f.startsWith(join(PACKAGE, "dist")))
-    .flatMap((f) => {
-      try {
-        const map = JSON.parse(readFileSync(`${f}.map`, "utf8")) as { sources: string[] };
-        return map.sources.map((s) => posix.normalize(s));
-      } catch {
-        return [];
-      }
-    });
+  const sources = sourcesOf(files.filter((f) => f.startsWith(join(PACKAGE, "dist"))));
   return { files, urls, sources };
 }
 
 describe("the built CLIs (f)", () => {
-  const LEDGER_MCP = built("../ledger/dist/mcp.js");
-  const noMcp = (r: { files: string[]; urls: string[] }) => {
-    expect(r.files).not.toContain(LEDGER_MCP);
-    expect(r.urls.filter((u) => u.includes("/@modelcontextprotocol/"))).toEqual([]);
+  // ledger is bundled into dist/, so MCP code is no longer a file of ledger's: it is a chunk of
+  // ark's, found by its sources, and the SDK and ajv (a dependency of ledger's MCP code) by URL.
+  const noMcp = (r: { files: string[]; urls: string[]; sources: string[] }) => {
+    expect(r.urls.filter((u) => /\/node_modules\/(?:@modelcontextprotocol|ajv)\//.test(u))).toEqual(
+      [],
+    );
+    expect(mcpSources(r.sources)).toEqual([]);
   };
 
   it("`adr --version` loads no MCP code and none of issues'", () => {
@@ -712,6 +710,78 @@ describe("the built CLIs (f)", () => {
     // What it loads of adr is the kind, which link-kinds.ts names.
     expect(r.sources).toContain("../src/kinds/adr/kind.ts");
   });
+
+  it.each([
+    [["--version"]],
+    [["help", "mcp"]],
+    [["adr", "--version"]],
+    [["issues", "--version"]],
+  ] as const)("`ark %s` loads no MCP code", (args) => {
+    const entry = built("dist/ark.js");
+    const r = loadedBy(entry, args);
+    expect(r.files).toContain(entry);
+    noMcp(r);
+  });
+
+  it("has MCP code to look for: each kind of MCP source is in a chunk of dist", () => {
+    // A check that finds nothing because the maps name no MCP source would pass for the wrong reason.
+    const dist = join(PACKAGE, "dist");
+    const all = readdirSync(dist)
+      .filter((f) => f.endsWith(".js.map"))
+      .flatMap(
+        (f) => (JSON.parse(readFileSync(join(dist, f), "utf8")) as { sources: string[] }).sources,
+      )
+      .map((s) => posix.normalize(s));
+    for (const re of MCP_SOURCE)
+      expect(
+        all.some((s) => re.test(s)),
+        String(re),
+      ).toBe(true);
+  });
+});
+
+// ledger is private and bundled: no built file imports it, and the manifest doesn't need it.
+describe("ledger is bundled into the package", () => {
+  const dist = join(PACKAGE, "dist");
+  const bundles = readdirSync(dist).filter((f) => f.endsWith(".js"));
+
+  it("is imported by no file of dist", () => {
+    expect(bundles.length).toBeGreaterThan(5);
+    const importing = bundles.filter((f) =>
+      [...readFileSync(join(dist, f), "utf8").matchAll(SPECIFIER)].some((m) =>
+        (m[2] ?? m[3] ?? "").startsWith("@nikovirtala/ledger"),
+      ),
+    );
+    expect(importing).toEqual([]);
+  });
+
+  it("holds ledger's code in the bundles, its CLI, MCP and core", () => {
+    const text = bundles.map((f) => readFileSync(join(dist, f), "utf8")).join("\n");
+    expect(text).toContain("function runCli(");
+    expect(text).toContain("function createMcpServer(");
+    expect(text).toContain('Symbol.for("@nikovirtala/ledger/kind")');
+  });
+
+  it("imports only what package.json lists as a dependency", () => {
+    const manifest = JSON.parse(readFileSync(join(PACKAGE, "package.json"), "utf8")) as {
+      dependencies: Record<string, string>;
+    };
+    const names = new Set<string>();
+    for (const f of bundles) {
+      for (const m of readFileSync(join(dist, f), "utf8").matchAll(SPECIFIER)) {
+        const spec = m[2] ?? m[3] ?? "";
+        // Strings of the code that follow `from` or `import` are no package names: they have spaces.
+        if (!/^(?:@[\w.-]+\/)?[\w.-]+(?:\/[\w./-]+)?$/.test(spec) || spec.startsWith("node:"))
+          continue;
+        if (spec.startsWith(".")) continue;
+        names.add(
+          spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : (spec.split("/")[0] ?? ""),
+        );
+      }
+    }
+    expect([...names].sort()).toEqual(Object.keys(manifest.dependencies).sort());
+    expect(Object.keys(manifest.dependencies)).not.toContain("@nikovirtala/ledger");
+  });
 });
 
 // g. The package exports only ./package.json.
@@ -721,6 +791,13 @@ describe("the package exports (g)", () => {
       exports: unknown;
     };
     expect(manifest.exports).toEqual({ "./package.json": "./package.json" });
+  });
+
+  it("packs the bundles and their source maps, and no declarations (nothing resolves them)", () => {
+    const manifest = JSON.parse(readFileSync(join(PACKAGE, "package.json"), "utf8")) as {
+      files: string[];
+    };
+    expect(manifest.files).toEqual(["dist/*.js", "dist/*.js.map"]);
   });
 
   /** What `import(spec)` does in a fresh process in the package's folder, where its name resolves to itself. */
