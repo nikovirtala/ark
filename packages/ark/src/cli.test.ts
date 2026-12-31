@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createTempRepo } from "@nikovirtala/ledger/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { mcpSources, sourcesOf } from "./test-support/built-sources.js";
 
 // `ark` runs the built dist/ark.js, as `adr` and `issues` run theirs: what a user gets is tested,
 // and `pnpm build` comes first (the other CLI tests of this package say the same).
@@ -11,6 +12,7 @@ const dist = (name: string) => fileURLToPath(new URL(`../dist/${name}`, import.m
 const ARK = dist("ark.js");
 const ADR = dist("cli.js");
 const ISSUES = dist("issues-cli.js");
+const DIST = realpathSync(dist(""));
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 
 interface Run {
@@ -266,11 +268,13 @@ function resolvedBy(script: string, args: readonly string[]): string[] {
 }
 
 describe("what ark loads", () => {
-  const LEDGER_MCP = realpathSync(dist("../../ledger/dist/mcp.js"));
+  // ledger is bundled into dist/, so its MCP code is a chunk of ark's: found by the chunk's sources.
   const noMcp = (files: readonly string[]) => {
-    expect(files).not.toContain(LEDGER_MCP);
+    expect(files.filter((f) => /\/node_modules\/(?:@modelcontextprotocol|ajv)\//.test(f))).toEqual(
+      [],
+    );
     expect(files.filter((f) => f.includes("/@modelcontextprotocol/"))).toEqual([]);
-    expect(files.filter((f) => /\/mcp[-.]/.test(f.slice(f.lastIndexOf("/"))))).toEqual([]);
+    expect(mcpSources(sourcesOf(files.filter((f) => f.startsWith(DIST))))).toEqual([]);
   };
   /** The files of `script` that hold the code of a kind's CLI (its `adrCli` or `issuesCli`). */
   const holding = (files: readonly string[], text: string) =>
