@@ -273,12 +273,59 @@ describe("the text of links", () => {
     );
   });
 
-  it("reads a fact that both records state once", () => {
-    const text = linksText([
-      found({ relation: "supersedes" }),
-      found({ direction: "backward", relation: "superseded-by" }),
-    ]);
-    expect(text.match(/supersedes/g)).toHaveLength(1);
+  it("reads a fact that both records state once, whichever record shown", () => {
+    const forward = found({ relation: "superseded-by", display: "ADR-0036", title: "New" });
+    const backward = found({
+      direction: "backward",
+      relation: "supersedes",
+      display: "ADR-0036",
+      title: "New",
+    });
+    expect(linksText([forward, backward])).toBe(
+      "Links:\n  superseded-by  ADR-0036 New (accepted)\n",
+    );
+    const a = found({ relation: "supersedes", display: "ADR-0006", title: "Old" });
+    const b = found({
+      direction: "backward",
+      relation: "superseded-by",
+      display: "ADR-0006",
+      title: "Old",
+    });
+    expect(linksText([a, b])).toBe("Links:\n  supersedes  ADR-0006 Old (accepted)\n");
+    // Another record's link of the same kind is another fact.
+    expect(
+      linksText([forward, { ...backward, id: "other", display: "ADR-0037" }]).split("\n"),
+    ).toHaveLength(4);
+  });
+
+  it("points at a stand-in unless it is the record shown", () => {
+    const standIn = (id: string, display: string) => ({
+      kind: "adr",
+      source: null,
+      id,
+      display,
+      title: "T",
+      state: "accepted",
+      resolution: null,
+    });
+    // C supersedes B, which an earlier A was superseded by: from C, A's stand-in is C itself.
+    const self = found({ relation: "supersedes", display: "A", stand_in: standIn("c", "C") });
+    expect(linksText([self], { kind: "adr", id: "c" })).toBe(
+      "Links:\n  supersedes  A Title (accepted)\n",
+    );
+    // Shown from B, the same link still says that C stands for A.
+    const third = linksText([self], { kind: "adr", id: "b" });
+    expect(third).toBe("Links:\n  supersedes  A Title (accepted) → C (accepted)\n");
+    expect(linksText([self])).toBe(third);
+    // A record of another kind or a source with the same id isn't the record shown.
+    expect(linksText([self], { kind: "issues", id: "c" })).toContain("→ C");
+    const foreign = found({
+      relation: "supersedes",
+      stand_in: { ...standIn("c", "C"), source: "other" },
+    });
+    expect(linksText([foreign], { kind: "adr", id: "c" })).toContain("→ C");
+    // The data keeps it either way.
+    expect(self.stand_in).toEqual(standIn("c", "C"));
   });
 
   it("puts the links after the kind's text, which keeps its place at the top", () => {

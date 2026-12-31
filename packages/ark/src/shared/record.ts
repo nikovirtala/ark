@@ -331,22 +331,43 @@ export function relationWords(l: RecordLink): string {
   return BACKWARD[l.relation] ?? `${l.relation} (incoming)`;
 }
 
+/** Relations that two records state of each other: one fact, whichever record's log holds it. */
+const MIRROR: Readonly<Record<string, string>> = {
+  supersedes: "superseded-by",
+  "superseded-by": "supersedes",
+};
+
+/** The fact a link states of the record shown, `relation` and other end, whichever side states it. */
+function factKey(l: RecordLink): string {
+  const relation = l.direction === "backward" ? (MIRROR[l.relation] ?? null) : l.relation;
+  const direction = relation === null ? l.direction : "forward";
+  return [direction, relation ?? l.relation, l.kind, l.source, l.id].join("\0");
+}
+
+/** The record a text is of, so a link's stand-in that is that record isn't pointed at again. */
+export interface RecordSelf {
+  readonly kind: string;
+  readonly id: string;
+}
+
 /** One link's other end, as a line of text: `?118 Title (open)`, and the record that stands for it. */
-function endText(l: RecordLink): string {
+function endText(l: RecordLink, self?: RecordSelf): string {
   const name = l.source === null ? l.id : `${l.source}:${l.id}`;
   if (l.status !== "found") return `${l.display ?? name} (${l.status})`;
   const state = [l.state, l.resolution].filter((x) => x !== null && x !== "").join(", ");
   const head = [l.display ?? name, l.title].filter((x) => x !== null && x !== "").join(" ");
   const keeps = Object.entries(l.keeps).map(([k, v]) => `${k} ${String(v)}`);
+  const s = l.stand_in;
   const stand =
-    l.stand_in === undefined
+    s === undefined ||
+    (self !== undefined && s.source === null && s.kind === self.kind && s.id === self.id)
       ? ""
-      : ` → ${l.stand_in.display ?? l.stand_in.id}${l.stand_in.state === null ? "" : ` (${l.stand_in.state})`}`;
+      : ` → ${s.display ?? s.id}${s.state === null ? "" : ` (${s.state})`}`;
   return `${head} (${state})${keeps.length === 0 ? "" : ` [${keeps.join(", ")}]`}${stand}`;
 }
 
 /** The `Links:` block of a record's text: one line per link, both directions; `""` when it has none. */
-export function linksText(links: readonly RecordLink[]): string {
+export function linksText(links: readonly RecordLink[], self?: RecordSelf): string {
   if (links.length === 0) return "";
   const words = links.map(relationWords);
   const width = Math.max(...words.map((w) => w.length));
@@ -354,10 +375,10 @@ export function linksText(links: readonly RecordLink[]): string {
   const seen = new Set<string>();
   const lines: string[] = [];
   links.forEach((l, i) => {
-    const key = [words[i], l.kind, l.source, l.id].join("\0");
+    const key = factKey(l);
     if (seen.has(key)) return;
     seen.add(key);
-    lines.push(`  ${(words[i] ?? "").padEnd(width)}  ${endText(l)}`);
+    lines.push(`  ${(words[i] ?? "").padEnd(width)}  ${endText(l, self)}`);
   });
   return `Links:\n${lines.join("\n")}\n`;
 }
@@ -366,8 +387,12 @@ export function linksText(links: readonly RecordLink[]): string {
  * A record's text: what its kind prints, which leads with the state header, then its links. Never
  * puts anything in front of the header, so SUPERSEDED, DUPLICATE, BLOCKED or CLOSED is read first.
  */
-export function recordText(kindText: string, links: readonly RecordLink[]): string {
-  const block = linksText(links);
+export function recordText(
+  kindText: string,
+  links: readonly RecordLink[],
+  self?: RecordSelf,
+): string {
+  const block = linksText(links, self);
   const body = kindText.endsWith("\n") ? kindText : `${kindText}\n`;
   return block === "" ? body : `${body}\n${block}`;
 }
