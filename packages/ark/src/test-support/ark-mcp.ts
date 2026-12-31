@@ -199,7 +199,6 @@ export async function connect(repo: Repo, o: ConnectOptions = {}): Promise<Conne
             fallbackAgent: fallbackAgentFromEnv(caller),
             gitEnv,
             warnings: sink,
-            versionCheck: false,
           })
         ).server,
     );

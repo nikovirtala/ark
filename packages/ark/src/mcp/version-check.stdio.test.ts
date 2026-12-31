@@ -85,6 +85,17 @@ describe("ark mcp over stdio", { timeout: 60_000 }, () => {
     expect(c.stderr()).toBe("");
   });
 
+  it("says nothing with ARK_REGISTRY_URL=off, and the registry it would have asked sees nothing", async () => {
+    const r = await repo();
+    const reg = await registry(tags("99.0.0"));
+    // `off` is no address, so the registry is only here to show that nothing else reaches it.
+    const c = await over(r, "off");
+    const answer = await listUntilNoted(c, 500);
+    expect(text(answer)).not.toContain("Note:");
+    expect(reg.requests).toHaveLength(0);
+    expect(c.stderr()).toBe("");
+  });
+
   it("says nothing and serves at once when the registry is unreachable", async () => {
     const r = await repo();
     const started = performance.now();
