@@ -145,6 +145,12 @@ anchor_exclude = ["docs/**"]
     expect(fails(source("adr", "adr"))).toBe(
       `${FILE}: sources[0]: source name adr is reserved for this repository's decision log`,
     );
+    expect(fails(source("plan", "issues"))).toBe(
+      `${FILE}: sources[0]: source name plan is reserved for this repository's plan log`,
+    );
+    expect(fails(`${source("platform", "issues")}\n${source("plan", "adr")}`)).toBe(
+      `${FILE}: sources[1]: source name plan is reserved for this repository's plan log`,
+    );
   });
 
   it("fits the longest names in the default subject without shortening them", () => {
