@@ -33,10 +33,10 @@ export interface ArkMcpOptions {
   readonly warnings?: { write(s: string): void };
   /**
    * The check against npm's `latest`, which starts with the server and says in a tool's answer
-   * when the server is behind (ARK-43). `false` makes no request. `registryUrl` is the caller's:
-   * this file reads no environment, `serveArkMcp` passes `ARK_REGISTRY_URL`. `pinned` is read
-   * from the repository when it isn't given. A host that builds a server per request should pass
-   * `false`: each server asks once, and none is likely to have an answer for its one request.
+   * when the server is behind (ARK-43). Off unless given: omitted or `false` makes no request, so
+   * a host that builds a server per request (`createMcpHandler`) sends nothing. `registryUrl` is
+   * the caller's: this file's factory reads no environment, `serveArkMcp` turns the check on and
+   * passes `ARK_REGISTRY_URL`. `pinned` is read from the repository when it isn't given.
    */
   readonly versionCheck?: ArkVersionCheckOptions | false;
 }
@@ -129,8 +129,8 @@ async function startCheck(
   o: ArkMcpOptions,
   env: NodeJS.ProcessEnv,
 ): Promise<VersionChecker | null> {
-  if (o.versionCheck === false) return null;
-  const c = o.versionCheck ?? {};
+  if (o.versionCheck === undefined || o.versionCheck === false) return null;
+  const c = o.versionCheck;
   // Loaded here, so its code stays out of the chunks of everything that doesn't check.
   const pinned = c.pinned ?? (await (await import("./pinned.js")).isPinned(o.cwd, { env }));
   return startVersionCheck(o.version, {
@@ -186,7 +186,7 @@ function abortOnClose(handle: McpServerHandle, check: VersionChecker): void {
  * `ARK_ON_BEHALF_OF` first, so a bad address exits 2 before anything is opened. This is the only
  * place under `mcp/` that reads `ARK_AGENT` and `ARK_ON_BEHALF_OF`: once, from `o.env`, to give the
  * connection its person and its fallback agent name. `ARK_REGISTRY_URL` (the registry the check
- * against `latest` asks, `https://registry.npmjs.org` when unset) is read here too, from `o.env`.
+ * against `latest` asks, `https://registry.npmjs.org` when unset, `off` for none) is read here too, from `o.env`.
  */
 export async function serveArkMcp(o: {
   readonly cwd: string;
@@ -194,7 +194,7 @@ export async function serveArkMcp(o: {
   readonly version: string;
   readonly stderr: { write(s: string): void };
   readonly transport?: McpServeOptions["transport"];
-  /** `ARK_REGISTRY_URL` of `env` is the registry unless this names one; `false`: no check. */
+  /** `ARK_REGISTRY_URL` of `env` is the registry unless this names one; `false` or `off`: no check. */
   readonly versionCheck?: ArkVersionCheckOptions | false;
 }): Promise<void> {
   parseOnBehalfOf(o.env.ARK_ON_BEHALF_OF);
@@ -214,13 +214,16 @@ export async function serveArkMcp(o: {
   });
 }
 
-/** The check's options: the caller's, with the registry from `ARK_REGISTRY_URL` when it names none. */
+/**
+ * The check's options for `ark mcp`: on, with the registry from `ARK_REGISTRY_URL` when the caller
+ * names none, and off (no request at all) for `ARK_REGISTRY_URL=off` or a caller's `false`.
+ */
 function versionCheckOf(
   env: NodeJS.ProcessEnv,
   given: ArkVersionCheckOptions | false | undefined,
 ): ArkVersionCheckOptions | false {
-  if (given === false) return false;
   const fromEnv = (env.ARK_REGISTRY_URL ?? "").trim();
+  if (given === false || fromEnv.toLowerCase() === "off") return false;
   if (given?.registryUrl !== undefined || fromEnv === "") return given ?? {};
   return { ...given, registryUrl: fromEnv };
 }

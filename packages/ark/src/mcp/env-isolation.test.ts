@@ -51,7 +51,6 @@ describe("a server mounted with a person and an agent name", { timeout: 120_000 
             fallbackAgent,
             gitEnv: gitEnv(repo),
             warnings: { write: () => {} },
-            versionCheck: false,
           })
         ).server,
     );
@@ -84,7 +83,6 @@ describe("a server mounted with a person and an agent name", { timeout: 120_000 
       fallbackAgent,
       gitEnv: gitEnv(repo),
       warnings: { write: () => {} },
-      versionCheck: false,
     });
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     await handle.server.connect(serverSide);

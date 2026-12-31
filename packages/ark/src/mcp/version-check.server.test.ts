@@ -1,7 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createTempRepo, type TempRepo } from "@nikovirtala/ledger/testing";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { seedIssue } from "../kinds/issues/test-support/cli.js";
 import {
   type Answer,
@@ -10,7 +10,7 @@ import {
   startRegistry,
   tags,
 } from "../test-support/mock-registry.js";
-import { type ArkMcpServerHandle, createArkMcpServer } from "./server.js";
+import { type ArkMcpServerHandle, createArkMcpServer, serveArkMcp } from "./server.js";
 import { behindNotice } from "./version-check.js";
 
 // ARK-43, the server's half: the line a tool's answer ends with when the server is behind `latest`,
@@ -329,5 +329,101 @@ describe("what the server sends", () => {
       expect(sent).not.toContain(secret);
     }
     expect(Object.keys(req?.headers ?? {}).filter((h) => h.startsWith("x-"))).toEqual([]);
+  });
+});
+
+describe("when the check runs", () => {
+  /** Whatever asks `fetch` of this process while `body` runs. */
+  async function fetched(body: () => Promise<void>): Promise<number> {
+    const spy = vi.spyOn(globalThis, "fetch");
+    try {
+      await body();
+      return spy.mock.calls.length;
+    } finally {
+      spy.mockRestore();
+    }
+  }
+
+  async function serveStdioLike(repo: TempRepo, env: NodeJS.ProcessEnv) {
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    const served = serveArkMcp({
+      cwd: repo.root,
+      env: { ...repo.env, ...env },
+      version: RUNNING,
+      stderr: { write: () => {} },
+      transport: serverSide,
+    });
+    const client = new Client({ name: "mcp-test", version: "1" });
+    await Promise.race([client.connect(clientSide), served]);
+    cleanups.push(async () => {
+      await client.close();
+      await served;
+    });
+    return client;
+  }
+
+  it("never in createArkMcpServer unless it is asked to, as a host of createMcpHandler builds it", async () => {
+    const repo = await repoWith();
+    const count = await fetched(async () => {
+      for (const versionCheck of [undefined, false] as const) {
+        const handle = await createArkMcpServer({
+          cwd: repo.root,
+          version: RUNNING,
+          person: { email: "alice@example.com" },
+          fallbackAgent: null,
+          gitEnv: repo.env,
+          ...(versionCheck === undefined ? {} : { versionCheck }),
+        });
+        await handle.versionCheckSettled();
+      }
+    });
+    expect(count).toBe(0);
+  });
+
+  it("in createArkMcpServer when it is given options", async () => {
+    const repo = await repoWith();
+    const reg = await registry(tags("0.13.0"));
+    const s = await serve(repo, { registryUrl: reg.url });
+    await s.handle.versionCheckSettled();
+    expect(reg.requests).toHaveLength(1);
+  });
+
+  it("in serveArkMcp, which is what `ark mcp` runs, with ARK_REGISTRY_URL as the registry", async () => {
+    const repo = await repoWith();
+    const reg = await registry(tags("0.13.0"));
+    const client = await serveStdioLike(repo, { ARK_REGISTRY_URL: reg.url });
+    await vi.waitFor(async () => {
+      expect((await listed(client)).readable).toContain("is behind latest (0.13.0)");
+    });
+    expect(reg.requests).toHaveLength(1);
+  });
+
+  it("in serveArkMcp even when ARK_REGISTRY_URL is unset, asking npm", async () => {
+    const repo = await repoWith();
+    const urls: string[] = [];
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      urls.push(String(input));
+      return new Response("nope", { status: 404 });
+    });
+    try {
+      const client = await serveStdioLike(repo, {});
+      await vi.waitFor(() => expect(urls).toHaveLength(1));
+      expect(urls[0]).toBe("https://registry.npmjs.org/-/package/@nikovirtala/ark/dist-tags");
+      expect((await listed(client)).readable).not.toContain("Note:");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it.each(["off", "OFF", " Off "])("never in serveArkMcp with ARK_REGISTRY_URL=%j", async (off) => {
+    const repo = await repoWith();
+    const baseline = await baselineOf(repo);
+    let client: Client | undefined;
+    const count = await fetched(async () => {
+      client = await serveStdioLike(repo, { ARK_REGISTRY_URL: off });
+      expect(await listed(client as Client)).toEqual(baseline);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    expect(count).toBe(0);
   });
 });
