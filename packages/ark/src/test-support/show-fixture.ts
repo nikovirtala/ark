@@ -22,7 +22,7 @@ export interface ShowFixture {
   readonly issue: {
     /** ?1, open, implements ADR-0001 */
     readonly impl: string;
-    /** ?2, open, implements ADR-0001, and a comment */
+    /** ?2, open, implements ADR-0001, with a comment and the scope `src/*.ts` */
     readonly second: string;
     /** ?3, open, blocks `blocked` */
     readonly blocker: string;
@@ -81,6 +81,7 @@ export async function showRepo(): Promise<ShowFixture> {
   issues(repo, ["link", issue.impl, base, "--rel", "implements"]);
   issues(repo, ["link", issue.second, base, "--rel", "implements"]);
   issues(repo, ["comment", issue.second, "Needs the new schema."]);
+  issues(repo, ["scope", issue.second, "--add", "src/*.ts"]);
   issues(repo, ["link", issue.blocked, issue.blocker, "--rel", "depends-on"]);
   issues(repo, [
     "close",
