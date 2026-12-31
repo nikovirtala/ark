@@ -50,6 +50,11 @@ export interface CommandSpec {
   };
   /** Whether the command accepts `--ref` (reads) or refuses it (writes). */
   readonly ref: "read" | "reject";
+  /**
+   * Set for a command that acts on more than one log, which refuses `--root` (it names one log):
+   * `--help` says so in place of the option's usual line.
+   */
+  readonly root?: "reject";
   run(ctx: {
     readonly io: CliIO;
     readonly flags: GlobalFlags;
@@ -108,7 +113,13 @@ export function commandHelp(tool: ToolCli, spec: CommandSpec): string {
     return o.negatedHelp === undefined ? [row] : [row, [`--no-${name}`, o.negatedHelp] as const];
   });
   const globals = GLOBAL_HELP.filter(([, , ref]) => ref !== true || spec.ref === "read").map(
-    ([flag, text]) => [flag, text] as const,
+    ([flag, text]) =>
+      [
+        flag,
+        spec.root === "reject" && flag.startsWith("--root")
+          ? "not accepted: it names one log, so it needs a kind (ark <kind> <command> --root <dir>)"
+          : text,
+      ] as const,
   );
   return [
     `Usage: ${tool.name} ${spec.usage}`,

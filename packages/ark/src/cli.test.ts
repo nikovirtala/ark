@@ -101,6 +101,16 @@ describe("the ark binary", () => {
     },
   );
 
+  it.each(SUITE)("doesn't offer --root in the help of `ark %s`, which refuses it", (name) => {
+    const help = ark("help", name).stdout;
+    expect(help).toMatch(/--root <dir> +not accepted: it names one log, so it needs a kind/);
+    expect(help).not.toContain("the log directory (default: from the config)");
+    // A kind's own help keeps the option.
+    expect(ark("adr", "verify", "--help").stdout).toMatch(
+      /--root <dir> +the log directory \(default: from the config\)/,
+    );
+  });
+
   it.each(SHARED_VERB_NAMES.filter((v) => v !== "show"))(
     "doesn't show or run the shared verb %s before it is built",
     (verb) => {

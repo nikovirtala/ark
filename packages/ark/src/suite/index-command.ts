@@ -45,6 +45,7 @@ export const indexCommand: CliCommand = suiteCommand({
   },
   positionals: { min: 0, max: MERGE_POSITIONALS, names: [] },
   ref: "read",
+  root: "reject",
   async run({ io, flags, values, positionals }) {
     rejectRoot(flags, "index");
     if (values.merge === true) {
