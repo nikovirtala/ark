@@ -84,6 +84,7 @@ Always run the copy: commits from before `scripts/bisect-tests.sh` existed don't
 
 `scripts/parity/` runs the published `adr` and `issues` 0.12.0 and the workspace build side by side on copies of the same repositories, and fails on any difference in what they print, how they exit and what they write; a difference that a design asks for is listed with its requirement id in `scripts/parity/allowed.mjs`.
 Run it with `pnpm build && pnpm parity` (`--filter <text>`, `--repo <name>` and `--shard <i>/<n>` narrow it, `--self` compares the baseline with itself); its own tests are `pnpm test:parity`, and CI runs both in the `parity` jobs.
+`--packed <dir or tarball>` runs the packed `@nikovirtala/ark` as `npm install` puts it in a directory outside the workspace instead of the workspace's `dist/`: CI's `parity-shard` jobs compare that, and `node scripts/test-packed.mjs` (the `packed` job) packs, installs and checks it (no `dist/types`, no `@nikovirtala/ledger`, no MCP code for a command that needs none, and the `ark mcp` tests on the installed bins).
 
 ## Test file durations
 
