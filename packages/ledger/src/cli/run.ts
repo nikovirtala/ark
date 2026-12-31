@@ -96,7 +96,8 @@ function toolHelp(tool: ToolCli): string {
   ].join("\n");
 }
 
-function commandHelp(tool: ToolCli, spec: CommandSpec): string {
+/** What `<tool> help <command>` prints. */
+export function commandHelp(tool: ToolCli, spec: CommandSpec): string {
   const options = Object.entries(spec.options).flatMap(([name, o]) => {
     const flag = `${o.short === undefined ? "" : `-${o.short}, `}--${name}`;
     const value = o.type === "string" ? ` ${o.value ?? "<value>"}` : "";

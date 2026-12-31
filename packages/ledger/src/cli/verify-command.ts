@@ -1,6 +1,12 @@
 import { type JsonValue, UsageError } from "../errors.js";
-import { exitCode, type Severity } from "../findings/finding.js";
-import { findingsReport, formatGithub, formatJson, formatText } from "../findings/format.js";
+import { exitCode, type Finding, type Severity } from "../findings/finding.js";
+import {
+  findingsReport,
+  formatGithub,
+  formatJson,
+  formatText,
+  type ReportOptions,
+} from "../findings/format.js";
 import type { Git } from "../git/git.js";
 import type { LogLayout } from "../identity/layout.js";
 import type { AnyKind } from "../kind/types.js";
@@ -9,7 +15,7 @@ import type { Check } from "../verify/checks.js";
 import { touchedInputs, type VerifyMode, verifyLog } from "../verify/verify.js";
 import type { GlobalFlags } from "./flags.js";
 import type { CliIO } from "./output.js";
-import type { CommandSpec } from "./run.js";
+import type { CommandOption, CommandSpec } from "./run.js";
 
 export interface VerifyCommandOptions {
   /**
@@ -39,7 +45,8 @@ export interface VerifyCommandOptions {
 }
 
 const FORMATS = ["text", "json", "github"] as const;
-type Format = (typeof FORMATS)[number];
+export type VerifyFormat = (typeof FORMATS)[number];
+type Format = VerifyFormat;
 
 function isFormat(v: unknown): v is Format {
   return typeof v === "string" && (FORMATS as readonly string[]).includes(v);
@@ -97,6 +104,97 @@ function sourceNote(s: SourceStatus): string | null {
   return `source ${s.name} (${s.ref}) at ${s.commit.slice(0, 12)}, ${how}`;
 }
 
+/** The `verify` usage line, which `ark verify` shares. */
+export const VERIFY_USAGE =
+  "verify [--staged | --base <ref>] [--fetch-sources] [--format text|json|github]";
+
+/** The options of `verify`, which `ark verify` shares. */
+export const VERIFY_OPTIONS = {
+  staged: { type: "boolean", help: "check the staged changes, as the pre-commit hook does" },
+  base: { type: "string", value: "<ref>", help: "check what changed since <ref>" },
+  "fetch-sources": { type: "boolean", help: "fetch [[sources]] before checking" },
+  format: {
+    type: "string",
+    value: "<format>",
+    help: "the report: text, json or github (default: text)",
+  },
+} as const satisfies Record<string, CommandOption>;
+
+/**
+ * What `verify`'s flags ask for: the mode, the report's format and whether to fetch the sources.
+ * Throws `UsageError` for a combination it refuses.
+ */
+export function parseVerifyFlags(
+  flags: GlobalFlags,
+  values: Readonly<Record<string, unknown>>,
+): { readonly mode: VerifyMode; readonly format: VerifyFormat; readonly fetchSources: boolean } {
+  const staged = values.staged === true;
+  const base = typeof values.base === "string" ? values.base : null;
+  if (values.format !== undefined && !isFormat(values.format)) {
+    throw new UsageError(`--format must be text, json or github`);
+  }
+  if (flags.json && values.format !== undefined && values.format !== "json") {
+    throw new UsageError(`--json can't be combined with --format ${values.format}`);
+  }
+  if (staged && (base !== null || flags.ref !== null)) {
+    throw new UsageError("--staged can't be combined with --base or --ref");
+  }
+  if (base !== null && base.trim() === "") throw new UsageError("--base must not be empty");
+  const format: Format = flags.json ? "json" : (values.format ?? "text");
+  const head = flags.ref === null ? {} : { head: flags.ref };
+  const mode: VerifyMode = staged
+    ? { type: "staged" }
+    : base !== null
+      ? { type: "range", base, ...head }
+      : { type: "full", ...head };
+  return { mode, format, fetchSources: values["fetch-sources"] === true };
+}
+
+/** What `open` returned for one log. */
+export type OpenedVerifyLog = Awaited<ReturnType<VerifyCommandOptions["open"]>>;
+
+/**
+ * Runs the checks of one opened log: its findings, the stderr notes and the `ReportOptions` that
+ * judge the findings (the log's `failOn` and the sources it read).
+ */
+export async function verifyOpenedLog(
+  log: OpenedVerifyLog,
+  mode: VerifyMode,
+  format: VerifyFormat,
+): Promise<{
+  readonly findings: readonly Finding[];
+  readonly notes: readonly string[];
+  readonly report: ReportOptions;
+}> {
+  const resolved = await resolveVerifyBase(log.git, mode);
+  const widenOn = log.widenOn ?? [];
+  const findings = await verifyLog({
+    git: log.git,
+    kind: log.kind,
+    layout: log.layout,
+    mode: resolved.mode,
+    checks: log.checks,
+    widenOn,
+  });
+  const touched = await touchedInputs(log.git, resolved.mode, widenOn);
+  const notes = [
+    ...(log.notes ?? []),
+    ...(resolved.note === null ? [] : [resolved.note]),
+    ...(touched.length === 0 ? [] : [widenedNote(log.kind.def.name, touched)]),
+    ...(format === "json"
+      ? []
+      : (log.sources ?? []).flatMap((s) => {
+          const n = sourceNote(s);
+          return n === null ? [] : [n];
+        })),
+  ];
+  const report: ReportOptions = {
+    failOn: log.failOn,
+    ...(log.sources === undefined ? {} : { sources: log.sources }),
+  };
+  return { findings, notes, report };
+}
+
 /**
  * The shared `verify [--staged | --base <ref>] [--fetch-sources] [--format text|json|github]`
  * command. `--ref` sets
@@ -110,68 +208,14 @@ export function verifyCommand(o: VerifyCommandOptions): CommandSpec {
   return {
     name: "verify",
     summary: "check the log against its rules",
-    usage: "verify [--staged | --base <ref>] [--fetch-sources] [--format text|json|github]",
-    options: {
-      staged: { type: "boolean", help: "check the staged changes, as the pre-commit hook does" },
-      base: { type: "string", value: "<ref>", help: "check what changed since <ref>" },
-      "fetch-sources": { type: "boolean", help: "fetch [[sources]] before checking" },
-      format: {
-        type: "string",
-        value: "<format>",
-        help: "the report: text, json or github (default: text)",
-      },
-    },
+    usage: VERIFY_USAGE,
+    options: VERIFY_OPTIONS,
     positionals: { min: 0, max: 0, names: [] },
     ref: "read",
     async run({ io, flags, values }) {
-      const staged = values.staged === true;
-      const base = typeof values.base === "string" ? values.base : null;
-      if (values.format !== undefined && !isFormat(values.format)) {
-        throw new UsageError(`--format must be text, json or github`);
-      }
-      if (flags.json && values.format !== undefined && values.format !== "json") {
-        throw new UsageError(`--json can't be combined with --format ${values.format}`);
-      }
-      if (staged && (base !== null || flags.ref !== null)) {
-        throw new UsageError("--staged can't be combined with --base or --ref");
-      }
-      if (base !== null && base.trim() === "") throw new UsageError("--base must not be empty");
-      const format: Format = flags.json ? "json" : (values.format ?? "text");
-      const head = flags.ref === null ? {} : { head: flags.ref };
-      const mode: VerifyMode = staged
-        ? { type: "staged" }
-        : base !== null
-          ? { type: "range", base, ...head }
-          : { type: "full", ...head };
-
-      const fetchSources = values["fetch-sources"] === true;
+      const { mode, format, fetchSources } = parseVerifyFlags(flags, values);
       const log = await o.open({ io, flags, mode, fetchSources });
-      const resolved = await resolveVerifyBase(log.git, mode);
-      const widenOn = log.widenOn ?? [];
-      const findings = await verifyLog({
-        git: log.git,
-        kind: log.kind,
-        layout: log.layout,
-        mode: resolved.mode,
-        checks: log.checks,
-        widenOn,
-      });
-      const touched = await touchedInputs(log.git, resolved.mode, widenOn);
-      const notes = [
-        ...(log.notes ?? []),
-        ...(resolved.note === null ? [] : [resolved.note]),
-        ...(touched.length === 0 ? [] : [widenedNote(log.kind.def.name, touched)]),
-        ...(format === "json"
-          ? []
-          : (log.sources ?? []).flatMap((s) => {
-              const n = sourceNote(s);
-              return n === null ? [] : [n];
-            })),
-      ];
-      const failOn = {
-        failOn: log.failOn,
-        ...(log.sources === undefined ? {} : { sources: log.sources }),
-      };
+      const { findings, notes, report: failOn } = await verifyOpenedLog(log, mode, format);
       const text =
         format === "json"
           ? formatJson(findings, failOn)

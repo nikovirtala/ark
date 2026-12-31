@@ -8,6 +8,9 @@ import type { GlobalFlags } from "./flags.js";
 import type { CliIO } from "./output.js";
 import type { CommandSpec, Outcome } from "./run.js";
 
+/** What `IndexCommandOptions.open` opens: a log's index, as the command reads it. */
+export type OpenedIndexLog = Awaited<ReturnType<IndexCommandOptions["open"]>>;
+
 export interface IndexCommandOptions {
   /** The tool's name, for the usage errors. */
   readonly tool: string;
@@ -46,7 +49,7 @@ const MERGE_ARGUMENTS = [
 ] as const;
 
 /** The text of `<tool> index` (design 2b §4.5). */
-function indexText({ doc, refreshed }: IndexRun): string {
+export function indexText({ doc, refreshed }: IndexRun): string {
   const { path } = doc;
   if (doc.check)
     return doc.findings.length === 0 ? `${path} is up to date` : formatText(doc.findings);
@@ -91,13 +94,7 @@ export function indexCommand(o: IndexCommandOptions): CommandSpec {
       if (positionals.length > 0) {
         throw new UsageError(`unexpected argument ${JSON.stringify(positionals[0])}`);
       }
-      const check = values.check === true;
-      if (check && (values.commit === true || typeof values.message === "string")) {
-        throw new UsageError("--check writes nothing; drop --commit and --message");
-      }
-      if (!check && flags.ref !== null) {
-        throw new UsageError(`${o.tool} index writes the work tree; use --ref only with --check`);
-      }
+      const check = checkOfIndexFlags(o.tool, flags, values);
       const log = await o.open({ io, flags });
       const run = await log.run({
         check,
@@ -111,6 +108,26 @@ export function indexCommand(o: IndexCommandOptions): CommandSpec {
       };
     },
   };
+}
+
+/**
+ * Whether `index` runs with `--check`, after the flag combinations it refuses: `--check` with
+ * `--commit` or `--message`, and `--ref` without `--check`. `tool` is the command's name in the
+ * message.
+ */
+export function checkOfIndexFlags(
+  tool: string,
+  flags: GlobalFlags,
+  values: Readonly<Record<string, unknown>>,
+): boolean {
+  const check = values.check === true;
+  if (check && (values.commit === true || typeof values.message === "string")) {
+    throw new UsageError("--check writes nothing; drop --commit and --message");
+  }
+  if (!check && flags.ref !== null) {
+    throw new UsageError(`${tool} index writes the work tree; use --ref only with --check`);
+  }
+  return check;
 }
 
 /** `index --merge`: git's merge driver. Any failure is a fallback to git's text merge (exit 1). */

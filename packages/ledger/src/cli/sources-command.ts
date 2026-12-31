@@ -25,7 +25,30 @@ export interface SourcesCommandOptions {
   }>;
 }
 
-const MAX_NAMES = 32;
+/** At most this many source names follow `sources fetch`. */
+export const MAX_SOURCE_NAMES = 32;
+
+/**
+ * The action and the source names `sources` was given: the action must be `fetch` and each name
+ * a valid source name, else `UsageError`.
+ */
+export function parseSourcesArgs(positionals: readonly string[]): readonly string[] {
+  const [action, ...names] = positionals;
+  if (action !== "fetch") {
+    throw new UsageError(`unknown sources action ${JSON.stringify(action)}; use fetch`);
+  }
+  for (const n of names) {
+    if (!isSourceName(n)) {
+      throw new UsageError(`source names must match ^${SOURCE_NAME}$: ${n}`);
+    }
+  }
+  return names;
+}
+
+/** The line `sources fetch` prints for one source it fetched. */
+export function fetchedLine(s: SourceStatus): string {
+  return `fetched ${s.name} (${s.ref}) at ${(s.commit ?? "").slice(0, 12)}`;
+}
 
 /**
  * The shared `sources fetch [<name>…]` command: fetches the named sources (default every source
@@ -38,18 +61,10 @@ export function sourcesCommand(o: SourcesCommandOptions): CommandSpec {
     summary: "fetch other repositories' logs into the local cache",
     usage: "sources fetch [<name>…]",
     options: {},
-    positionals: { min: 1, max: 1 + MAX_NAMES, names: ["fetch", "name"] },
+    positionals: { min: 1, max: 1 + MAX_SOURCE_NAMES, names: ["fetch", "name"] },
     ref: "reject",
     async run({ io, flags, positionals }) {
-      const [action, ...names] = positionals;
-      if (action !== "fetch") {
-        throw new UsageError(`unknown sources action ${JSON.stringify(action)}; use fetch`);
-      }
-      for (const n of names) {
-        if (!isSourceName(n)) {
-          throw new UsageError(`source names must match ^${SOURCE_NAME}$: ${n}`);
-        }
-      }
+      const names = parseSourcesArgs(positionals);
       const log = await o.open({ io, flags });
       const wanted = new Set(names);
       const all = [...log.sources, ...log.skipped];
@@ -75,7 +90,7 @@ export function sourcesCommand(o: SourcesCommandOptions): CommandSpec {
       const reads = await readSources(log.git, chosen, { fetch: "network" });
       const statuses: SourceStatus[] = reads.map((r) => r.status);
       const lines = [
-        ...statuses.map((s) => `fetched ${s.name} (${s.ref}) at ${(s.commit ?? "").slice(0, 12)}`),
+        ...statuses.map(fetchedLine),
         ...skipped.map((s) => `skipped ${s.name} (kind ${s.kind} isn't read by ${o.tool})`),
       ];
       const notes = [...(log.notes ?? [])];
