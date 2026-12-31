@@ -170,7 +170,7 @@ describe("relations through link", () => {
     const r = await link(log, A, C, "part-of");
     expect(refusedRules(r)).toEqual(["issue/multiple-parents"]);
     expect(r.ok ? [] : r.notes).toEqual([
-      "?1 already has a parent; unlink it first: issues unlink ?1 ?2 --rel part-of",
+      "?1 already has a parent; unlink it first: issues unlink '?1' '?2' --rel part-of (or issues unlink 1 2 --rel part-of)",
     ]);
   });
 

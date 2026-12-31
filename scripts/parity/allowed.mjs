@@ -1,7 +1,8 @@
 // Differences between the sides that a design asks for. Each entry names the command, the part of
 // what the command did (stdout, stderr, a written file, ...), the text on both sides and the
 // requirement that asks for it; an entry that matches nothing is an error, so the list can't
-// outlive the difference. Starts empty: 0.12.0 and the workspace build print the same.
+// outlive the difference. The same text appears in more than one part of one run (stderr, and stdout
+// under --json), and an entry names one part, so such a difference has one entry for each.
 //
 // @typedef {object} AllowedDifference
 // @property {string} command      "<tool> <command>", for example "issues close"; "*" for every command.
@@ -15,7 +16,26 @@
 // @property {string} [repo]       Only for this repository; every repository when absent.
 
 /** @type {import("./allowed.mjs").AllowedDifference[]} */
-export const ALLOWED_DIFFERENCES = [];
+export const ALLOWED_DIFFERENCES = [
+  {
+    command: "issues link",
+    part: "stderr",
+    baseline: "issues unlink ?2 ?1 --rel part-of",
+    candidate: "issues unlink '?2' '?1' --rel part-of (or issues unlink 2 1 --rel part-of)",
+    requirement: "ARK-49",
+    reason:
+      "the hint to unlink a parent quotes the issue numbers, since an unquoted ?2 is a glob in zsh, and names the form that needs no quotes",
+  },
+  {
+    command: "issues link",
+    part: "stdout",
+    baseline: "issues unlink ?2 ?1 --rel part-of",
+    candidate: "issues unlink '?2' '?1' --rel part-of (or issues unlink 2 1 --rel part-of)",
+    requirement: "ARK-49",
+    reason:
+      "the hint to unlink a parent quotes the issue numbers, since an unquoted ?2 is a glob in zsh, and names the form that needs no quotes",
+  },
+];
 
 export const PARTS = ["exit", "stdout", "stderr", "message", "file", "commit", "staged", "flags"];
 

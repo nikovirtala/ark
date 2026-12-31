@@ -50,9 +50,15 @@ describe("allowed differences", () => {
   const ctx = { command: "issues close", repo: "fixture", line: "issues close 1" };
   const apply = (e, a, b, c = ctx) => applyAllowed([e], c, a, b);
 
-  it("starts empty in the repository", async () => {
+  it("lists in the repository only the quoted ?-number of the hint to unlink a parent (ARK-49)", async () => {
     const { ALLOWED_DIFFERENCES } = await import("./allowed.mjs");
-    assert.deepEqual(ALLOWED_DIFFERENCES, []);
+    assert.deepEqual(
+      ALLOWED_DIFFERENCES.map((e) => [e.command, e.part, e.requirement]),
+      [
+        ["issues link", "stderr", "ARK-49"],
+        ["issues link", "stdout", "ARK-49"],
+      ],
+    );
   });
 
   it("replaces the two texts by one marker in the matching part of the matching command", () => {

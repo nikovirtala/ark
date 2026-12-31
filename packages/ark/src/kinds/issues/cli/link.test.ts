@@ -109,7 +109,9 @@ describe("issues link and unlink", () => {
     const second = runJson<Write>(repo, ["link", "1", "3", "--rel", "part-of"]);
     expect(second.status).toBe(1);
     expect(second.json.findings.map((f) => f.rule)).toEqual(["issue/multiple-parents"]);
-    expect(second.stderr).toContain("unlink it first: issues unlink ?1 ?2 --rel part-of");
+    expect(second.stderr).toContain(
+      "unlink it first: issues unlink '?1' '?2' --rel part-of (or issues unlink 1 2 --rel part-of)",
+    );
     expect(runIssues(repo, ["link", "2", "1", "--rel", "part-of"]).status).toBe(1);
     expect(runIssues(repo, ["link", "2", "1", "--rel", "relates-to"]).status).toBe(0);
   });

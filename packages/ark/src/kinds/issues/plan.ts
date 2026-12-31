@@ -26,6 +26,7 @@ import {
   replaceSections,
   type SetOp,
   type StagedRenames,
+  shellQuote,
   slugify,
   subjectView,
   type Template,
@@ -1087,10 +1088,17 @@ export async function planLink(
   if (!r.ok && rel === "part-of" && r.findings.some((f) => f.rule === "issue/multiple-parents")) {
     const parent = view.parent ?? "";
     const shown = read.projection.views.get(parent)?.display ?? parent;
+    // `?1` is a glob in zsh, so the hint quotes the numbers (ARK-49) and names the form that needs
+    // no quotes: through `issues`, a bare number is an issue's.
+    const quoted = [view.display, shown].map(shellQuote);
+    const plain = [view.display, shown].map((d) => (/^\?[0-9]+$/.test(d) ? d.slice(1) : d));
+    const orPlain = quoted.some((q, i) => q !== plain[i])
+      ? ` (or issues unlink ${plain.join(" ")} --rel part-of)`
+      : "";
     return {
       ...r,
       notes: [
-        `${view.display} already has a parent; unlink it first: issues unlink ${view.display} ${shown} --rel part-of`,
+        `${view.display} already has a parent; unlink it first: issues unlink ${quoted.join(" ")} --rel part-of${orPlain}`,
       ],
     };
   }
