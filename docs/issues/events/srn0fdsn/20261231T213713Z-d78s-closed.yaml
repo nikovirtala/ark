@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB70J759YHWZ06028PM3D78S
+subject: srn0fdsn
+type: closed
+at: 2026-12-31T21:37:13Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "A decision lists what implements it: ark show ADR-1 prints 'implemented by ?1 …' and ?2, and its ark-record/v1 links carry them as backward implements links, derived by ledger's resolveRelations over every present log, with git status and docs/adr unchanged afterwards (show.document.test.ts, show.cli.test.ts). data equals what adr show --json and issues show --json print for the same record, also with --history, --no-comments, --commits and --ref (show.document.test.ts). Every option of the input table works on both surfaces: CLI --kind, --ref, --history, --comments/--no-comments, --commits, --json, --help, with --root refused; ark_show id, kind, ref, include_history, include_comments (show.cli.test.ts, show.mcp.test.ts). The document over MCP is the one the CLI prints, byte for byte for nine input combinations (show.mcp.test.ts). ark_show is built and mounted in a test server; it is not listed on ark mcp until ?148. lint, build, pnpm test (2212 tests), pnpm parity (3897 runs, 0 different) and test:durations (only the older promote.test.ts) pass."
+data:
+  resolution: done
