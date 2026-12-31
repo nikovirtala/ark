@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB72RG9P7THW5CVQ2A8681F4
+subject: yfs9r7bs
+type: closed
+at: 2026-12-31T22:15:36Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: 'Each Done when condition is met by packages/ark/src/suite (pull request 199). (1) suite/verify.test.ts: ark verify puts both logs'' findings in one ledger-findings/v1 report (text, json and github); with adr at fail_on = warning and issues at error, a warning in issues alone exits 0 with ok true, the same warning in adr exits 1 with ok false, and a warning in issues exits 1 when issues is the one at warning; a log with one kind prints what adr verify prints. (2) Through a kind nothing changed: the kinds'' verify, index and sources commands now take their open functions from kinds/<kind>/cli/suite.ts and index-command.ts, which ark verify, index, sources and hooks use too; pnpm parity compares adr, issues, ark adr and ark issues with 0.12.0 and finds 0 different of 3897 runs, for the workspace build and for the packed install both as adr and issues and as ark adr and ark issues; the kinds'' own test files pass unchanged (pnpm test: ledger 2316 tests, ark 2188 tests). (3) suite/root.test.ts: a decision log moved to records/adr is found by adr verify --root only; ark verify --root, ark --root and --root= are exit 2 naming ark adr verify --root <dir> or ark issues verify --root <dir> and root = "<dir>" under [log] in adr.toml or issues.toml at the repository root; once adr.toml has [log] root, ark verify reports the log''s finding exactly as adr verify --root does, and ark mcp lists 11 adr_* tools beside the 17 issues_* tools (17 and none before). (4) suite/index-command.test.ts: ark index --merge exits 2 naming ark adr index --merge and ark issues index --merge, with or without the driver''s eight arguments, and with --json prints ark-error/v1; suite/root.test.ts: --root is exit 2 for verify, index, sources and hooks, also in a repository with no log. (5) suite/hooks.test.ts: a commit that stages a note on a decision and a comment on an issue gets ADR, ADR-Event, Issue and Issue-Event trailers byte for byte as adr hooks trailers and then issues hooks trailers give them, with the same fixes ?N warning and the current issue from issues work, and a second run changes nothing. Also: ark index, sources and hooks run pre-commit act on every log (index.test, sources.test, hooks.test); a repository with no log exits 2 naming ark adr init and ark issues init; kind-boundaries.test.ts fails if src/suite imports a kind or names one, so a kind that is added is run by the suite commands through KINDS.'
+data:
+  resolution: done
