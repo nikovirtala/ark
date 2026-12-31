@@ -1,4 +1,4 @@
-import { declareRelations, defineKind, type Kind } from "@nikovirtala/ledger";
+import { declareRelations, defineKind, type Kind, numberRefForm } from "@nikovirtala/ledger";
 import {
   bodyTitle,
   formatIssueNumber,
@@ -71,6 +71,24 @@ export const issueKind: Kind<IssueStatus, IssueEvents, IssueState, IssueView, Is
     defaultRoot: "docs/issues",
     sourceName: "issues",
     numbering: { on: "opened", format: formatIssueNumber, parse: parseIssueNumber },
+    // `?12` names an issue in any shared verb, and a bare `12` does too. The hint to write `?12`
+    // quotes it, since an unquoted `?12` is a glob in zsh (ARK-49).
+    refForms: [
+      numberRefForm({
+        name: "issue-number",
+        category: "specific",
+        pattern: /^\?0*([1-9][0-9]{0,8})$/,
+        samples: ["?12", "?0012"],
+        spell: (n) => `?${n}`,
+      }),
+      numberRefForm({
+        name: "bare-number",
+        category: "bare-number",
+        pattern: /^0*([1-9][0-9]{0,8})$/,
+        samples: ["12", "0012"],
+        spell: String,
+      }),
+    ],
     templates: {
       dir: "templates",
       nameField: "template",
