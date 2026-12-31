@@ -273,6 +273,39 @@ describe("every kind under src/kinds", () => {
     expect(violations(SRC, files, kinds)).toEqual([]);
   });
 
+  it("imports neither refs.ts nor shared/** from a file that isn't a test", () => {
+    const reached = [...importsOf(SRC, files)].flatMap(([file, targets]) =>
+      targets.flatMap((t) =>
+        !t.pkg && (t.path === "refs.ts" || t.path.startsWith("shared/"))
+          ? [`${file} imports ${t.path}`]
+          : [],
+      ),
+    );
+    expect(
+      reached.filter((r) => !isTest(r.split(" ")[0] ?? "") && !r.includes("/test-support/")),
+    ).toEqual([]);
+  });
+
+  it("is imported by refs.ts and shared/** through the list of kinds, never by a path under kinds/", () => {
+    const beside = new Map<string, string>();
+    for (const e of readdirSync(SRC, { recursive: true, withFileTypes: true })) {
+      if (!e.isFile() || !SOURCE.test(e.name)) continue;
+      const path = relative(SRC, join(e.parentPath, e.name)).split("\\").join("/");
+      if ((path === "refs.ts" || path.startsWith("shared/")) && !isTest(path)) {
+        beside.set(path, readFileSync(join(SRC, path), "utf8"));
+      }
+    }
+    expect([...beside.keys()]).toEqual(expect.arrayContaining(["refs.ts", "shared/index.ts"]));
+    const into = [...importsOf(SRC, beside)].flatMap(([file, targets]) =>
+      targets.flatMap((t) =>
+        !t.pkg && t.kind !== null
+          ? [`${file} imports ${t.path}, a file of the kind ${t.kind}`]
+          : [],
+      ),
+    );
+    expect(into).toEqual([]);
+  });
+
   it("imports another kind in the allowed places only", () => {
     // adr imports no kind, and issues only adr's kind module, in link-kinds.ts.
     expect(crossKindImports(SRC, files)).toEqual(ALLOWED_CROSS_KIND);
@@ -528,6 +561,26 @@ describe("the rules report what they say, on trees of text", () => {
     ]);
     // Test code is held to it too, unless it is a test or test-support, which set up other kinds' logs.
     expect(check({ "kinds/adr/log.test.ts": `import "${UP}/${UP}/kinds.js";` })).toEqual([]);
+  });
+
+  it("e. a kind imports neither the ref resolver nor the shared verbs (refs.ts, shared/**)", () => {
+    // The resolver and the table reach the kinds through the list, never the other way (ADR-0036).
+    expect(
+      check({
+        "kinds/adr/log.ts": `import "${UP}/${UP}/refs.js";`,
+        "kinds/adr/cli/run.ts": `import "${UP}/${UP}/${UP}/shared/index.js";`,
+        "kinds/issues/log.ts": `import "${UP}/${UP}/shared/show.js";`,
+        "kinds/issues/kind/rules.ts": `${ledger}\nimport "${UP}/${UP}/${UP}/refs.js";`,
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        "kinds/adr/log.ts: a kind may not import refs.ts, which is outside every kind, not ../../refs.js",
+        "kinds/adr/cli/run.ts: a kind may not import shared/index.ts, which is outside every kind, not ../../../shared/index.js",
+        "kinds/issues/log.ts: a kind may not import shared/show.ts, which is outside every kind, not ../../shared/show.js",
+        "kinds/issues/kind/rules.ts: a kind may not import refs.ts, which is outside every kind, not ../../../refs.js",
+      ]),
+    );
+    expect(check({ "kinds/adr/log.test.ts": `import "${UP}/${UP}/refs.js";` })).toEqual([]);
   });
 
   it("e. sees another kind whichever way a specifier climbs out of its folder and comes back", () => {
