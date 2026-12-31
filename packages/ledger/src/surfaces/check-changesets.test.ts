@@ -22,10 +22,10 @@ const check = (await import(SCRIPT.href)) as {
 const changeset = (...names: string[]) =>
   `---\n${names.map((n) => `"${n}": patch`).join("\n")}\n---\n\nSay what changed.\n`;
 
-/** The workspace as it is after the moves: ark private, ledger and deployment alone. */
+/** The workspace as it is after the moves: ark and ledger private (ledger is bundled into ark), deployment alone. */
 const PACKAGES = new Map<string, Record<string, unknown>>([
   ["@nikovirtala/ark", { name: "@nikovirtala/ark", private: true }],
-  ["@nikovirtala/ledger", { name: "@nikovirtala/ledger" }],
+  ["@nikovirtala/ledger", { name: "@nikovirtala/ledger", private: true }],
   ["@nikovirtala/deployment", { name: "@nikovirtala/deployment" }],
 ]);
 const IGNORE: string[] = [];
@@ -46,7 +46,7 @@ describe("scripts/check-changesets.mjs", () => {
     expect(check.namedPackages("No front matter.\n")).toEqual([]);
   });
 
-  it("passes no changeset, an empty one and a changeset for deployment or ledger", () => {
+  it("passes no changeset, an empty one and a changeset for deployment", () => {
     expect(check.problemsOf({ changesets: [], packages: PACKAGES, ignore: IGNORE })).toEqual([]);
     expect(
       check.problemsOf({
@@ -56,7 +56,6 @@ describe("scripts/check-changesets.mjs", () => {
       }),
     ).toEqual([]);
     expect(problems("@nikovirtala/deployment")).toEqual([]);
-    expect(problems("@nikovirtala/ledger", "@nikovirtala/deployment")).toEqual([]);
   });
 
   it.each(["adr", "issues"])(
@@ -70,6 +69,12 @@ describe("scripts/check-changesets.mjs", () => {
       expect(one).toContain("ark-package/6.3");
     },
   );
+
+  it("refuses the private ledger, which ark bundles and nobody installs", () => {
+    expect(problems("@nikovirtala/ledger")).toEqual([
+      expect.stringContaining("@nikovirtala/ledger is private"),
+    ]);
+  });
 
   it("refuses the private ark itself", () => {
     expect(problems("@nikovirtala/ark")).toEqual([

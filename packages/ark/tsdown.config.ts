@@ -16,4 +16,11 @@ export default defineConfig({
   clean: ["dist/*.js", "dist/*.js.map"],
   fixedExtension: false,
   sourcemap: true,
+  deps: {
+    // ledger is private and not published (ADR-0034), so its code goes into these bundles: the
+    // tarball has no dependency on it. Everything else stays an import of an installed package.
+    alwaysBundle: [/^@nikovirtala\/ledger(?:\/|$)/],
+    // A bundled package that is not ledger fails the build, so a new dependency is a choice.
+    onlyBundle: [/^@nikovirtala\/ledger$/],
+  },
 });
