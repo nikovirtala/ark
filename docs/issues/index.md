@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
+| ?146 | [ark-package/4.7 Run the suite commands over every log](items/yfs9r7bs-4-7-run-the-suite-commands-over-every-log.md) | nikovirtala@users.noreply.github.com |  | 2026-12-31 |
 
 ## Ready
 
@@ -65,7 +66,6 @@
 | ?142 | [ark-package/4.3 List records of every kind with ark list](items/74g4dqkj-4-3-list-records-of-every-kind-with-ark-list.md) |  |  | 2026-12-28 |
 | ?144 | [ark-package/4.5 Look up paths and templates for every kind](items/nckwc004-4-5-look-up-paths-and-templates-for-every-kind.md) |  |  | 2026-12-28 |
 | ?145 | [ark-package/4.6 Link and unlink records of any kind](items/4500xrf3-4-6-link-and-unlink-records-of-any-kind.md) |  |  | 2026-12-28 |
-| ?146 | [ark-package/4.7 Run the suite commands over every log](items/yfs9r7bs-4-7-run-the-suite-commands-over-every-log.md) |  |  | 2026-12-28 |
 | ?176 | [A 2025-era client's name is lost behind createMcpHandler's stateless leg](items/80wjaetd-a-2025-era-clients-name-is-lost-behind-createmcphandlers.md) |  |  | 2026-12-28 |
 | ?178 | [Decide whether @nikovirtala/ledger is promoted to latest](items/e6t20p1g-decide-whether-nikovirtala-ledger-is-promoted-to-latest.md) |  |  | 2026-12-28 |
 | ?180 | [Close the five-minute window in promote.mjs's packument reads](items/qedthxzp-close-the-five-minute-window-in-promote-mjss-packument-reads.md) |  |  | 2026-12-28 |
