@@ -1,4 +1,4 @@
-import { declareRelations, defineKind, type Kind } from "@nikovirtala/ledger";
+import { declareRelations, defineKind, type Kind, numberRefForm } from "@nikovirtala/ledger";
 import {
   type DecisionView,
   formatDecisionNumber,
@@ -52,6 +52,24 @@ export const adrKind: Kind<
   defaultRoot: "docs/adr",
   sourceName: "adr",
   numbering: { on: "accepted", format: formatDecisionNumber, parse: parseDecisionNumber },
+  // `ADR-12` names a decision in any shared verb; a bare `12` does too, and so does an issue's
+  // (ARK-10 makes the pair a usage error there). ADR-0012 is `ADR-12` once spelled by number.
+  refForms: [
+    numberRefForm({
+      name: "adr-number",
+      category: "specific",
+      pattern: /^adr-?0*([1-9][0-9]{0,8})$/i,
+      samples: ["ADR-12", "adr-0012", "ADR12"],
+      spell: (n) => `ADR-${n}`,
+    }),
+    numberRefForm({
+      name: "bare-number",
+      category: "bare-number",
+      pattern: /^0*([1-9][0-9]{0,8})$/,
+      samples: ["12", "0012"],
+      spell: String,
+    }),
+  ],
   templates: {
     dir: "templates",
     nameField: "template",
