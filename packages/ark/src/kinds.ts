@@ -2,11 +2,20 @@ import type {
   AnyKind,
   JsonValue,
   KindLog,
+  PreCommitHookResult,
   RefContext,
   RelationSource,
   StateHeader,
+  ToolHooksJson,
 } from "@nikovirtala/ledger";
-import type { ToolCli } from "@nikovirtala/ledger/cli";
+import type {
+  CliIO,
+  GlobalFlags,
+  IndexCommandOptions,
+  SourcesCommandOptions,
+  ToolCli,
+  VerifyCommandOptions,
+} from "@nikovirtala/ledger/cli";
 import type { McpKindSpec } from "@nikovirtala/ledger/mcp";
 import type { RecordLogEntry } from "./shared/record.js";
 
@@ -82,6 +91,27 @@ export interface KindRead {
   show(id: string, o: KindShowOptions): Promise<KindShow>;
 }
 
+// What the suite commands (`ark verify`, `index`, `sources`, `hooks`) ask of a kind. Each is the
+// function the kind's own command runs (`adr verify` and `ark verify` open the log the same way),
+// so a kind behaves the same through its name and through `ark`.
+
+/** Opens the kind's log for `verify` and says how to check it (ledger's `verifyCommand` option). */
+export type KindVerify = VerifyCommandOptions["open"];
+/** Opens the kind's log for `index` (ledger's `indexCommand` option). */
+export type KindIndex = IndexCommandOptions["open"];
+/** Opens the kind's config for `sources fetch` (ledger's `sourcesCommand` option). */
+export type KindSources = SourcesCommandOptions["open"];
+/** `hooks run pre-commit` for the kind: opens its logs and runs the hook's steps. */
+export type KindPreCommit = (ctx: {
+  readonly io: CliIO;
+  readonly flags: GlobalFlags;
+}) => Promise<PreCommitHookResult>;
+/** `hooks trailers <message-file>` for the kind, on an absolute path: its document and notes. */
+export type KindTrailers = (
+  ctx: { readonly io: CliIO; readonly flags: GlobalFlags },
+  messageFile: string,
+) => Promise<{ readonly doc: ToolHooksJson; readonly notes: readonly string[] }>;
+
 export interface KindEntry {
   /** `adr`, `issues`: the command `ark <name>` and the prefix of the kind's tools. */
   readonly name: string;
@@ -106,6 +136,16 @@ export interface KindEntry {
   loadCli(version: string): Promise<ToolCli>;
   /** The kind's part of the MCP server, imported when the server is built. */
   loadMcpSpec(o: KindMcpOptions): Promise<KindMcpSpec>;
+  /** What `ark verify` runs for the kind. Each of these five loads the kind's code when called. */
+  loadVerify(): Promise<KindVerify>;
+  /** What `ark index` runs for the kind. */
+  loadIndex(): Promise<KindIndex>;
+  /** What `ark sources fetch` reads of the kind. */
+  loadSources(): Promise<KindSources>;
+  /** The kind's step of `ark hooks run pre-commit`. */
+  loadPreCommit(): Promise<KindPreCommit>;
+  /** The kind's step of `ark hooks trailers`. */
+  loadTrailers(): Promise<KindTrailers>;
 }
 
 /** The kinds `ark` runs, in the order `--help`, the server's instructions and its tools list them. */
@@ -190,6 +230,11 @@ export const KINDS: readonly KindEntry[] = [
       const { adrMcpSpec } = await import("./kinds/adr/mcp/server.js");
       return adrMcpSpec({ cwd: o.cwd, root: null, env: o.env, serverCommand: o.serverCommand });
     },
+    loadVerify: async () => (await import("./kinds/adr/cli/suite.js")).openVerify,
+    loadIndex: async () => (await import("./kinds/adr/cli/index-command.js")).openIndex,
+    loadSources: async () => (await import("./kinds/adr/cli/suite.js")).openSources,
+    loadPreCommit: async () => (await import("./kinds/adr/cli/suite.js")).preCommit,
+    loadTrailers: async () => (await import("./kinds/adr/cli/suite.js")).trailers,
   },
   {
     name: "issues",
@@ -267,6 +312,11 @@ export const KINDS: readonly KindEntry[] = [
       const { issuesMcpSpec } = await import("./kinds/issues/mcp/server.js");
       return issuesMcpSpec({ cwd: o.cwd, root: null, env: o.env, serverCommand: o.serverCommand });
     },
+    loadVerify: async () => (await import("./kinds/issues/cli/suite.js")).openVerify,
+    loadIndex: async () => (await import("./kinds/issues/cli/index-command.js")).openIndex,
+    loadSources: async () => (await import("./kinds/issues/cli/suite.js")).openSources,
+    loadPreCommit: async () => (await import("./kinds/issues/cli/suite.js")).preCommit,
+    loadTrailers: async () => (await import("./kinds/issues/cli/suite.js")).trailers,
   },
 ];
 
