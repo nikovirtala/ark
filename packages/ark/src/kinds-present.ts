@@ -4,6 +4,7 @@ import {
   type GitOptions,
   normalizeLayout,
   parseEventFileName,
+  refReader,
   type TreeReader,
   worktreeReader,
 } from "@nikovirtala/ledger";
@@ -47,4 +48,31 @@ export async function kindsPresent(
 ): Promise<readonly KindEntry[]> {
   const git = await Git.open(cwd, gitOptions);
   return kindsIn(worktreeReader(git));
+}
+
+/**
+ * The kinds the git repository at `cwd` has as of `ref` (a git ref), or in its work tree when `ref`
+ * is `null`. Throws `NotARepositoryError` outside a repository and `RefNotFoundError` for a ref
+ * that names no commit.
+ */
+export async function kindsAt(
+  cwd: string,
+  ref: string | null,
+  gitOptions?: GitOptions,
+): Promise<readonly KindEntry[]> {
+  const git = await Git.open(cwd, gitOptions);
+  return kindsIn(ref === null ? worktreeReader(git) : await refReader(git, ref));
+}
+
+/**
+ * What a command tells a person whose repository has no kind: `this repository has no adr or
+ * issues log; start one with ark adr init and ark issues init` (ARK-46).
+ */
+export function noKindMessage(): string {
+  const commands = KINDS.map((k) => k.initCommand);
+  const start =
+    commands.length < 2
+      ? commands.join("")
+      : `${commands.slice(0, -1).join(", ")} and ${commands.at(-1)}`;
+  return `this repository has no ${KINDS.map((k) => k.name).join(" or ")} log; start one with ${start}`;
 }

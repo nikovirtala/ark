@@ -9,8 +9,7 @@ import {
   personFromEnv,
   serveMcpHandle,
 } from "@nikovirtala/ledger/mcp";
-import { KINDS } from "../kinds.js";
-import { kindsPresent } from "../kinds-present.js";
+import { kindsPresent, noKindMessage } from "../kinds-present.js";
 import { startVersionCheck, type VersionChecker } from "./version-check.js";
 
 /** What `createArkMcpServer` builds one connection's server from. */
@@ -59,14 +58,6 @@ export interface ArkMcpServerHandle extends McpServerHandle {
   versionCheckSettled(): Promise<void>;
 }
 
-/** `ark adr init and ark issues init`, from the list of kinds. */
-function initCommands(): string {
-  const commands = KINDS.map((k) => k.initCommand);
-  return commands.length < 2
-    ? commands.join("")
-    : `${commands.slice(0, -1).join(", ")} and ${commands.at(-1)}`;
-}
-
 /** The environment of git: `gitEnv` without the two variables that say who acts. */
 function gitEnvOf(gitEnv: NodeJS.ProcessEnv | undefined): NodeJS.ProcessEnv {
   // A key set to `undefined` is removed from `process.env` by git's merge, not just left out.
@@ -89,9 +80,7 @@ export async function createArkMcpServer(o: ArkMcpOptions): Promise<ArkMcpServer
   const env = gitEnvOf(o.gitEnv);
   const present = await kindsPresent(o.cwd, { env });
   if (present.length === 0) {
-    throw new UsageError(
-      `this repository has no ${KINDS.map((k) => k.name).join(" or ")} log; start one with ${initCommands()}`,
-    );
+    throw new UsageError(noKindMessage());
   }
   const warnings = o.warnings ?? process.stderr;
   const specs: McpKindSpec[] = [];
