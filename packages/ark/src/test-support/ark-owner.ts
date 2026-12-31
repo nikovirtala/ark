@@ -99,7 +99,10 @@ export async function checkPerson(
     const copy = await copyRepo(base);
     try {
       const started = (c: { close(): Promise<void> }) => c.close().then(() => "started");
-      const ark = await connect(copy, { env }).then(started, (e: Error) => e.message);
+      const ark = await connect(copy, { env, transport: "memory" }).then(
+        started,
+        (e: Error) => e.message,
+      );
       const own = await connectKind("adr", copy, { env }).then(started, (e: Error) => e.message);
       expect(ark).not.toBe("started");
       expect(ark).toBe(own);
