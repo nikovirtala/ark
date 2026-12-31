@@ -691,6 +691,92 @@ describe("a kind that is added is covered without a change here", () => {
   });
 });
 
+// The suite commands (src/suite/) act on every kind through `KINDS` and name none: a kind that is
+// added is run by `ark verify`, `index`, `sources` and `hooks` without a change there (ARK-38).
+//
+//  s1. no file under src/suite/, a test included, imports a file under src/kinds/ or a package of ark
+//      (the tests reach a kind's helpers through src/test-support/);
+//  s2. the code of a file that isn't a test, comments left out, holds no kind's name: not `adr`, not
+//      `issues`, not one that is added.
+
+/** Every source file under `<src>/suite`, by its path below src, with its text. */
+export function readSuite(srcDir: string): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const entry of readdirSync(join(srcDir, "suite"), {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!entry.isFile() || !SOURCE.test(entry.name)) continue;
+    const path = relative(srcDir, join(entry.parentPath, entry.name)).split("\\").join("/");
+    files.set(path, readFileSync(join(srcDir, path), "utf8"));
+  }
+  return files;
+}
+
+/** One line for each import of a suite file that leads into a kind, and for each kind it names. */
+export function suiteViolations(
+  root: string,
+  files: ReadonlyMap<string, string>,
+  kinds: readonly string[],
+): string[] {
+  const out: string[] = [];
+  for (const [file, targets] of importsOf(root, files)) {
+    if (!file.startsWith("suite/")) continue;
+    for (const t of targets) {
+      if (t.pkg ? ARK_PACKAGE.test(t.spec) : t.kind !== null) {
+        out.push(
+          `${file}: the suite may not import ${t.spec}, which is a kind or the package itself`,
+        );
+      }
+    }
+  }
+  for (const [file, text] of files) {
+    if (!file.startsWith("suite/") || isTest(file)) continue;
+    const code = text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    for (const k of kinds) {
+      if (new RegExp(`\\b${k}\\b`).test(code)) out.push(`${file}: the code names the kind ${k}`);
+    }
+  }
+  return out;
+}
+
+describe("the suite commands (s1, s2)", () => {
+  const kinds = discoverKinds(SRC);
+  const files = readSuite(SRC);
+
+  it("reads the commands, and not an empty folder", () => {
+    for (const f of ["verify", "index-command", "sources", "hooks"]) {
+      expect([...files.keys()]).toContain(`suite/${f}.ts`);
+    }
+  });
+
+  it("imports no kind and names none", () => {
+    expect(suiteViolations(SRC, files, kinds)).toEqual([]);
+  });
+
+  it("finds an import of a kind, of a kind that is added, and a name in the code", () => {
+    const text = new Map([
+      ["suite/verify.ts", 'import { adrKind } from "../kinds/adr/kind.js";'],
+      ["suite/hooks.ts", 'import "../kinds/plan/log.js";\nconst x = "plan";'],
+      ["suite/sources.test.ts", 'import "../kinds/issues/test-support/cli.js";'],
+      [
+        "suite/index-command.ts",
+        'import "@nikovirtala/ark";\n// adr and issues, in a comment\nconst ok = "kinds";',
+      ],
+      ["suite/common.ts", 'import { KINDS } from "../kinds.js";\nimport "@nikovirtala/ledger";'],
+      ["kinds/adr/kind.ts", ""],
+    ]);
+    expect(suiteViolations("/src", text, ["adr", "issues", "plan"])).toEqual([
+      "suite/verify.ts: the suite may not import ../kinds/adr/kind.js, which is a kind or the package itself",
+      "suite/hooks.ts: the suite may not import ../kinds/plan/log.js, which is a kind or the package itself",
+      "suite/sources.test.ts: the suite may not import ../kinds/issues/test-support/cli.js, which is a kind or the package itself",
+      "suite/index-command.ts: the suite may not import @nikovirtala/ark, which is a kind or the package itself",
+      "suite/verify.ts: the code names the kind adr",
+      "suite/hooks.ts: the code names the kind plan",
+    ]);
+  });
+});
+
 // f. The built CLIs: what `--version` resolves, in a fresh process with a hook that records it.
 const built = (rel: string) => {
   const path = join(PACKAGE, rel);
