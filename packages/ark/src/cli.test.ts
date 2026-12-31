@@ -16,9 +16,9 @@ const ISSUES = dist("issues-cli.js");
 const DIST = realpathSync(dist(""));
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 /** What the error for an unknown command lists. */
-const COMMANDS = "adr, issues, mcp, verify, index, show and help";
+const COMMANDS = "adr, issues, mcp, verify, index, sources, show and help";
 /** The suite commands that act on every log (ARK-38). */
-const SUITE = ["verify", "index"] as const;
+const SUITE = ["verify", "index", "sources"] as const;
 
 interface Run {
   readonly status: number | null;

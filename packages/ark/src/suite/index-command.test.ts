@@ -2,9 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { TempRepo } from "@nikovirtala/ledger/testing";
 import { afterEach, describe, expect, it } from "vitest";
-import { runAdr } from "../kinds/adr/test-support/cli.js";
-import { runIssues } from "../kinds/issues/test-support/cli.js";
-import { ark, type DualRepo, dualRepo } from "../test-support/ark-suite.js";
+import { ark, type DualRepo, dualRepo, runAdr, runIssues } from "../test-support/ark-suite.js";
 
 const repos: TempRepo[] = [];
 afterEach(async () => {

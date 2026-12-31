@@ -82,3 +82,13 @@ export function ruleList(stdout: string): readonly string[] {
 /** A file in an event directory that isn't an event: one `identity/stray-file` warning. */
 export const strayFile = (root: string, subject: string): string =>
   `${root}/events/${subject}/notes.txt`;
+
+export { cliRepo, runAdr, seedDecision } from "../kinds/adr/test-support/cli.js";
+export { decisionSource } from "../kinds/adr/test-support/sources.js";
+export { newIssue, runIssues, seedIssue } from "../kinds/issues/test-support/cli.js";
+export { issueSource } from "../kinds/issues/test-support/sources.js";
+
+/** A `[[sources]]` entry, of the kind `kind`, for a config file. */
+export function sourceEntry(name: string, url: string, kind: "adr" | "issues"): string {
+  return `\n[[sources]]\nname = "${name}"\nkind = "${kind}"\nurl = "${url}"\nref = "main"\n`;
+}
