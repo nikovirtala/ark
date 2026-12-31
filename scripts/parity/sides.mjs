@@ -1,13 +1,14 @@
 // The two sides of a comparison, and the one place that chooses them. What runs for each tool of a
 // side is data: a command and its leading arguments. The candidate runs `adr` and `issues` either
 // directly (`node dist/cli.js`) or through `ark` (`node dist/ark.js adr`), chosen by `via`
-// (ark-package/3.5); 3.7 adds a packed install, and 7.1 a second baseline, by changing
-// `resolveSides` and nothing else.
+// (ark-package/3.5); the packed install (3.7) is a third way to make the candidate, and 7.1 a second
+// baseline, by changing `resolveSides` and nothing else.
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ALLOWED_DIFFERENCES } from "./allowed.mjs";
 import { BASELINE_VERSION, installBaseline } from "./baseline.mjs";
+import { installedBins, installedVersion } from "./packed.mjs";
 import { packageDirsOf, setupChecker } from "./setup-lock.mjs";
 import { CLI_FILES, PACKAGE_DIRS, WORKSPACE_ROOT, workspacePath } from "./workspace.mjs";
 
@@ -77,6 +78,25 @@ export async function candidateSide({ root = WORKSPACE_ROOT, via = "direct" } = 
   });
 }
 
+/**
+ * The packed package as installed by npm in `dir` (an empty directory outside the workspace, see
+ * packed.mjs), run `via` its bins `adr` and `issues`, or `ark adr` and `ark issues`: the files that
+ * `node_modules/.bin/{ark,adr,issues}` lead to. Nothing of the workspace is on its path. ledger is
+ * inside the package, so its version is the workspace's, the one the bundle was built from.
+ */
+export async function packedSide({ dir, via = "direct", root = WORKSPACE_ROOT }) {
+  const bins = installedBins(dir);
+  const version = await installedVersion(dir);
+  const ledger = JSON.parse(
+    await readFile(join(root, PACKAGE_DIRS.ledger, "package.json"), "utf8"),
+  ).version;
+  return withChecker({
+    name: via === "ark" ? "candidate (packed, ark)" : "candidate (packed)",
+    commands: workspaceCommands(via, (tool) => bins[tool]),
+    versions: { adr: version, issues: version, ledger },
+  });
+}
+
 /** A side of `node <pkg>/dist/<cli>.js [<tool>]` commands, with the setup lock check of its own packages. */
 export function withChecker(side) {
   return { ...side, checkSetup: setupChecker(...packageDirsOf(side.commands)) };
@@ -89,9 +109,14 @@ export function withChecker(side) {
 export async function resolveSides({
   self = false,
   via = "direct",
+  packed,
   baseline: baselineOptions,
 } = {}) {
   const baseline = await baselineSide(baselineOptions);
-  const candidate = self ? { ...baseline, name: "baseline again" } : await candidateSide({ via });
+  const candidate = self
+    ? { ...baseline, name: "baseline again" }
+    : packed === undefined
+      ? await candidateSide({ via })
+      : await packedSide({ dir: packed, via });
   return { baseline, candidate, allowed: self ? [] : ALLOWED_DIFFERENCES };
 }

@@ -3,7 +3,7 @@
 //
 //   node scripts/parity/main.mjs [--filter <text>] [--repo <name>]... [--concurrency <n>]
 //     [--shard <i>/<n>] [--repeat <n>] [--results <file>] [--list] [--self] [--timings]
-//     [--lock-baseline] [--via direct|ark]
+//     [--lock-baseline] [--via direct|ark] [--packed <install dir or tarball>]
 //
 // --repeat makes every run of the list n times, each on fresh copies, to show that no difference
 // comes and goes (a repeated run that differs is reported like any other, with its number).
@@ -12,6 +12,10 @@
 // itself: it must show no difference, or the normalisation is wrong. --lock-baseline writes the baseline's lockfile.
 // --via ark runs the workspace build as `ark adr` and `ark issues` (default `direct`: the binaries
 // `adr` and `issues`), which must print, exit and write the same.
+// --packed runs the packed package instead of the workspace build (ark-package/3.7): a directory
+// where `npm install <tarball>` of @nikovirtala/ark was run (outside the workspace), or the
+// tarball itself, which is installed in a temporary directory first (scripts/test-packed.mjs
+// makes both). --via then picks `node_modules/.bin/adr` and `issues`, or `ark adr` and `ark issues`.
 //
 // Needs `pnpm build` first, and the npm registry the first time (the baseline is installed under
 // $ARK_PARITY_CACHE, default <tmp>/ark-parity). It reads the workspace and writes only under
@@ -23,6 +27,7 @@ import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { lockBaseline } from "./baseline.mjs";
 import { CASES, EXPECTED_SKIPS } from "./cases.mjs";
+import { installTarball, isTarball } from "./packed.mjs";
 import { describeFailure, summary, timings } from "./report.mjs";
 import { prepareRepos, REPOSITORIES } from "./repos.mjs";
 import { plan, runAll, shardOf, unexpectedSkips, unitsOf } from "./run.mjs";
@@ -41,6 +46,7 @@ const { values } = parseArgs({
     timings: { type: "boolean", default: false },
     "lock-baseline": { type: "boolean", default: false },
     via: { type: "string", default: "direct" },
+    packed: { type: "string" },
   },
 });
 
@@ -78,10 +84,23 @@ async function main() {
       `nothing to run: ${cases.length} cases match --filter ${JSON.stringify(values.filter ?? "")} on ${names.join(", ")}${values.shard === undefined ? "" : ` in shard ${values.shard}`}`,
     );
   }
-  const sides = await resolveSides({ self: values.self, via: values.via });
+  if (values.packed !== undefined && values.self) {
+    throw new Error("--packed and --self can't be combined: --self runs no candidate");
+  }
+  // A tarball is installed in a directory of its own, outside the workspace, removed at the end.
+  const installed =
+    values.packed !== undefined && isTarball(values.packed)
+      ? await mkdtemp(join(tmpdir(), "ark-parity-packed-"))
+      : undefined;
   const workRoot =
     process.env.ARK_PARITY_WORK ?? (await mkdtemp(join(tmpdir(), "ark-parity-work-")));
   try {
+    if (installed !== undefined) await installTarball(resolve(values.packed), installed);
+    const sides = await resolveSides({
+      self: values.self,
+      via: values.via,
+      ...(values.packed === undefined ? {} : { packed: installed ?? resolve(values.packed) }),
+    });
     const bases = await prepareRepos({
       baseline: sides.baseline,
       root: join(workRoot, "bases"),
@@ -123,6 +142,7 @@ async function main() {
             repo: values.repo ?? null,
             self: values.self,
             via: values.via,
+            packed: values.packed !== undefined,
           },
           total: all.length,
           units: units.length,
@@ -151,6 +171,7 @@ async function main() {
   } finally {
     if (process.env.ARK_PARITY_WORK === undefined)
       await rm(workRoot, { recursive: true, force: true });
+    if (installed !== undefined) await rm(installed, { recursive: true, force: true });
   }
 }
 
