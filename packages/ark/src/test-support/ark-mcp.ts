@@ -20,9 +20,21 @@ import { createMcpHandler, fallbackAgentFromEnv, personFromEnv } from "@nikovirt
 import type { TempRepo } from "@nikovirtala/ledger/testing";
 import { createArkMcpServer, serveArkMcp } from "../mcp/server.js";
 
-export const ARK_BIN = fileURLToPath(new URL("../../dist/ark.js", import.meta.url));
-export const ADR_BIN = fileURLToPath(new URL("../../dist/cli.js", import.meta.url));
-export const ISSUES_BIN = fileURLToPath(new URL("../../dist/issues-cli.js", import.meta.url));
+/**
+ * The binaries the tests run: the workspace build, or, for `PACKED_ARK_BIN`, `PACKED_ADR_BIN` and
+ * `PACKED_ISSUES_BIN`, the ones of the packed package installed outside the workspace
+ * (scripts/test-packed.mjs, ark-package/3.7). With `PACKED_ARK_BIN` set, a connection that names no
+ * transport goes over stdio to that binary instead of in memory, so the tests that ask a server
+ * something ask the installed one. (Not named `ARK_…`: a test checks that git's hooks see no such variable.)
+ */
+const built = (name: string, env: string | undefined) =>
+  env !== undefined && env !== ""
+    ? env
+    : fileURLToPath(new URL(`../../dist/${name}`, import.meta.url));
+export const ARK_BIN = built("ark.js", process.env.PACKED_ARK_BIN);
+export const ADR_BIN = built("cli.js", process.env.PACKED_ADR_BIN);
+export const ISSUES_BIN = built("issues-cli.js", process.env.PACKED_ISSUES_BIN);
+const INSTALLED = (process.env.PACKED_ARK_BIN ?? "") !== "";
 export const { version: ARK_VERSION } = createRequire(import.meta.url)("../../package.json") as {
   version: string;
 };
@@ -127,7 +139,7 @@ export interface Connection {
 export type TransportName = "memory" | "stdio" | "http";
 
 export interface ConnectOptions {
-  /** Default `memory`. */
+  /** Default `memory`, `stdio` when the tests run the installed package (`PACKED_ARK_BIN`). */
   readonly transport?: TransportName;
   /** `ARK_AGENT` and `ARK_ON_BEHALF_OF` as the caller gives them; `undefined` removes one. */
   readonly env?: NodeJS.ProcessEnv;
@@ -145,7 +157,7 @@ export interface ConnectOptions {
  * is mounted as a host would, with the person and the agent name taken from `env` by the host.
  */
 export async function connect(repo: Repo, o: ConnectOptions = {}): Promise<Connection> {
-  const kind = o.transport ?? "memory";
+  const kind = o.transport ?? (INSTALLED ? "stdio" : "memory");
   const version = o.version ?? ARK_VERSION;
   const client = new Client({ name: o.clientName ?? "mcp-test", version: "1" });
   let stderr = "";

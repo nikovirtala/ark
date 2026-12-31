@@ -84,7 +84,7 @@ describe("ark mcp: issues' policies while it runs, and a config that is wrong", 
           (c) => c.close().then(() => "started"),
           (e: Error) => e.message,
         );
-      const ark = await refuse(connect(a, { env: ALICE }));
+      const ark = await refuse(connect(a, { env: ALICE, transport: "memory" }));
       const own = await refuse(connectKind("issues", b, { env: ALICE }));
       expect(ark).toContain(key);
       expect(ark).toBe(own);
