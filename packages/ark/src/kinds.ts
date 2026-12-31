@@ -1,3 +1,4 @@
+import type { AnyKind, RefContext } from "@nikovirtala/ledger";
 import type { ToolCli } from "@nikovirtala/ledger/cli";
 import type { McpKindSpec } from "@nikovirtala/ledger/mcp";
 
@@ -25,6 +26,17 @@ export interface KindMcpOptions {
   readonly serverCommand: string;
 }
 
+/** What a kind's log is read with to resolve a ref into one of its records. */
+export interface KindRefOptions {
+  readonly cwd: string;
+  /** Goes to git only. */
+  readonly env: NodeJS.ProcessEnv;
+  /** `--root`: the log directory, else the kind's own rule (config, then its default root). */
+  readonly root?: string | null;
+  /** `--ref`: read the log as of a git ref, else the working tree. */
+  readonly ref?: string | null;
+}
+
 export interface KindEntry {
   /** `adr`, `issues`: the command `ark <name>` and the prefix of the kind's tools. */
   readonly name: string;
@@ -36,6 +48,10 @@ export interface KindEntry {
   readonly configFile: string;
   /** The command that starts the kind's log, which a repository without it is told to run. */
   readonly initCommand: string;
+  /** The kind's definition, which declares its ref forms (ARK-54), imported when it is needed. */
+  loadKind(): Promise<AnyKind>;
+  /** What the kind's resolvers read: its subjects and numbers, from its log as `o` says. */
+  loadRefContext(o: KindRefOptions): Promise<RefContext>;
   /** The kind's command line, imported when the kind is named. Loads no MCP code. */
   loadCli(version: string): Promise<ToolCli>;
   /** The kind's part of the MCP server, imported when the server is built. */
@@ -50,6 +66,19 @@ export const KINDS: readonly KindEntry[] = [
     defaultRoot: "docs/adr",
     configFile: "adr.toml",
     initCommand: "ark adr init",
+    loadKind: async () => (await import("./kinds/adr/kind.js")).adrKind,
+    loadRefContext: async (o) => {
+      const { openDecisionLog, readDecisions } = await import("./kinds/adr/log.js");
+      const { refContextOf } = await import("@nikovirtala/ledger");
+      const log = await openDecisionLog({
+        cwd: o.cwd,
+        root: o.root ?? null,
+        ref: o.ref ?? null,
+        gitOptions: { env: o.env },
+      });
+      const read = await readDecisions(log);
+      return refContextOf(read.folded, read.numbering);
+    },
     loadCli: async (version) => (await import("./kinds/adr/cli/commands.js")).adrCli(version),
     loadMcpSpec: async (o) => {
       const { adrMcpSpec } = await import("./kinds/adr/mcp/server.js");
@@ -62,6 +91,19 @@ export const KINDS: readonly KindEntry[] = [
     defaultRoot: "docs/issues",
     configFile: "issues.toml",
     initCommand: "ark issues init",
+    loadKind: async () => (await import("./kinds/issues/kind.js")).issueKind,
+    loadRefContext: async (o) => {
+      const { openIssueLog, readIssues } = await import("./kinds/issues/log.js");
+      const { refContextOf } = await import("@nikovirtala/ledger");
+      const log = await openIssueLog({
+        cwd: o.cwd,
+        root: o.root ?? null,
+        ref: o.ref ?? null,
+        gitOptions: { env: o.env },
+      });
+      const read = await readIssues(log);
+      return refContextOf(read.folded, read.numbering);
+    },
     loadCli: async (version) => (await import("./kinds/issues/cli/commands.js")).issuesCli(version),
     loadMcpSpec: async (o) => {
       const { issuesMcpSpec } = await import("./kinds/issues/mcp/server.js");
