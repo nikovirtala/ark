@@ -1045,6 +1045,9 @@ function linkWords(
     const title = d === undefined ? "" : `: ${sentenceTitle(d.title)}`;
     return { after: `${word} ${shown}`, body: `${rel} ${shown}${title}.`, shown };
   }
+  // A link to a plan can be removed, though none can be written yet (ARK-58).
+  if (to.slice(0, at) === "plan")
+    return { after: `${word} ${to}`, body: `${rel} ${to}.`, shown: to };
   const cross = rel === "implements" ? CROSS_LOG_DECISION : CROSS_LOG_ISSUE;
   return { after: `${word} ${cross.slice(3)}`, body: `${rel} ${to}.`, shown: to };
 }
@@ -1125,7 +1128,9 @@ export async function planUnlink(
   const given = input.to.trim();
   const ofRel = (l: { rel: Rel }) => rel === null || l.rel === rel;
   let candidates = links.filter((l) => l.to === given && ofRel(l));
-  if (candidates.length === 0) {
+  // A stored link to a plan is removed by the target as it is stored; `link` can't write one, so
+  // there is nothing else for a plan's name to resolve to (ARK-58).
+  if (candidates.length === 0 && !given.startsWith("plan:")) {
     const resolved = new Set<string>();
     let first: unknown = null;
     for (const r of rel === null ? (["depends-on", "implements"] as const) : [rel]) {
