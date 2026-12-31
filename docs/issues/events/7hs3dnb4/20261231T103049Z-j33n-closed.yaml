@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB5TE079Z6N6AJ19Y12RJ33N
+subject: 7hs3dnb4
+type: closed
+at: 2026-12-31T10:30:49Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "1. A bare 12 in a repository with ADR-0012 and ?12 exits 2 with the worked example's text: refs.test.ts ('is a usage error that lists both, with the text of the worked example') and refs.repo.test.ts (ADR-0001 and ?1 made through the libraries) assert '12 matches ADR-0012 and ?12; run ark adr show 12 or ark issues show 12, or write ADR-12 or '?12''. resolveRef (src/refs.ts) throws a UsageError, which ark reports with exit 2; ADR-12, ?12, --kind and a relation's kinds each pick one, and through a kind a bare number stays that kind's. 2. refOverlaps (refs.ts) tries each specific form's samples against the other kinds' patterns; refs.forms.test.ts passes on adr and issues and finds two kinds whose patterns match the same text, while a bare number and a free name overlap without a finding. 3. freeNameProblem (refs.ts) refuses payments (an 8-character id), adr-12, ADR-0012, ?12 and 12 for an example plan kind, and accepts session-views; the example's forms also return a record and a part (session-views/2) and a record of another kind (session-views/2.4) without a change to refs.ts. 4. quoted-issue-numbers.test.ts reads every source file of ark and ledger for an unquoted ?-number in a command hint, runs the planLink parent hint and the ambiguity error, and finds none; plan.ts now says issues unlink '?1' '?2' --rel part-of (or issues unlink 1 2 --rel part-of), the difference is two entries for ARK-49 in scripts/parity/allowed.mjs (stderr, and stdout under --json), and pnpm parity --filter link passes direct and --via ark with 6 runs using them. Also: src/shared holds the seven verbs, each in its own module, hidden on the CLI and over MCP (shared.test.ts, cli.test.ts, dispatch.shared.test.ts); ledger's defineKind takes refForms."
+data:
+  resolution: done
