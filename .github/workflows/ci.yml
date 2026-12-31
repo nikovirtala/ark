@@ -118,7 +118,7 @@ jobs:
       # The setup check fails on an edited setup file and ignores the workspace's templates; the
       # test matrix's jobs add up to each package once.
       - name: Test the scripts
-        run: node --test scripts/check-agent-setup.test.mjs scripts/check-workspace-tools.test.mjs scripts/test-shards.test.mjs
+        run: node --test scripts/check-agent-setup.test.mjs scripts/check-workspace-tools.test.mjs scripts/test-shards.test.mjs scripts/test-packed.test.mjs
       # The steps below call the tools by name (ADR-0017 has them prove the workspace build on ark's
       # own logs): this fails if the name would run a published release instead.
       - name: Check that the tools by name are the workspace's
@@ -215,12 +215,14 @@ jobs:
           if [ "$JOB" != "$package" ]; then args+=("--shard=${JOB#* }"); fi
           pnpm --filter "./packages/$package" run test "${args[@]}"
 
-  # adr and issues 0.12.0 from npm and the workspace build, side by side on copies of the same
-  # repositories, must print, exit and write the same (scripts/parity/, ark-package/1.1). The list
-  # is split into shards that each take about as long as the slowest test job; `parity` joins
-  # their results and fails unless together they made every run. The whole list runs twice, as the
-  # binaries `adr` and `issues` (via direct) and as `ark adr` and `ark issues` (via ark,
-  # ark-package/3.5), in jobs that run side by side, so a run takes as long as before.
+  # adr and issues 0.12.0 from npm and the packed @nikovirtala/ark, side by side on copies of the
+  # same repositories, must print, exit and write the same (scripts/parity/, ark-package/1.1). The
+  # candidate is what a user gets: each shard packs ark, installs the tarball with npm in an empty
+  # directory outside the workspace, and runs the bins from there (ark-package/3.7); the workspace's
+  # dist/ is not run. The list is split into shards that each take about as long as the slowest test
+  # job; `parity` joins their results and fails unless together they made every run. The whole list
+  # runs twice, as the binaries `adr` and `issues` (via direct) and as `ark adr` and `ark issues`
+  # (via ark, ark-package/3.5), in jobs that run side by side, so a run takes as long as before.
   parity-shard:
     needs: select
     if: needs.select.outputs.parity == 'true'
@@ -254,12 +256,16 @@ jobs:
           cache-dependency-path: scripts/parity/baseline-locks/*.json
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: Compare shard ${{ matrix.shard }} of 7 (via ${{ matrix.via }}) with the published 0.12.0
+      # Packs ark, checks the tarball (no dist/types, no @nikovirtala/ledger in the install, the bins
+      # run) and installs it in $RUNNER_TEMP/packed/install, outside the workspace.
+      - name: Pack ark and install the tarball outside the workspace
+        run: node scripts/test-packed.mjs --install-only "$RUNNER_TEMP/packed"
+      - name: Compare shard ${{ matrix.shard }} of 7 (via ${{ matrix.via }}) of the packed package with the published 0.12.0
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: "7"
           VIA: ${{ matrix.via }}
-        run: pnpm parity --via "$VIA" --shard "$SHARD/$SHARDS" --results "$RUNNER_TEMP/parity/shard-$VIA-$SHARD.json" --timings
+        run: pnpm parity --packed "$RUNNER_TEMP/packed/install" --via "$VIA" --shard "$SHARD/$SHARDS" --results "$RUNNER_TEMP/parity/shard-$VIA-$SHARD.json" --timings
       - name: Keep the shard's result
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -292,6 +298,39 @@ jobs:
       - name: Join the shards' results
         run: node scripts/parity/combine.mjs "$RUNNER_TEMP/parity"
 
+  # The packed package, installed as a user installs it (ark-package/3.7, ADR-0034): `pnpm pack`
+  # of @nikovirtala/ark, `npm install <tarball>` in an empty directory outside the workspace, and
+  # from there: the tarball holds no dist/types, the install has no @nikovirtala/ledger, the bins
+  # run, the commands that need no MCP code load none, and the tests of `ark mcp` (a repository with
+  # no kind, with both, with one) pass on the installed bins. The comparison with 0.12.0 of the same
+  # install is the `parity-shard` jobs above. scripts/test-packed.mjs says what each step checks.
+  packed:
+    name: packed (${{ matrix.node }})
+    needs: select
+    if: needs.select.outputs.parity == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every Node.js line in LTS that `engines` allows (ADR-0018), as the test jobs.
+        node: ["24", "26"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Test the packed package
+        # bash with pipefail, so that a failed check fails the step through the pipe to tee.
+        shell: bash
+        run: node scripts/test-packed.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+
   # The comparison's own tests: that it notices what it must, refuses what it must, and that the
   # cases follow the tools' --help. The slow files have jobs of their own, so that none takes
   # longer than a shard.
@@ -308,6 +347,7 @@ jobs:
           - name: unit
             files: >-
               scripts/parity/cases.test.mjs scripts/parity/cases-mcp.test.mjs
+              scripts/parity/build-copy.test.mjs
               scripts/parity/check-results.test.mjs scripts/parity/diff.test.mjs
               scripts/parity/env.test.mjs scripts/parity/main.test.mjs
               scripts/parity/mcp-client.test.mjs scripts/parity/mcp-runner.test.mjs
@@ -415,7 +455,8 @@ jobs:
   # to have, and fails unless every job above passed (or, with nothing to test, was skipped).
   check:
     if: ${{ always() }}
-    needs: [select, verify, test, docs-lint, parity-shard, parity, parity-tests, parity-self]
+    needs:
+      [select, verify, test, docs-lint, parity-shard, parity, parity-tests, packed, parity-self]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -437,6 +478,7 @@ jobs:
           PARITY_SHARDS: ${{ needs.parity-shard.result }}
           PARITY: ${{ needs.parity.result }}
           PARITY_TESTS: ${{ needs.parity-tests.result }}
+          PACKED: ${{ needs.packed.result }}
           PARITY_SELECTED: ${{ needs.select.outputs.parity }}
           PARITY_SELF: ${{ needs.parity-self.result }}
           SELF_SELECTED: ${{ needs.select.outputs.self }}

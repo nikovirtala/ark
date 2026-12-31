@@ -7,7 +7,8 @@
 //
 // The variables: SELECT, VERIFY, TEST, DOCS_LINT (the jobs' results: success, failure, cancelled
 // or skipped), PACKAGES (select's list of packages to test, "[]" for none), PARITY_SHARDS, PARITY,
-// PARITY_TESTS, PARITY_SELF (the parity jobs' results), PARITY_SELECTED and SELF_SELECTED
+// PARITY_TESTS, PACKED, PARITY_SELF (the parity jobs' results; PACKED is the job that checks the packed
+// package, which runs whenever the comparison does), PARITY_SELECTED and SELF_SELECTED
 // (select's answers, "true" or "false").
 
 /** What is wrong with a set of results; an empty list is green. */
@@ -37,6 +38,7 @@ export function problems(env) {
     ["parity-shard", env.PARITY_SHARDS],
     ["parity", env.PARITY],
     ["parity-tests", env.PARITY_TESTS],
+    ["packed", env.PACKED],
   ]);
   chosen(env.SELF_SELECTED, "self", [["parity-self", env.PARITY_SELF]]);
   return out;
