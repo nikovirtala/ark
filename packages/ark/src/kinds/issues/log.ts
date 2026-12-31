@@ -21,6 +21,7 @@ import {
   withGitOperation,
 } from "@nikovirtala/ledger";
 import { type IssuesConfig, parseIssuesConfig } from "./config.js";
+import { PLAN_LOG } from "./kind/relations.js";
 import {
   type IssueOptions,
   type IssueView,
@@ -300,6 +301,9 @@ export function resolveIssue(read: IssuesRead, input: string): string {
   }
 }
 
+/** The prefix of a link's target that names a plan of this repository. */
+const PLAN_PREFIX = `${PLAN_LOG}:`;
+
 const DECISION_NUMBER = new RegExp(`^${DECISIONS.name}-?[0-9]+$`, "i");
 
 /** The decision `input` names in the local decision log, as its id. */
@@ -338,6 +342,13 @@ function resolveDecision(read: IssuesRead, input: string): string {
 export function resolveTarget(read: IssuesRead, input: string, rel: Rel): string {
   const s = input.trim();
   if (malformed(s)) throw new UsageError(`invalid target ${JSON.stringify(input)}`);
+  // This version reads links to plans and writes none (ARK-58, ADR-0030): a plan is refused for
+  // every relation, whatever follows the prefix, before its name is looked up as a source.
+  if (s.startsWith(PLAN_PREFIX)) {
+    throw new UsageError(
+      `${s} is a plan; this version reads links to plans but does not write them yet`,
+    );
+  }
   const sources = read.options.sources ?? new Map<string, SourceLog>();
   // A local target is resolved below by number or id (`resolveIssue`, `resolveDecision`), so
   // `local` is never asked: it says no, and any `local-*` result only means the target has no `:`.
