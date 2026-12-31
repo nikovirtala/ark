@@ -15,6 +15,10 @@ const ADR = dist("cli.js");
 const ISSUES = dist("issues-cli.js");
 const DIST = realpathSync(dist(""));
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
+/** What the error for an unknown command lists. */
+const COMMANDS = "adr, issues, mcp, verify, show and help";
+/** The suite commands that act on every log (ARK-38). */
+const SUITE = ["verify"] as const;
 
 interface Run {
   readonly status: number | null;
@@ -62,7 +66,7 @@ describe("the ark binary", () => {
       expect(r.status).toBe(0);
       expect(r.stderr).toBe("");
       expect(r.stdout).toContain("Usage: ark [global options] <command> [options]");
-      for (const name of ["adr", "issues", "mcp", "help"])
+      for (const name of ["adr", "issues", "mcp", ...SUITE, "help"])
         expect(r.stdout).toMatch(new RegExp(`^  ${name}\\b`, "m"));
     },
   );
@@ -76,19 +80,31 @@ describe("the ark binary", () => {
     expect(ark("help", "issues", "list").stdout).toContain("Usage: issues list ");
   });
 
-  it.each([["bogus"], ["verify"]])("exits 2 and names what exists for `ark %s`", (command) => {
+  it.each([["bogus"]])("exits 2 and names what exists for `ark %s`", (command) => {
     const r = ark(command);
     expect(r.status).toBe(2);
     expect(r.stdout).toBe("");
     expect(r.stderr).toBe(
-      `ark: error: unknown command "${command}"; the commands are adr, issues, mcp, show and help\n`,
+      `ark: error: unknown command "${command}"; the commands are ${COMMANDS}\n`,
     );
   });
+
+  it.each(SUITE)(
+    "prints the help of `ark %s` the same way three ways, under the name ark",
+    (name) => {
+      const help = ark("help", name);
+      expect(help.status).toBe(0);
+      expect(help.stderr).toBe("");
+      expect(help.stdout).toContain(`Usage: ark ${name}`);
+      expect(ark(name, "--help")).toEqual(help);
+      expect(ark(name, "-h")).toEqual(help);
+    },
+  );
 
   it.each(SHARED_VERB_NAMES.filter((v) => v !== "show"))(
     "doesn't show or run the shared verb %s before it is built",
     (verb) => {
-      const unknown = `ark: error: unknown command "${verb}"; the commands are adr, issues, mcp, show and help\n`;
+      const unknown = `ark: error: unknown command "${verb}"; the commands are ${COMMANDS}\n`;
       expect(ark(verb)).toEqual({ status: 2, stdout: "", stderr: unknown });
       expect(ark(verb, "--help")).toEqual({ status: 2, stdout: "", stderr: unknown });
       expect(ark("help", verb)).toEqual({ status: 2, stdout: "", stderr: unknown });
@@ -115,16 +131,14 @@ describe("the ark binary", () => {
     for (const args of [["--bogus"], ["--bogus", "adr", "list"], ["--"]]) {
       const r = ark(...args);
       expect(r.status, args.join(" ")).toBe(2);
-      expect(r.stderr).toMatch(/adr, issues, mcp, show and help/);
+      expect(r.stderr).toContain(COMMANDS);
     }
   });
 
   it("exits 2 for `ark help <unknown>`", () => {
     const r = ark("help", "bogus");
     expect(r.status).toBe(2);
-    expect(r.stderr).toBe(
-      'ark: error: unknown command "bogus"; the commands are adr, issues, mcp, show and help\n',
-    );
+    expect(r.stderr).toBe(`ark: error: unknown command "bogus"; the commands are ${COMMANDS}\n`);
   });
 
   it.each([
@@ -138,11 +152,11 @@ describe("the ark binary", () => {
   ] as const)("writes an ark-error/v1 document on stdout for `ark %s`", (args) => {
     const r = ark(...args);
     expect(r.status).toBe(2);
-    expect(r.stderr).toContain("adr, issues, mcp, show and help");
+    expect(r.stderr).toContain(COMMANDS);
     const doc = JSON.parse(r.stdout);
     expect(doc.format).toBe("ark-error/v1");
     expect(doc.error.code).toBe("usage");
-    expect(doc.error.message).toMatch(/the commands are adr, issues, mcp, show and help/);
+    expect(doc.error.message).toContain(`the commands are ${COMMANDS}`);
   });
 
   it("takes --root and --ref, with their values, in `ark help`", () => {
@@ -173,9 +187,7 @@ describe("the ark binary", () => {
     const r = ark(...args);
     expect(r.status).toBe(2);
     expect(r.stdout).toBe("");
-    expect(r.stderr).toBe(
-      'ark: error: unknown command "bogus"; the commands are adr, issues, mcp, show and help\n',
-    );
+    expect(r.stderr).toBe(`ark: error: unknown command "bogus"; the commands are ${COMMANDS}\n`);
   });
 
   it.each([
@@ -313,6 +325,16 @@ describe("what ark loads", () => {
     expect(files).not.toContain(realpathSync(ADR));
     expect(files).not.toContain(realpathSync(ISSUES));
   });
+
+  it.each(SUITE.flatMap((name) => [[["help", name]], [[name, "--help"]], [[name, "-V"]]] as const))(
+    "`ark %s` loads no kind and no MCP code",
+    (args) => {
+      const files = resolvedBy(ARK, args);
+      noMcp(files);
+      expect(holding(files, "function issuesCli(")).toEqual([]);
+      expect(holding(files, "function adrCli(")).toEqual([]);
+    },
+  );
 
   it.each([
     [["help", "mcp"]],

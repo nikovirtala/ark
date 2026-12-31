@@ -2,6 +2,7 @@ import { type CliIO, LedgerError, runCli, UsageError } from "@nikovirtala/ledger
 import { KINDS, type KindEntry, kindNamed } from "../kinds.js";
 import { sharedCliCommands } from "../shared/index.js";
 import type { CliCommand } from "../shared/types.js";
+import { verifyCommand } from "../suite/verify.js";
 import { arkMcpHelp, parseMcpArgs } from "./mcp-args.js";
 
 /**
@@ -35,6 +36,7 @@ const SUITE_COMMANDS: readonly SuiteCommand[] = [
       return 0;
     },
   },
+  verifyCommand,
 ];
 
 /**
