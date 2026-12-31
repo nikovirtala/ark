@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
+| ?141 | [ark-package/4.2 Show any record with ark show](items/srn0fdsn-4-2-show-any-record-with-ark-show.md) | nikovirtala@users.noreply.github.com |  | 2026-12-31 |
 
 ## Ready
 
@@ -62,7 +63,6 @@
 | ?113 | [Design the hosted server and how its writes become pull requests](items/bwc2dr9k-design-the-hosted-server-and-how-its-writes-become-pull.md) |  |  | 2026-12-23 |
 | ?115 | [Say when a proposal supersedes a decision that isn't accepted](items/wwnkepxx-say-when-a-proposal-supersedes-a-decision-that-isnt-accepted.md) |  | type:bug | 2026-12-26 |
 | ?119 | [ark-package/3 One package, one server](items/zwx9za98-phase-3-one-package-one-server.md) |  |  | 2026-12-28 |
-| ?141 | [ark-package/4.2 Show any record with ark show](items/srn0fdsn-4-2-show-any-record-with-ark-show.md) |  |  | 2026-12-28 |
 | ?146 | [ark-package/4.7 Run the suite commands over every log](items/yfs9r7bs-4-7-run-the-suite-commands-over-every-log.md) |  |  | 2026-12-28 |
 | ?147 | [ark-package/4.8 Read links to plans, and write none](items/tqyeygnj-4-8-read-links-to-plans-and-write-none.md) |  |  | 2026-12-28 |
 | ?176 | [A 2025-era client's name is lost behind createMcpHandler's stateless leg](items/80wjaetd-a-2025-era-clients-name-is-lost-behind-createmcphandlers.md) |  |  | 2026-12-28 |
