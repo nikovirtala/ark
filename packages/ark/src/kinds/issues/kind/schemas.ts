@@ -46,6 +46,12 @@ export const ASSIGNEE = "^[^\\s,]{1,254}$";
 
 const SINGLE_LINE = "^[^\\r\\n]*$";
 const ref = { type: "string", pattern: ISSUE_REF } as const;
+/**
+ * A phase's id: it starts with a letter, as the plan kind's ids do (plan-kind.md "Numbers"), and
+ * is shown in text, so it can't hold whitespace, control characters or a long string.
+ */
+export const PHASE_ID = "^[a-z][a-z0-9-]{0,31}$";
+const PHASE = { type: "string", pattern: PHASE_ID } as const;
 const rel = { enum: [...RELS] } as const;
 
 /** The issue kind's event types (02 Event schema): data schemas, allowed states and targets. */
@@ -66,7 +72,7 @@ export const issueEvents = {
         template: { type: "string", pattern: "^[a-z][a-z0-9-]*$" },
         template_version: { type: "integer", minimum: 1 },
         parent: ref,
-        phase: { type: "string" },
+        phase: PHASE,
       },
     },
     allowedIn: [],
@@ -118,7 +124,7 @@ export const issueEvents = {
       required: ["to", "rel"],
       // `phase` is what a `part-of` link to a plan keeps (ARK-52). Other fields a later version
       // adds are read and kept too: the schema doesn't close the object.
-      properties: { to: ref, rel, phase: { type: "string" } },
+      properties: { to: ref, rel, phase: PHASE },
     },
     allowedIn: "any",
     to: null,
