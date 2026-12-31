@@ -1,6 +1,14 @@
-import type { AnyKind, RefContext } from "@nikovirtala/ledger";
+import type {
+  AnyKind,
+  JsonValue,
+  KindLog,
+  RefContext,
+  RelationSource,
+  StateHeader,
+} from "@nikovirtala/ledger";
 import type { ToolCli } from "@nikovirtala/ledger/cli";
 import type { McpKindSpec } from "@nikovirtala/ledger/mcp";
+import type { RecordLogEntry } from "./shared/record.js";
 
 // The one list of kinds `ark` runs. A new kind is one entry here; the dispatcher, the server and
 // the detection of a repository's kinds read it and name no kind. A file under `src/kinds/<kind>`
@@ -37,6 +45,43 @@ export interface KindRefOptions {
   readonly ref?: string | null;
 }
 
+/** What one record's show document is read with (`show`'s `--history`, `--comments` and `--commits`). */
+export interface KindShowOptions {
+  readonly history: boolean;
+  /** Leaves the comments out when `false`; a kind with none ignores it. */
+  readonly comments: boolean;
+  /** Lists the commits that touched the record; a kind that doesn't track them ignores it. */
+  readonly commits: boolean;
+}
+
+/** One record as its kind shows it: the kind's own document, and what the shared header takes of it. */
+export interface KindShow {
+  /** What `<kind> show <record> --json` prints for the record, unchanged. */
+  readonly data: JsonValue;
+  readonly title: string;
+  /** The record's state or status, as the kind words it. */
+  readonly state: string;
+  /** The globs that scope the record; `[]` for a kind without scope. */
+  readonly scope: readonly string[];
+  readonly header: StateHeader;
+  /** What `<kind> show <record>` prints, which leads with the rendered `header`. */
+  readonly text: string;
+}
+
+/** One log of a kind, read once for a shared verb: its folded records, and how to show one. */
+export interface KindRead {
+  /** The folded log with its numbering, for ledger's `resolveRelations`. */
+  readonly log: KindLog;
+  /** The `[[sources]]` the read holds, for `resolveRelations`; `null` when it read none. */
+  readonly sources: ReadonlyMap<string, RelationSource> | null;
+  /** What the kind's ref resolvers read. */
+  readonly context: RefContext;
+  /** This log's entry in an `ark-record/v1` document, with the findings of the records `shown`. */
+  entry(shown: ReadonlySet<string>): RecordLogEntry;
+  /** The record `id` of this log (as `resolveRef` gave it), shown as the kind's own show command does. */
+  show(id: string, o: KindShowOptions): Promise<KindShow>;
+}
+
 export interface KindEntry {
   /** `adr`, `issues`: the command `ark <name>` and the prefix of the kind's tools. */
   readonly name: string;
@@ -52,6 +97,11 @@ export interface KindEntry {
   loadKind(): Promise<AnyKind>;
   /** What the kind's resolvers read: its subjects and numbers, from its log as `o` says. */
   loadRefContext(o: KindRefOptions): Promise<RefContext>;
+  /**
+   * The kind's log as `o` says, read once, for the shared verbs (ADR-0035): what `resolveRelations`
+   * follows, and the kind's show document for a record. Loads no MCP code.
+   */
+  readLog(o: KindRefOptions): Promise<KindRead>;
   /** The kind's command line, imported when the kind is named. Loads no MCP code. */
   loadCli(version: string): Promise<ToolCli>;
   /** The kind's part of the MCP server, imported when the server is built. */
@@ -79,6 +129,51 @@ export const KINDS: readonly KindEntry[] = [
       const read = await readDecisions(log);
       return refContextOf(read.folded, read.numbering);
     },
+    readLog: async (o) => {
+      const { openDecisionLog, readDecisions, numberingNote } = await import("./kinds/adr/log.js");
+      const { showDecision, numberingJson } = await import("./kinds/adr/views.js");
+      const { showText } = await import("./kinds/adr/cli/text.js");
+      const { refContextOf } = await import("@nikovirtala/ledger");
+      const log = await openDecisionLog({
+        cwd: o.cwd,
+        root: o.root ?? null,
+        ref: o.ref ?? null,
+        gitOptions: { env: o.env },
+      });
+      const read = await readDecisions(log);
+      const display = (id: string) => read.projection.views.get(id)?.display ?? id;
+      return {
+        log: { kind: read.folded.kind, log: read.folded, numbering: read.numbering },
+        sources: null,
+        context: refContextOf(read.folded, read.numbering),
+        entry: (shown) => ({
+          kind: "adr",
+          root: read.root,
+          ref: read.ref,
+          commit: read.commit,
+          numbering: numberingJson(read),
+          source: read.source,
+          unreadable: read.projection.unreadable,
+          unfoldable: read.projection.unfoldable,
+          findings: read.findings.filter((f) => f.subject === null || shown.has(f.subject)),
+          notes: [
+            ...read.notes,
+            ...[numberingNote(read, { unavailable: false })].filter((n) => n !== null),
+          ],
+        }),
+        show: async (id, s) => {
+          const doc = await showDecision(read, id, { history: s.history });
+          return {
+            data: doc as unknown as JsonValue,
+            title: doc.decision.title,
+            state: doc.decision.status,
+            scope: doc.decision.applies_to,
+            header: doc.header,
+            text: showText(doc, display),
+          };
+        },
+      };
+    },
     loadCli: async (version) => (await import("./kinds/adr/cli/commands.js")).adrCli(version),
     loadMcpSpec: async (o) => {
       const { adrMcpSpec } = await import("./kinds/adr/mcp/server.js");
@@ -103,6 +198,58 @@ export const KINDS: readonly KindEntry[] = [
       });
       const read = await readIssues(log);
       return refContextOf(read.folded, read.numbering);
+    },
+    readLog: async (o) => {
+      const { openIssueLog, readIssues } = await import("./kinds/issues/log.js");
+      const { showIssue, numberingJson } = await import("./kinds/issues/views.js");
+      const { readNotes } = await import("./kinds/issues/log.js");
+      const { issueCommits } = await import("./kinds/issues/commits.js");
+      const { showText } = await import("./kinds/issues/cli/text.js");
+      const { refContextOf } = await import("@nikovirtala/ledger");
+      const log = await openIssueLog({
+        cwd: o.cwd,
+        root: o.root ?? null,
+        ref: o.ref ?? null,
+        gitOptions: { env: o.env },
+      });
+      const read = await readIssues(log);
+      // The decision log is a log of its own here, so the local `adr` source stands for nothing.
+      const sources = new Map<string, RelationSource>();
+      for (const [name, s] of read.options.sources ?? []) {
+        if (!s.local) sources.set(name, { kind: s.kind, subjects: s.subjects });
+      }
+      return {
+        log: { kind: read.folded.kind, log: read.folded, numbering: read.numbering },
+        sources: read.options.sources === null ? null : sources,
+        context: refContextOf(read.folded, read.numbering),
+        entry: (shown) => ({
+          kind: "issues",
+          root: read.root,
+          ref: read.ref,
+          commit: read.commit,
+          numbering: numberingJson(read),
+          source: read.source,
+          unreadable: read.projection.unreadable,
+          unfoldable: read.projection.unfoldable,
+          findings: read.findings.filter((f) => f.subject === null || shown.has(f.subject)),
+          notes: readNotes(read),
+        }),
+        show: async (id, s) => {
+          const doc = showIssue(read, id, {
+            history: s.history,
+            comments: s.comments,
+            commits: s.commits ? await issueCommits(log, id) : null,
+          });
+          return {
+            data: doc as unknown as JsonValue,
+            title: doc.issue.title,
+            state: doc.issue.state,
+            scope: doc.issue.applies_to,
+            header: doc.header,
+            text: showText(doc),
+          };
+        },
+      };
     },
     loadCli: async (version) => (await import("./kinds/issues/cli/commands.js")).issuesCli(version),
     loadMcpSpec: async (o) => {

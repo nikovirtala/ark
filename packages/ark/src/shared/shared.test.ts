@@ -56,22 +56,49 @@ describe("the table of shared verbs", () => {
     }
   });
 
-  it("shows no verb yet: none on the CLI and none over MCP", () => {
-    expect(SHARED_VERBS.filter((v) => v.cli.visible)).toEqual([]);
+  it("shows `show` on the CLI and no verb over MCP until ?148 lists the tools", () => {
+    expect(SHARED_VERBS.filter((v) => v.cli.visible).map((v) => v.name)).toEqual(["show"]);
     expect(SHARED_VERBS.filter((v) => v.mcp.visible)).toEqual([]);
-    expect(sharedCliCommands()).toEqual([]);
+    expect(sharedCliCommands().map((c) => c.name)).toEqual(["show"]);
     expect(sharedMcpTools({ cwd: "/nowhere", env: {}, version: "0.0.0" })).toEqual([]);
   });
 
-  it("refuses to run or build a verb that isn't built", async () => {
+  it("builds ark_show, though the server doesn't list it yet", () => {
     const show = SHARED_VERBS[0] as SharedVerb;
-    await expect(show.cli.run({} as never, "0.0.0", [])).rejects.toThrow(
-      "ark show: the command isn't built yet",
-    );
-    expect(() => show.mcp.build({ cwd: "/", env: {}, version: "0.0.0" })).toThrow(
-      "ark show: the tool isn't built yet",
-    );
+    const tool = show.mcp.build({ cwd: "/", env: {}, version: "0.0.0" });
+    expect(tool.name).toBe("ark_show");
+    expect(tool.inputSchema).toMatchObject({
+      required: ["id"],
+      additionalProperties: false,
+      properties: {
+        id: { type: "string" },
+        kind: { type: "string" },
+        ref: { type: "string" },
+        include_history: { type: "boolean" },
+        include_comments: { type: "boolean" },
+      },
+    });
+    expect(Object.keys((tool.inputSchema as { properties: object }).properties)).toEqual([
+      "id",
+      "kind",
+      "ref",
+      "include_history",
+      "include_comments",
+    ]);
+    expect(tool.annotations).toEqual({ readOnlyHint: true, openWorldHint: false });
   });
+
+  it.each(SHARED_VERBS.filter((v) => v.name !== "show"))(
+    "refuses to run or build the verb $name, which isn't built",
+    async (verb) => {
+      await expect(verb.cli.run({} as never, "0.0.0", [])).rejects.toThrow(
+        `ark ${verb.name}: the command isn't built yet`,
+      );
+      expect(() => verb.mcp.build({ cwd: "/", env: {}, version: "0.0.0" })).toThrow(
+        `ark ${verb.name}: the tool isn't built yet`,
+      );
+    },
+  );
 });
 
 describe("the files of the shared verbs", () => {
@@ -79,7 +106,7 @@ describe("the files of the shared verbs", () => {
   // own command stay as light as before: a verb imports what it needs when it runs.
   const IMPORT = /^\s*(import|export)\b[^;]*?\bfrom\s+(["'])([^"']+)\2/gm;
 
-  it.each(Object.values(FILE_OF).concat(["index.ts", "not-built.ts", "types.ts"]))(
+  it.each(Object.values(FILE_OF).concat(["index.ts", "not-built.ts", "record.ts", "types.ts"]))(
     "%s imports only types of other packages, and files of shared/",
     (file) => {
       const text = readFileSync(join(DIR, file), "utf8");
@@ -92,7 +119,7 @@ describe("the files of the shared verbs", () => {
     },
   );
 
-  it.each(Object.values(FILE_OF))("%s doesn't import a kind", (file) => {
+  it.each([...Object.values(FILE_OF), "record.ts"])("%s doesn't import a kind", (file) => {
     const text = readFileSync(join(DIR, file), "utf8");
     expect(text).not.toMatch(/kinds\//);
   });
