@@ -11,6 +11,7 @@ import {
 } from "@nikovirtala/ledger/mcp";
 import { KINDS } from "../kinds.js";
 import { kindsPresent } from "../kinds-present.js";
+import { startVersionCheck, type VersionChecker } from "./version-check.js";
 
 /** What `createArkMcpServer` builds one connection's server from. */
 export interface ArkMcpOptions {
@@ -30,6 +31,32 @@ export interface ArkMcpOptions {
   readonly gitEnv?: NodeJS.ProcessEnv;
   /** Where startup warnings go. Default `process.stderr`; never stdout, which stdio owns. */
   readonly warnings?: { write(s: string): void };
+  /**
+   * The check against npm's `latest`, which starts with the server and says in a tool's answer
+   * when the server is behind (ARK-43). `false` makes no request. `registryUrl` is the caller's:
+   * this file reads no environment, `serveArkMcp` passes `ARK_REGISTRY_URL`. `pinned` is read
+   * from the repository when it isn't given. A host that builds a server per request should pass
+   * `false`: each server asks once, and none is likely to have an answer for its one request.
+   */
+  readonly versionCheck?: ArkVersionCheckOptions | false;
+}
+
+/** What `versionCheck` takes. */
+export interface ArkVersionCheckOptions {
+  /** The registry's base address; default `https://registry.npmjs.org`. */
+  readonly registryUrl?: string;
+  /** Whether the repository pins an exact version; default: read from the repository. */
+  readonly pinned?: boolean;
+  /** Replaces `fetch`, for a test. */
+  readonly fetch?: typeof globalThis.fetch;
+  /** How long the registry has to answer; default 5000. */
+  readonly timeoutMs?: number;
+}
+
+/** A server built by {@link createArkMcpServer}. */
+export interface ArkMcpServerHandle extends McpServerHandle {
+  /** Settles once the check against `latest` is over (never rejects); at once when it is off. */
+  versionCheckSettled(): Promise<void>;
 }
 
 /** `ark adr init and ark issues init`, from the list of kinds. */
@@ -58,7 +85,7 @@ function gitEnvOf(gitEnv: NodeJS.ProcessEnv | undefined): NodeJS.ProcessEnv {
  * start a log when the repository has none (ARK-46), `ConfigError` for a config of a present kind
  * that is invalid, and `ConfigError` for a person that isn't an email address.
  */
-export async function createArkMcpServer(o: ArkMcpOptions): Promise<McpServerHandle> {
+export async function createArkMcpServer(o: ArkMcpOptions): Promise<ArkMcpServerHandle> {
   const env = gitEnvOf(o.gitEnv);
   const present = await kindsPresent(o.cwd, { env });
   if (present.length === 0) {
@@ -75,14 +102,82 @@ export async function createArkMcpServer(o: ArkMcpOptions): Promise<McpServerHan
     instructions.push(part.instructions);
     for (const w of part.warnings) warnings.write(w);
   }
-  return createMcpServer({
-    name: "ark",
-    version: o.version,
-    instructions: instructions.join(" "),
-    specs,
-    person: o.person,
-    fallbackAgent: o.fallbackAgent,
-    warnings,
+  const check = await startCheck(o, env);
+  let handle: McpServerHandle;
+  try {
+    handle = await createMcpServer({
+      name: "ark",
+      version: o.version,
+      instructions: instructions.join(" "),
+      specs: check === null ? specs : specs.map((s) => withNotice(s, check)),
+      person: o.person,
+      fallbackAgent: o.fallbackAgent,
+      warnings,
+    });
+  } catch (err) {
+    check?.abort();
+    throw err;
+  }
+  if (check !== null) abortOnClose(handle, check);
+  return Object.assign(handle, {
+    versionCheckSettled: () => check?.settled ?? Promise.resolve(),
+  });
+}
+
+/** Starts the check against `latest`, or `null` when it is off. Nothing here waits for it. */
+async function startCheck(
+  o: ArkMcpOptions,
+  env: NodeJS.ProcessEnv,
+): Promise<VersionChecker | null> {
+  if (o.versionCheck === false) return null;
+  const c = o.versionCheck ?? {};
+  // Loaded here, so its code stays out of the chunks of everything that doesn't check.
+  const pinned = c.pinned ?? (await (await import("./pinned.js")).isPinned(o.cwd, { env }));
+  return startVersionCheck(o.version, {
+    pinned,
+    ...(c.registryUrl === undefined ? {} : { registryUrl: c.registryUrl }),
+    ...(c.fetch === undefined ? {} : { fetch: c.fetch }),
+    ...(c.timeoutMs === undefined ? {} : { timeoutMs: c.timeoutMs }),
+  });
+}
+
+/** `spec` whose tools end their readable text with the notice, when there is one. The document stays as it is (ADR-0012). */
+function withNotice(spec: McpKindSpec, check: VersionChecker): McpKindSpec {
+  return {
+    ...spec,
+    tools: spec.tools.map((tool) => ({
+      ...tool,
+      async run(input, ctx) {
+        const res = await tool.run(input, ctx);
+        const note = check.notice();
+        if (note === null) return res;
+        // The headers end in a newline; without text and headers the line stands alone.
+        const text =
+          res.text !== "" ? `${res.text}\n\n${note}` : res.headers.length > 0 ? `\n${note}` : note;
+        return { ...res, text };
+      },
+    })),
+  };
+}
+
+/**
+ * Ends the request when the connection closes. `serveMcpHandle` sets `onclose` itself, after the
+ * handle is built, so this makes the property one that runs both: whoever assigns it later is
+ * still called, after the abort.
+ */
+function abortOnClose(handle: McpServerHandle, check: VersionChecker): void {
+  const protocol = handle.server.server;
+  let assigned: (() => void) | undefined;
+  Object.defineProperty(protocol, "onclose", {
+    configurable: true,
+    enumerable: true,
+    get: () => () => {
+      check.abort();
+      assigned?.();
+    },
+    set: (fn: (() => void) | undefined) => {
+      assigned = fn;
+    },
   });
 }
 
@@ -90,7 +185,8 @@ export async function createArkMcpServer(o: ArkMcpOptions): Promise<McpServerHan
  * `ark mcp`: serves the repository's kinds over stdio until the client goes. Checks
  * `ARK_ON_BEHALF_OF` first, so a bad address exits 2 before anything is opened. This is the only
  * place under `mcp/` that reads `ARK_AGENT` and `ARK_ON_BEHALF_OF`: once, from `o.env`, to give the
- * connection its person and its fallback agent name.
+ * connection its person and its fallback agent name. `ARK_REGISTRY_URL` (the registry the check
+ * against `latest` asks, `https://registry.npmjs.org` when unset) is read here too, from `o.env`.
  */
 export async function serveArkMcp(o: {
   readonly cwd: string;
@@ -98,6 +194,8 @@ export async function serveArkMcp(o: {
   readonly version: string;
   readonly stderr: { write(s: string): void };
   readonly transport?: McpServeOptions["transport"];
+  /** `ARK_REGISTRY_URL` of `env` is the registry unless this names one; `false`: no check. */
+  readonly versionCheck?: ArkVersionCheckOptions | false;
 }): Promise<void> {
   parseOnBehalfOf(o.env.ARK_ON_BEHALF_OF);
   const handle = await createArkMcpServer({
@@ -107,10 +205,22 @@ export async function serveArkMcp(o: {
     fallbackAgent: fallbackAgentFromEnv(o.env),
     gitEnv: o.env,
     warnings: o.stderr,
+    versionCheck: versionCheckOf(o.env, o.versionCheck),
   });
   await serveMcpHandle(handle, {
     name: "ark",
     stderr: o.stderr,
     ...(o.transport === undefined ? {} : { transport: o.transport }),
   });
+}
+
+/** The check's options: the caller's, with the registry from `ARK_REGISTRY_URL` when it names none. */
+function versionCheckOf(
+  env: NodeJS.ProcessEnv,
+  given: ArkVersionCheckOptions | false | undefined,
+): ArkVersionCheckOptions | false {
+  if (given === false) return false;
+  const fromEnv = (env.ARK_REGISTRY_URL ?? "").trim();
+  if (given?.registryUrl !== undefined || fromEnv === "") return given ?? {};
+  return { ...given, registryUrl: fromEnv };
 }
