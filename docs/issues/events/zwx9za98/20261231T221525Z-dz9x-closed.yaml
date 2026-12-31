@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB72R5TN3S168JVRB7ZXDZ9X
+subject: zwx9za98
+type: closed
+at: 2026-12-31T22:15:25Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "All seven tasks of the phase (3.1 to 3.7) are closed, and the three conditions were checked on the branch of pull request 199 (Node 24.24.0, pnpm 12.30.1), after the last task of the phase had merged. (1) node scripts/test-packed.mjs: packs @nikovirtala/ark 0.12.0 (776151 B, 78 files, 0 under dist/types), installs the tarball with npm in an empty directory outside the workspace, finds no @nikovirtala/ledger under node_modules, and node_modules/.bin/ark, adr and issues each print 0.12.0 and exit 0; adr --version, issues --version, ark --version, ark help mcp, ark adr --version and ark issues --version load 0 MCP SDK or ajv modules; 'test-packed: every check passed'. (2) scripts/parity/main.mjs against the published adr and issues 0.12.0, with 3897 runs each: the workspace build (pnpm parity) gives 3897 the same (6 with allowed differences), 0 different; the packed install as the binaries adr and issues (--packed <install> --via direct) gives 3897 the same (6 with allowed differences), 0 different; the packed install as ark adr and ark issues (--via ark) gives 3897 the same (6 with allowed differences), 0 different; 2 case/repository pairs are skipped in each, as the expected skips list says. (3) The same script runs the tests of ark mcp on the installed bins (18 files, 229 tests passed): transports.on.test.ts lists the same 32 tools, resources, prompts, skills and documents over stdio and HTTP with every policy on; transports.decide-off.test.ts lists the same 28 with mcp_can_decide off; transports.close-off.test.ts lists the same 27 with mcp_can_decide and mcp_can_close off; refusals.adr, refusals.adr-owner, refusals.adr-owner.decide, refusals.adr-policy, refusals.issues and refusals.issues-policy pass, so ark mcp refuses what adr mcp and issues mcp refuse."
+data:
+  resolution: done
