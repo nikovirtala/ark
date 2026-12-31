@@ -228,7 +228,12 @@ describe("a change in what a client's calls do is found", () => {
 
   it("a word of an error", async () => {
     await suite.different(
-      (b) => b.change("adr", `unknown template ${DOLLAR}{`, `unknown templates ${DOLLAR}{`),
+      (b) =>
+        b.change(
+          "adr",
+          `unknown template ${DOLLAR}{name}; adr_templates`,
+          `unknown templates ${DOLLAR}{name}; adr_templates`,
+        ),
       ["adr: prompts"],
       [/^[-+].*unknown templates? nosuch/m],
     );
