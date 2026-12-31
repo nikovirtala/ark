@@ -427,7 +427,7 @@ describe("a change in the candidate's build is found", () => {
 
   it("the refusal of --ref on a write", async () => {
     const report = await mutated(
-      (b) => b.change("ledger", "does not take --ref", "doesn't take --ref"),
+      (b) => b.change("ledger", "does not take --ref; it works", "doesn't take --ref; it works"),
       listed("--ref {commit.mid} close"),
     );
     assert.match(report, /command: issues --ref [0-9a-f]{40} close/);

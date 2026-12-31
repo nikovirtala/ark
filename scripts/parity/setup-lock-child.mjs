@@ -10,14 +10,39 @@
 // @nikovirtala/ark exports only ./package.json, and this works for both. A tool's log is opened
 // with a placeholder kind that has the tool's name and default root; `toolSetup` reads the tool's
 // config, root and tree from the log, never its kind.
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { PACKAGE_DIRS, workspacePath } from "./workspace.mjs";
 
 const [adrDir] = process.argv.slice(2);
-const ledgerEntry = createRequire(join(adrDir, "package.json")).resolve("@nikovirtala/ledger");
-const ledger = await import(pathToFileURL(ledgerEntry).href);
+
+/**
+ * The entry of ledger as the side has it: the package that the side's package depends on. A
+ * package that bundles ledger (@nikovirtala/ark, since ark-package/3.7, in the workspace or
+ * installed from its tarball) has no ledger beside it to resolve, so the check uses the
+ * workspace's: the same code that the bundle was built from, which the tests that change the
+ * bundle on purpose don't touch.
+ */
+function ledgerEntryOf(packageDir) {
+  try {
+    return createRequire(join(packageDir, "package.json")).resolve("@nikovirtala/ledger");
+  } catch (e) {
+    if (e?.code !== "MODULE_NOT_FOUND") throw e;
+  }
+  const entry = join(
+    workspacePath(PACKAGE_DIRS.ledger, { what: "package directory of ledger" }),
+    "dist/index.js",
+  );
+  if (!existsSync(entry)) {
+    throw new Error(`${entry} is missing; run \`pnpm build\` first`);
+  }
+  return entry;
+}
+
+const ledger = await import(pathToFileURL(ledgerEntryOf(adrDir)).href);
 
 /** A kind that only names the tool and its default root, enough for `openToolLog`. */
 const placeholderKind = (tool) =>

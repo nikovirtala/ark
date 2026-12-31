@@ -1,6 +1,11 @@
 // A copy of a build in a temporary directory, for tests that change it on purpose: the packages'
 // manifests and dist/ under node_modules/@nikovirtala. Changing the copy never touches what it was
 // copied from.
+//
+// In a copy of the workspace build, ledger is bundled into the chunks of @nikovirtala/ark
+// (ark-package/3.7) and the copy has no package `ledger`: `change("ledger", …)` changes the text
+// where the bundle holds it, in whichever chunk. In a copy of the 0.12.0 install, ledger is a
+// package of its own, and `change("ledger", …)` changes that package's dist.
 import { execFile } from "node:child_process";
 import { cp, mkdir, readdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -12,15 +17,15 @@ const run = promisify(execFile);
 const PACKAGES = ["ledger", "adr", "issues"];
 /** The folder under node_modules/@nikovirtala that holds each tool in an npm install. */
 const INSTALLED = Object.freeze({ ledger: "ledger", adr: "adr", issues: "issues" });
-/** The same in a copy of the workspace build, where adr's and issues' code is in the package `@nikovirtala/ark`. */
-const WORKSPACE_COPY = Object.freeze({ ledger: "ledger", adr: "ark", issues: "ark" });
+/** The same in a copy of the workspace build, where adr's and issues' code, and ledger's, is in the package `@nikovirtala/ark`. */
+const WORKSPACE_COPY = Object.freeze({ ledger: "ark", adr: "ark", issues: "ark" });
 /** Each tool's CLI in an npm install, and in a copy of the workspace build. */
 const INSTALLED_CLI = Object.freeze({
   ledger: "dist/cli.js",
   adr: "dist/cli.js",
   issues: "dist/cli.js",
 });
-const WORKSPACE_CLI = Object.freeze({ ledger: "dist/cli.js", ...CLI_FILES });
+const WORKSPACE_CLI = Object.freeze({ ...CLI_FILES });
 /**
  * The built entries of the tools that share a package, in a copy of the workspace build. `ark.js`
  * is in neither list: it loads both tools' CLIs by `import()`, so listing it would give each tool
@@ -59,10 +64,16 @@ async function filesOfTool(dir, name) {
   return [...own].filter((f) => !adr.has(f));
 }
 
-/** What can be done to a copy whose packages are under `scope` (…/node_modules/@nikovirtala). */
-function copyOf(dest, scope, folders, clis) {
+/**
+ * What can be done to a copy whose packages are under `scope` (…/node_modules/@nikovirtala).
+ * `ledgerVersion` is set for a copy that bundles ledger: it has no package of ledger's to read it from.
+ */
+function copyOf(dest, scope, folders, clis, { ledgerVersion } = {}) {
+  const bundled = ledgerVersion !== undefined;
   const version = async (name) =>
-    JSON.parse(await readFile(join(scope, folders[name], "package.json"), "utf8")).version;
+    name === "ledger" && bundled
+      ? ledgerVersion
+      : JSON.parse(await readFile(join(scope, folders[name], "package.json"), "utf8")).version;
   return {
     dir: dest,
     /** A Side that runs the copy; `via: "ark"` runs `ark adr` and `ark issues` (a workspace copy only). */
@@ -82,14 +93,16 @@ function copyOf(dest, scope, folders, clis) {
     /**
      * Replaces `from` by `to` in the built files of the packages (their names carry a content hash,
      * so they are searched); the text must occur exactly once in all of them, or with `every` any
-     * number of times. `pkg` names one package, or is "*" for all three.
+     * number of times. `pkg` names one package, or is "*" for all three. In a copy that bundles
+     * ledger, "ledger" is the whole of ark's dist: its code is in chunks that adr's and issues'
+     * entries share, so no tool owns a text of it, and the text must occur once in all of them.
      */
     async change(pkg, from, to, { every = false } = {}) {
       const hits = [];
       const seen = new Set();
       for (const name of pkg === "*" ? PACKAGES : [pkg]) {
         const dir = join(scope, folders[name], "dist");
-        // Tools that share a package each have their own files (see filesOfTool).
+        // Tools that share a package each have their own files (see filesOfTool); bundled ledger has no tool's.
         const shared = folders.adr === folders.issues && name !== "ledger";
         const files = shared ? await filesOfTool(dir, name) : await readdir(dir);
         for (const file of files) {
@@ -129,25 +142,28 @@ function copyOf(dest, scope, folders, clis) {
   };
 }
 
-/** Copies the workspace build: each package's manifest and dist/, its dependencies linked. */
+/**
+ * Copies the workspace build: the manifest and dist/ of the package `@nikovirtala/ark`, its
+ * dependencies linked. ledger is bundled into it, so the copy has no ledger of its own.
+ */
 export async function copyBuild(dest, { root = WORKSPACE_ROOT } = {}) {
   const scope = join(dest, "node_modules", "@nikovirtala");
-  // adr and issues are one package, copied once.
-  for (const name of PACKAGES.filter((n) => n !== "issues")) {
-    const from = workspacePath(PACKAGE_DIRS[name], { root, what: `package directory of ${name}` });
-    const to = join(scope, WORKSPACE_COPY[name]);
-    await mkdir(to, { recursive: true });
-    await cp(join(from, "dist"), join(to, "dist"), { recursive: true });
-    await cp(join(from, "package.json"), join(to, "package.json"));
-    // The package's third-party dependencies (yaml, ajv, the MCP SDK...) come from the workspace;
-    // the @nikovirtala packages must resolve to the copies, so they are left out.
-    await mkdir(join(to, "node_modules"), { recursive: true });
-    for (const entry of await readdir(join(from, "node_modules")).catch(() => [])) {
-      if (entry !== "@nikovirtala")
-        await symlink(join(from, "node_modules", entry), join(to, "node_modules", entry));
-    }
+  const from = workspacePath(PACKAGE_DIRS.adr, { root, what: "package directory of ark" });
+  const to = join(scope, WORKSPACE_COPY.adr);
+  await mkdir(to, { recursive: true });
+  await cp(join(from, "dist"), join(to, "dist"), { recursive: true });
+  await cp(join(from, "package.json"), join(to, "package.json"));
+  // The package's third-party dependencies (yaml, ajv, the MCP SDK...) come from the workspace;
+  // the @nikovirtala packages must resolve to the copies, so they are left out (ledger is only a
+  // devDependency there).
+  await mkdir(join(to, "node_modules"), { recursive: true });
+  for (const entry of await readdir(join(from, "node_modules")).catch(() => [])) {
+    if (entry !== "@nikovirtala")
+      await symlink(join(from, "node_modules", entry), join(to, "node_modules", entry));
   }
-  return copyOf(dest, scope, WORKSPACE_COPY, WORKSPACE_CLI);
+  const ledger = workspacePath(PACKAGE_DIRS.ledger, { root, what: "package directory of ledger" });
+  const ledgerVersion = JSON.parse(await readFile(join(ledger, "package.json"), "utf8")).version;
+  return copyOf(dest, scope, WORKSPACE_COPY, WORKSPACE_CLI, { ledgerVersion });
 }
 
 /** Copies an npm install (the baseline's directory, which holds node_modules/) as it is. */
