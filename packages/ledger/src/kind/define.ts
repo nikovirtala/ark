@@ -2,6 +2,7 @@ import { compileKind, type EventTypeSchema, type KindSchema } from "../envelope/
 import { KindDefinitionError } from "../errors.js";
 import { normalizeLayout } from "../identity/layout.js";
 import { buildMachine } from "./machine.js";
+import { refFormsProblem } from "./refs.js";
 import { relationsProblem } from "./relations.js";
 import type { AnyKind, DATA, EventDefs, EventTypeDef, Kind, KindDef } from "./types.js";
 
@@ -127,6 +128,10 @@ function definitionProblem<S extends string, E extends EventDefs<S>, St, P, O>(
   }
   if (def.relations !== undefined) {
     const problem = relationsProblem(def.relations, new Set(Object.keys(def.events)));
+    if (problem !== null) return problem;
+  }
+  if (def.refForms !== undefined) {
+    const problem = refFormsProblem(def.refForms);
     if (problem !== null) return problem;
   }
   if ((def.layout.bodies === null) !== (def.body === "none")) {
