@@ -189,13 +189,13 @@ function linkFinding(
   // `sources: null`: qualified references aren't checked, the decision log's included.
   if (!local && options.sources === null) return null;
   if (t.status === "not-here") {
-    // A plan can't be looked up before a plan log exists (ARK-53). A relation that doesn't take
-    // plans still reports it, as a target of the wrong kind.
-    if (t.kind === PLAN_LOG && problem?.code !== "wrong-kind") return null;
     if (t.kind !== PLAN_LOG) {
       const { rule, message } = notHere(rel, to, t.kind);
       return error(rule, message, []);
     }
+    // A plan can't be looked up before a plan log exists (ARK-53). A relation that doesn't take
+    // plans still reports it, as a target of the wrong kind (the switch below).
+    if (problem?.code !== "wrong-kind") return null;
   }
   switch (problem?.code) {
     case "unknown-source":

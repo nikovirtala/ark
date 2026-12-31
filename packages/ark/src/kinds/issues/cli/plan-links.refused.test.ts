@@ -83,6 +83,11 @@ describe("the CLI refuses a plan as a target", () => {
     expect(r.status).toBe(0);
     expect(runJson<{ references: unknown[] }>(repo, ["show", C]).json.references).toEqual([]);
     expect(runIssues(repo, ["verify"]).status).toBe(0);
+    // The commit names the plan, and not another log's issue.
+    const message = runGit(repo, ["log", "-1", "--format=%B"]).stdout;
+    expect(message).toContain(`from ${PLAN}`);
+    expect(message).toContain(`relates-to ${PLAN}.`);
+    expect(message).not.toContain("another log");
     // The parent of B is unlinked the same way, without --rel.
     expect(runIssues(repo, ["unlink", B, PLAN, "--commit"]).status).toBe(0);
     expect(runJson<{ issue: { parent: string | null } }>(repo, ["show", B]).json.issue.parent).toBe(

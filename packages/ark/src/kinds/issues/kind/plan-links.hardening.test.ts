@@ -1,12 +1,15 @@
 import { MemoryTree, NO_NUMBERING } from "@nikovirtala/ledger";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ISSUES_CONFIG } from "../config.js";
+import type { IssueState } from "../kind.js";
 import { readIssuesFrom } from "../log.js";
-import { IDS, issueFiles, LAYOUT } from "../test-support/events.js";
+import { getText } from "../mcp/text.js";
+import { foldFiles, IDS, issueFiles, LAYOUT } from "../test-support/events.js";
 import { linked, openedInPlan, PHASE, PLAN, plain, taskBody } from "../test-support/plan-links.js";
+import { showIssue } from "../views.js";
 
 // Review of pull request 198: what `phase` may hold, and the lines the first version left untested.
-const { A } = IDS;
+const { A, B } = IDS;
 
 const read = (files: Record<string, string>) =>
   readIssuesFrom(new MemoryTree(files), {
@@ -15,6 +18,9 @@ const read = (files: Record<string, string>) =>
     numbering: NO_NUMBERING,
     sources: new Map(),
   });
+const links = async (files: Record<string, string>, id: string) =>
+  ((await foldFiles(files)).subjects.get(id)?.state as IssueState | undefined)?.links ?? [];
+
 describe("a phase", () => {
   const withPhase = (phase: unknown, via: "opened" | "linked") =>
     issueFiles([
@@ -85,5 +91,54 @@ describe("a phase", () => {
     );
     expect(r.findings).toEqual([]);
     expect(r.projection.views.get(A)?.parent_phase).toBe(PHASE);
+  });
+});
+
+describe("reduce, on the links of a state", () => {
+  it("keeps a link that a later `linked` replaces where it was", async () => {
+    const files = issueFiles([
+      {
+        id: A,
+        events: [
+          plain(A, "Task"),
+          linked(A, { to: PLAN, rel: "part-of", phase: PHASE }, 2),
+          linked(A, { to: B, rel: "relates-to" }, 3),
+          linked(A, { to: PLAN, rel: "part-of", phase: "k9d2" }, 4),
+        ],
+      },
+      { id: B, events: [plain(B, "Other")] },
+    ]);
+    const got = await links(files, A);
+    expect(got.map((l) => [l.to, l.rel])).toEqual([
+      [PLAN, "part-of"],
+      [B, "relates-to"],
+    ]);
+    expect(got[0]?.keeps).toEqual({ phase: "k9d2" });
+  });
+
+  it("clears what the earlier link kept when the later one keeps nothing", async () => {
+    const files = issueFiles([
+      {
+        id: A,
+        events: [
+          plain(A, "Task"),
+          linked(A, { to: PLAN, rel: "part-of", phase: PHASE, extra: 1 }, 2),
+          linked(A, { to: PLAN, rel: "part-of" }, 3),
+        ],
+      },
+    ]);
+    const [only, ...rest] = await links(files, A);
+    expect(rest).toEqual([]);
+    expect(only).not.toHaveProperty("keeps");
+  });
+});
+
+describe("what the MCP text shows of a plan parent", () => {
+  it("has the phase, as `issues show` does", async () => {
+    const r = await read(
+      issueFiles([{ id: A, body: taskBody("Task"), events: [openedInPlan(A, "Task", PHASE)] }]),
+    );
+    const { text } = getText(showIssue(r, A), r);
+    expect(text).toContain(`parent       ${PLAN} (phase ${PHASE})`);
   });
 });
