@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB71E1WN2B5NM4PDVK8JJ9CF
+subject: tqyeygnj
+type: closed
+at: 2026-12-31T21:52:25Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Done when, one by one. (1) verify, show, list and ready on a log with the events of plan-kind's worked examples exit 0 and keep the phase in the documents: packages/ark/src/kinds/issues/cli/plan-links.test.ts and kind/plan-links.test.ts (opened with parent plan:<id> and phase, linked part-of with phase, linked relates-to, an unknown kept field); show and list carry parent_phase and references[].phase only when a plan link keeps one, so every other document is unchanged (parity: 3893 runs, 0 different). (2) A second part-of link to another phase of the same plan replaces the first, in reduce, project, resolveRelations, show and list, and keeps the first event id and place. (3) link, new --parent and --depends-on, issues_link and issues_open refuse any plan: target with exit 2 and write nothing (cli/plan-links.refused.test.ts); unlink still removes a stored plan link. (4) The 0.12.0 build reads everything this build writes: this build writes no phase, no plan: link and no new field, and its writes were read back by published 0.12.0 with identical verify, list, ready and show output. Also: adr and plan are refused as source names in adr.toml and issues.toml, and depends-on or implements to a plan stay issue/target-kind errors."
+data:
+  resolution: done
