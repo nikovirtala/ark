@@ -3,6 +3,7 @@ import type { EventEnvelope, JsonSchema } from "../envelope/types.js";
 import type { Finding, Severity } from "../findings/finding.js";
 import type { LogLayout } from "../identity/layout.js";
 import type { LoadedSubject, LogSnapshot } from "../log/snapshot.js";
+import type { RefForm } from "./refs.js";
 import type { RelationDeclaration } from "./relations.js";
 
 /** Phantom key carrying the TypeScript type of an event type's `data`; never present at runtime. */
@@ -153,6 +154,11 @@ export interface KindDef<S extends string, E extends EventDefs<S>, St, P, O> {
    * Omitted: the kind starts no links. ledger's relations layer follows them in both directions.
    */
   readonly relations?: RelationDeclaration;
+  /**
+   * The forms of ref the kind accepts in shared verbs besides the canonical id (ARK-54). Omitted:
+   * only the id names a record of this kind there.
+   */
+  readonly refForms?: readonly RefForm[];
   /**
    * Scope: which whole-set event carries the glob set, in which states it is active, and the
    * comment-anchor keyword (`<keyword>:<id>`, default `sourceName`). `requireMatchIn` (a subset

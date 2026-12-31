@@ -161,6 +161,20 @@ export {
 } from "./identity/ulid.js";
 export { defineKind, eventType, isKind } from "./kind/define.js";
 export {
+  numberRefForm,
+  type RefContext,
+  type RefFailure,
+  type RefForm,
+  type RefFormCategory,
+  type RefNumbers,
+  type RefRecord,
+  type RefResolution,
+  type RefTarget,
+  refContextOf,
+  refFormsProblem,
+  shellQuote,
+} from "./kind/refs.js";
+export {
   declareRelations,
   type LinkEventDef,
   type LinkRead,
