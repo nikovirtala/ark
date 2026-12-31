@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB5VJA3YS8Z9QF2XEVZG54WT
+subject: p04g0ggj
+type: closed
+at: 2026-12-31T10:50:39Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: 'packages/ark/package.json `files` is now ["dist/*.js", "dist/*.js.map"]. ''pnpm --filter @nikovirtala/ark pack'' packs 39 files and none under dist/types (749 kB packed, 2.7 MB unpacked); scripts/test-packed.mjs fails on any file under dist/types (unit-tested in scripts/test-packed.test.mjs), and kind-boundaries.test.ts fails if `files` lists anything else. ''pnpm build'' (tsc -b, then tsdown) and ''pnpm test'' pass, and tsc -b still writes dist/types for the workspace''s own type check. CI: https://github.com/nikovirtala/ark/actions/runs/52947117207 (pull request #195), jobs ''packed (24)'', ''packed (26)'' and ''lint, build and verify''.'
+data:
+  resolution: done
