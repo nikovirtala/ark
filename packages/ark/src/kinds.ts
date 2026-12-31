@@ -133,6 +133,7 @@ export const KINDS: readonly KindEntry[] = [
       const { openDecisionLog, readDecisions, numberingNote } = await import("./kinds/adr/log.js");
       const { showDecision, numberingJson } = await import("./kinds/adr/views.js");
       const { showText } = await import("./kinds/adr/cli/text.js");
+      const { readDecisionSources } = await import("./kinds/adr/sources.js");
       const { refContextOf } = await import("@nikovirtala/ledger");
       const log = await openDecisionLog({
         cwd: o.cwd,
@@ -141,10 +142,20 @@ export const KINDS: readonly KindEntry[] = [
         gitOptions: { env: o.env },
       });
       const read = await readDecisions(log);
+      // The cached `kind = "adr"` sources, never the network, as ledger's relation layer reads them.
+      const cached = await readDecisionSources(log, { fetch: "cache" });
+      const sources = new Map<string, RelationSource>();
+      // `ForeignDecision` doesn't name `effective`, but `readDecisionSources` keeps it in each one.
+      for (const [name, s] of cached.logs) {
+        sources.set(name, {
+          kind: "adr",
+          subjects: s.subjects as RelationSource["subjects"],
+        });
+      }
       const display = (id: string) => read.projection.views.get(id)?.display ?? id;
       return {
         log: { kind: read.folded.kind, log: read.folded, numbering: read.numbering },
-        sources: null,
+        sources,
         context: refContextOf(read.folded, read.numbering),
         entry: (shown) => ({
           kind: "adr",
