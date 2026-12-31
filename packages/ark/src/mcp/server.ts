@@ -70,7 +70,7 @@ export async function createArkMcpServer(o: ArkMcpOptions): Promise<McpServerHan
   const specs: McpKindSpec[] = [];
   const instructions: string[] = [];
   for (const kind of present) {
-    const part = await kind.loadMcpSpec({ cwd: o.cwd, env });
+    const part = await kind.loadMcpSpec({ cwd: o.cwd, env, serverCommand: "ark mcp" });
     specs.push(part.spec);
     instructions.push(part.instructions);
     for (const w of part.warnings) warnings.write(w);

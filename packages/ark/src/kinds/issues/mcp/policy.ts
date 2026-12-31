@@ -18,6 +18,7 @@ export const REOPEN_REASON =
 export function closeAvailability(
   issues: IssuesConfig,
   configPath: string | null,
+  serverCommand = "issues mcp",
 ): { listed: boolean; warning: string | null; reason: string | null } {
   const listed = issues.mcpCanClose;
   return {
@@ -28,6 +29,6 @@ export function closeAvailability(
         : null,
     reason: listed
       ? null
-      : `[policy] mcp_can_close is false in ${configPath ?? "issues.toml (not present)"}; a person closes issues with the issues CLI, or set it to true and restart issues mcp`,
+      : `[policy] mcp_can_close is false in ${configPath ?? "issues.toml (not present)"}; a person closes issues with the issues CLI, or set it to true and restart ${serverCommand}`,
   };
 }

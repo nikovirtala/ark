@@ -59,10 +59,12 @@ export async function issuesMcpSpec(o: {
   readonly cwd: string;
   readonly root: string | null;
   readonly env: NodeJS.ProcessEnv;
+  /** What a message tells the user to restart. Default `issues mcp`. */
+  readonly serverCommand?: string;
 }): Promise<IssuesMcpSpec> {
   const log = await openIssueLog({ cwd: o.cwd, root: o.root, gitOptions: { env: o.env } });
   const e: IssuesMcpEnv = { cwd: o.cwd, root: o.root, env: o.env };
-  const close = closeAvailability(log.issues, log.configPath);
+  const close = closeAvailability(log.issues, log.configPath, o.serverCommand);
   const names = toolNames(log.issues);
   const tools = [...readTools(e), ...writeTools(e)].filter((t) => names.includes(t.name));
   const unavailable: Record<string, string> = {
