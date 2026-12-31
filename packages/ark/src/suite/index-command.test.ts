@@ -182,6 +182,71 @@ describe("ark index", { timeout: 120_000 }, () => {
   });
 });
 
+describe("ark index where a committed index is opt-in", { timeout: 120_000 }, () => {
+  const head = async (r: TempRepo): Promise<string> =>
+    Buffer.from((await r.git.run(["rev-parse", "HEAD"])).stdout)
+      .toString()
+      .trim();
+
+  /** adr keeps a committed index; issues has no config, so its index is "none". */
+  async function mixed(): Promise<DualRepo> {
+    const d = await dualRepo({ adr: COMMITTED });
+    repos.push(d.repo);
+    return d;
+  }
+
+  it("regenerates and commits the logs that keep an index, and skips the others", async () => {
+    const d = await mixed();
+    await stale(d.repo, "docs/adr");
+    const r = await ark(d.repo, ["index", "--commit"]);
+    expect(r.code).toBe(0);
+    expect(r.stdout).toMatch(/^Committed docs\/adr\/index\.md as [0-9a-f]{7}\n$/);
+    expect(r.stderr).toBe(
+      'ark: warning: skipped issues: it has no [log] index = "committed" in issues.toml\n',
+    );
+    expect(await status(d.repo)).toBe("");
+    expect(
+      Buffer.from((await d.repo.git.run(["ls-files", "docs/issues/index.md"])).stdout).toString(),
+    ).toBe("");
+    const json = JSON.parse((await ark(d.repo, ["index", "--json", "--commit"])).stdout) as {
+      ok: boolean;
+      logs: { kind: string }[];
+      skipped: unknown[];
+    };
+    expect(json.ok).toBe(true);
+    expect(json.logs.map((l) => l.kind)).toEqual(["adr"]);
+    expect(json.skipped).toEqual([{ kind: "issues", reason: "no committed index" }]);
+  });
+
+  it("checks the logs that keep an index, and skips the others", async () => {
+    const d = await mixed();
+    const fresh = await ark(d.repo, ["index", "--check"]);
+    expect(fresh.code).toBe(0);
+    expect(fresh.stdout).toBe("docs/adr/index.md is up to date\n");
+    expect(fresh.stderr).toContain("skipped issues");
+    await stale(d.repo, "docs/adr");
+    const out = await ark(d.repo, ["index", "--check"]);
+    expect(out.code).toBe(1);
+    expect(out.stdout).toContain("[index/stale]");
+  });
+
+  it("exits 2 before it writes or commits anything when no log keeps an index", async () => {
+    const d = await dualRepo();
+    repos.push(d.repo);
+    const before = await head(d.repo);
+    for (const args of [["index", "--commit"], ["index"], ["index", "--check"]]) {
+      expect(await ark(d.repo, args)).toEqual({
+        code: 2,
+        stdout: "",
+        stderr:
+          'ark: error: no log here keeps a committed index; set [log] index = "committed" in adr.toml or issues.toml\n',
+      });
+    }
+    expect(await head(d.repo)).toBe(before);
+    expect(await status(d.repo)).toBe("");
+  });
+});
+
 /** adr commits its writes (auto_commit) and issues doesn't. */
 async function dualRepoMixed(): Promise<DualRepo> {
   const d = await dualRepo({
