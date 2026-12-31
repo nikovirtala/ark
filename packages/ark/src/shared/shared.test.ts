@@ -1,0 +1,99 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import {
+  SHARED_VERB_NAMES,
+  SHARED_VERBS,
+  type SharedVerb,
+  sharedCliCommands,
+  sharedMcpTools,
+} from "./index.js";
+
+const DIR = dirname(fileURLToPath(import.meta.url));
+const FILE_OF: Record<string, string> = {
+  show: "show.ts",
+  list: "list.ts",
+  search: "search.ts",
+  for: "for.ts",
+  templates: "templates.ts",
+  link: "link.ts",
+  unlink: "unlink.ts",
+};
+
+describe("the table of shared verbs", () => {
+  it("has the seven verbs of the design, once each, in the order of their names", () => {
+    expect(SHARED_VERB_NAMES).toEqual([
+      "show",
+      "list",
+      "search",
+      "for",
+      "templates",
+      "link",
+      "unlink",
+    ]);
+    expect(SHARED_VERBS.map((v) => v.name)).toEqual([...SHARED_VERB_NAMES]);
+  });
+
+  it.each(SHARED_VERB_NAMES)(
+    "keeps %s in a file of its own, which exports that entry alone",
+    async (name) => {
+      const file = FILE_OF[name] ?? "";
+      expect(existsSync(join(DIR, file)), file).toBe(true);
+      const entries = Object.values(
+        await import(`./${file.replace(/\.ts$/, ".js")}`),
+      ) as SharedVerb[];
+      expect(entries.map((e) => e.name)).toEqual([name]);
+      expect(SHARED_VERBS).toContain(entries[0]);
+    },
+  );
+
+  it("names each verb's command after it, and its tool `ark_<name>`", () => {
+    for (const v of SHARED_VERBS) {
+      expect(v.cli.name).toBe(v.name);
+      expect(v.cli.summary).not.toBe("");
+      expect(v.mcp.name).toBe(`ark_${v.name}`);
+    }
+  });
+
+  it("shows no verb yet: none on the CLI and none over MCP", () => {
+    expect(SHARED_VERBS.filter((v) => v.cli.visible)).toEqual([]);
+    expect(SHARED_VERBS.filter((v) => v.mcp.visible)).toEqual([]);
+    expect(sharedCliCommands()).toEqual([]);
+    expect(sharedMcpTools({ cwd: "/nowhere", env: {}, version: "0.0.0" })).toEqual([]);
+  });
+
+  it("refuses to run or build a verb that isn't built", async () => {
+    const show = SHARED_VERBS[0] as SharedVerb;
+    await expect(show.cli.run({} as never, "0.0.0", [])).rejects.toThrow(
+      "ark show: the command isn't built yet",
+    );
+    expect(() => show.mcp.build({ cwd: "/", env: {}, version: "0.0.0" })).toThrow(
+      "ark show: the tool isn't built yet",
+    );
+  });
+});
+
+describe("the files of the shared verbs", () => {
+  // Reading the table loads no code of a kind, of git or of MCP, so `ark --version` and a kind's
+  // own command stay as light as before: a verb imports what it needs when it runs.
+  const IMPORT = /^\s*(import|export)\b[^;]*?\bfrom\s+(["'])([^"']+)\2/gm;
+
+  it.each(Object.values(FILE_OF).concat(["index.ts", "not-built.ts", "types.ts"]))(
+    "%s imports only types of other packages, and files of shared/",
+    (file) => {
+      const text = readFileSync(join(DIR, file), "utf8");
+      const bad = [...text.matchAll(IMPORT)]
+        .filter(
+          (m) => !m[0].trimStart().match(/^(import|export) type\b/) && !m[3]?.startsWith("./"),
+        )
+        .map((m) => m[3]);
+      expect(bad).toEqual([]);
+    },
+  );
+
+  it.each(Object.values(FILE_OF))("%s doesn't import a kind", (file) => {
+    const text = readFileSync(join(DIR, file), "utf8");
+    expect(text).not.toMatch(/kinds\//);
+  });
+});

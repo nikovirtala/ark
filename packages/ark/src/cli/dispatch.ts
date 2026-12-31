@@ -1,19 +1,14 @@
 import { type CliIO, LedgerError, runCli, UsageError } from "@nikovirtala/ledger/cli";
 import { KINDS, type KindEntry, kindNamed } from "../kinds.js";
+import { sharedCliCommands } from "../shared/index.js";
+import type { CliCommand } from "../shared/types.js";
 import { arkMcpHelp, parseMcpArgs } from "./mcp-args.js";
 
 /**
  * A command of the suite that no kind owns: it works on the repository and is the same whichever
  * kind starts it. A new one is a new entry; nothing else in this file names one.
  */
-interface SuiteCommand {
-  readonly name: string;
-  /** One line, for `ark --help`. */
-  readonly summary: string;
-  help(): string;
-  /** Runs it with the tokens of the command line besides its name. Loads its code when it runs. */
-  run(io: CliIO, version: string, args: readonly string[]): Promise<0 | 1 | 2>;
-}
+type SuiteCommand = CliCommand;
 
 const SUITE_COMMANDS: readonly SuiteCommand[] = [
   {
@@ -42,6 +37,13 @@ const SUITE_COMMANDS: readonly SuiteCommand[] = [
   },
 ];
 
+/**
+ * What `ark` runs besides the kinds: the suite's own commands and the shared verbs that are
+ * visible (`shared/`). A hidden verb is none of them: it isn't in `--help`, in the error for an
+ * unknown command or in the lookup, so `ark show` is an unknown command until its task shows it.
+ */
+const COMMANDS: readonly SuiteCommand[] = [...SUITE_COMMANDS, ...sharedCliCommands()];
+
 /** Flags that stand before the command and take a value, as in ledger's `splitAtCommand`. */
 const VALUED = new Set(["--root", "--ref"]);
 /** The global flags of every kind's CLI (ledger's `GLOBAL_OPTIONS`) that may stand before `ark`'s command. */
@@ -62,7 +64,7 @@ export function arkHelp(): string {
     "Commands:",
     table([
       ...KINDS.map((k) => [`${k.name} [args]`, `run ${k.name}: ${k.summary}`] as const),
-      ...SUITE_COMMANDS.map((c) => [c.name, c.summary] as const),
+      ...COMMANDS.map((c) => [c.name, c.summary] as const),
       ["help [command]", "show help for a command"],
     ]),
     "",
@@ -80,7 +82,7 @@ export function arkHelp(): string {
 
 /** `adr, issues, mcp and help`: what exists, for an error message. */
 function commandNames(): string {
-  return `${[...KINDS, ...SUITE_COMMANDS].map((c) => c.name).join(", ")} and help`;
+  return `${[...KINDS, ...COMMANDS].map((c) => c.name).join(", ")} and help`;
 }
 
 /**
@@ -178,7 +180,7 @@ export async function runArk(io: CliIO, version: string): Promise<0 | 1 | 2> {
       return 0;
     }
     // An unknown command is an error before any `--help` or `--version` before it takes effect.
-    const suite = SUITE_COMMANDS.find((c) => c.name === command);
+    const suite = COMMANDS.find((c) => c.name === command);
     if (command !== "help" && suite === undefined && kindNamed(command) === undefined) {
       throw new UsageError(
         `unknown command ${JSON.stringify(command)}; the commands are ${commandNames()}`,
@@ -205,7 +207,7 @@ export async function runArk(io: CliIO, version: string): Promise<0 | 1 | 2> {
         io.stdout.write(arkHelp());
         return 0;
       }
-      const named = SUITE_COMMANDS.find((c) => c.name === name);
+      const named = COMMANDS.find((c) => c.name === name);
       if (named !== undefined) {
         const more = after.filter((_, i) => i !== at);
         const next = firstPositional(more);

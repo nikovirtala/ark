@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createTempRepo } from "@nikovirtala/ledger/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SHARED_VERB_NAMES } from "./shared/index.js";
 import { mcpSources, sourcesOf } from "./test-support/built-sources.js";
 
 // `ark` runs the built dist/ark.js, as `adr` and `issues` run theirs: what a user gets is tested,
@@ -84,6 +85,17 @@ describe("the ark binary", () => {
       expect(r.stderr).toBe(
         `ark: error: unknown command "${command}"; the commands are adr, issues, mcp and help\n`,
       );
+    },
+  );
+
+  it.each(SHARED_VERB_NAMES)(
+    "doesn't show or run the shared verb %s before it is built",
+    (verb) => {
+      const unknown = `ark: error: unknown command "${verb}"; the commands are adr, issues, mcp and help\n`;
+      expect(ark(verb)).toEqual({ status: 2, stdout: "", stderr: unknown });
+      expect(ark(verb, "--help")).toEqual({ status: 2, stdout: "", stderr: unknown });
+      expect(ark("help", verb)).toEqual({ status: 2, stdout: "", stderr: unknown });
+      expect(ark("--help").stdout).not.toMatch(new RegExp(`^  ${verb}\\b`, "m"));
     },
   );
 
