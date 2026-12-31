@@ -7,6 +7,7 @@
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
 | ?139 | [ark-package/3.7 Bundle ledger, and test the packed package](items/w2c3tk8j-3-7-bundle-ledger-and-test-the-packed-package.md) | nikovirtala@users.noreply.github.com |  | 2026-12-31 |
+| ?191 | [Stop packing dist/types in @nikovirtala/ark](items/p04g0ggj-stop-packing-dist-types-in-nikovirtala-ark.md) | nikovirtala@users.noreply.github.com | type:chore | 2026-12-31 |
 
 ## Ready
 
@@ -75,7 +76,6 @@
 | ?188 | [Run ark's boundary test when a pull request changes only packages/deployment](items/pbtpmzj6-run-arks-boundary-test-when-a-pull-request-changes-only.md) |  | type:chore | 2026-12-29 |
 | ?189 | [Comments in ci.yml and check-commit.sh say the root depends on adr](items/nbb95wa0-comments-in-ci-yml-and-check-commit-sh-say-the-root-depends.md) |  | type:chore | 2026-12-30 |
 | ?190 | [Say the 100-path limit when for gets more paths](items/c85366w7-say-the-100-path-limit-when-for-gets-more-paths.md) |  | type:bug | 2026-12-30 |
-| ?191 | [Stop packing dist/types in @nikovirtala/ark](items/p04g0ggj-stop-packing-dist-types-in-nikovirtala-ark.md) |  | type:chore | 2026-12-30 |
 | ?192 | [Read issues' link targets from the package's list of kinds](items/18283mdp-read-issues-link-targets-from-the-packages-list-of-kinds.md) |  | type:task | 2026-12-30 |
 
 ## Blocked
