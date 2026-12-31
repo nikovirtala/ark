@@ -24,6 +24,12 @@ export interface IndexCommandOptions {
    */
   open(ctx: { readonly io: CliIO; readonly flags: GlobalFlags }): Promise<{
     readonly autoCommit: boolean;
+    /**
+     * Whether the log keeps a committed index (`[log] index = "committed"`). Without it `run`
+     * refuses; `ark index` reads this to skip such a log before it writes any other. Omitted
+     * means the tool doesn't say, and the log is run.
+     */
+    readonly committed?: boolean;
     readonly failOn: Severity;
     run(o: ToolWriteOptions & { readonly check?: boolean }): Promise<IndexRun>;
     /** `--merge`: the tool's `runLogIndexMerge`; without it the option is a usage error. */

@@ -13,6 +13,10 @@ import { presentKinds, rejectRoot, unique, whereOfRef } from "./common.js";
 /** The positionals `--merge` would take, only to refuse it with the right message. */
 const MERGE_POSITIONALS = 8;
 
+/** `adr.toml or issues.toml`, for a message. */
+const orFiles = (files: readonly string[]): string =>
+  files.length < 2 ? files.join("") : `${files.slice(0, -1).join(", ")} or ${files.at(-1)}`;
+
 /** `ark adr index --merge and ark issues index --merge`, from the list of kinds. */
 const mergeThrough = (): string => {
   const commands = KINDS.map((k) => `ark ${k.name} index --merge`);
@@ -53,17 +57,32 @@ export const indexCommand: CliCommand = suiteCommand({
     }
     const check = checkOfIndexFlags("ark", flags, values);
     const kinds = await presentKinds(io, check ? whereOfRef(flags) : { tree: "worktree" });
-    // Every log is opened, and every commit choice checked, before the first index is written.
-    const logs = [];
+    // Every log is opened, and what each takes checked, before the first index is written. A
+    // committed index is opt-in per log: a log without one is skipped, and with none among the
+    // logs there is nothing to do, which is a usage error.
+    const opened = [];
     for (const kind of kinds) {
-      const log = await (await kind.loadIndex())({ io, flags });
-      const choice = check ? {} : commitChoice(values, { autoCommit: log.autoCommit });
-      logs.push({ kind, log, choice });
+      opened.push({ kind, log: await (await kind.loadIndex())({ io, flags }) });
     }
+    const keeping = opened.filter(({ log }) => log.committed !== false);
+    const skipped = opened.filter(({ log }) => log.committed === false).map(({ kind }) => kind);
+    if (keeping.length === 0) {
+      throw new UsageError(
+        `no log here keeps a committed index; set [log] index = "committed" in ${orFiles(skipped.map((k) => k.configFile))}`,
+      );
+    }
+    const logs = keeping.map(({ kind, log }) => ({
+      kind,
+      log,
+      choice: check ? {} : commitChoice(values, { autoCommit: log.autoCommit }),
+    }));
     const runs = [];
     for (const { kind, log, choice } of logs) {
       runs.push({ kind, log, run: await log.run({ check, ...choice }) });
     }
+    const skippedNotes = skipped.map(
+      (k) => `skipped ${k.name}: it has no [log] index = "committed" in ${k.configFile}`,
+    );
     const exit = runs.some(
       ({ log, run }) => check && exitCode(run.doc.findings, { failOn: log.failOn }) === 1,
     )
@@ -73,12 +92,13 @@ export const indexCommand: CliCommand = suiteCommand({
       format: "ark-index/v1",
       ok: exit === 0,
       logs: runs.map(({ kind, run }) => ({ kind: kind.name, ...run.doc })),
+      skipped: skipped.map((k) => ({ kind: k.name, reason: "no committed index" })),
     };
     return {
       exit,
       json: doc as unknown as JsonValue,
       text: runs.map(({ run }) => indexText(run)).join("\n"),
-      notes: unique(runs.flatMap(({ run }) => run.doc.notes)),
+      notes: unique([...runs.flatMap(({ run }) => run.doc.notes), ...skippedNotes]),
     };
   },
 });

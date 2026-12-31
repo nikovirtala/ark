@@ -10,6 +10,7 @@ export const openIndex: IndexCommandOptions["open"] = async ({ io, flags }) => {
   const log = await openForCli(io, flags);
   return {
     autoCommit: log.adr.autoCommit,
+    committed: log.adr.index === "committed",
     failOn: log.adr.failOn,
     run: (o) => runDecisionIndex(log, o),
     merge: (args, o) => mergeDecisionIndex(log, args, o),
