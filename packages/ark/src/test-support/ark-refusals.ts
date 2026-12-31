@@ -95,7 +95,16 @@ export async function refusalParity(base: Repo, c: ParityCase): Promise<Outcome[
           step.expect,
         );
         if (step.says !== undefined) expect(JSON.stringify(x), where).toContain(step.says);
-        expect(settle(x), `${c.kind} mcp and ark mcp differ for ${where}`).toBe(settle(y));
+        // The one difference: a message that tells the user to restart names the server's own command.
+        const restarts = JSON.stringify(x).includes("restart ");
+        if (restarts) {
+          expect(JSON.stringify(x), where).toContain("restart ark mcp");
+          expect(JSON.stringify(y), where).toContain(`restart ${c.kind} mcp`);
+        }
+        expect(
+          settle(x).replaceAll("restart ark mcp", `restart ${c.kind} mcp`),
+          `${c.kind} mcp and ark mcp differ for ${where}`,
+        ).toBe(settle(y));
         calls.push(x);
       });
       expect(ark.stderr(), "startup warnings").toBe(own.stderr());

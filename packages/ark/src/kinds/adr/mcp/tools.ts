@@ -58,6 +58,8 @@ export interface AdrMcpEnv {
   readonly cwd: string;
   readonly root: string | null;
   readonly env: NodeJS.ProcessEnv;
+  /** What a message tells the user to restart; default `adr mcp`. */
+  readonly serverCommand?: string;
 }
 
 /** The log for one call, opened again so outside edits and `[policy]` changes are seen. */
@@ -415,7 +417,7 @@ async function decidingLog(e: AdrMcpEnv): Promise<DecisionLog> {
   const log = await openLog(e);
   if (!log.adr.mcpCanDecide) {
     throw new UsageError(
-      `[policy] mcp_can_decide is now false in ${log.configPath ?? "adr.toml (not present)"}; restart adr mcp to update its tool list`,
+      `[policy] mcp_can_decide is now false in ${log.configPath ?? "adr.toml (not present)"}; restart ${e.serverCommand ?? "adr mcp"} to update its tool list`,
     );
   }
   return log;

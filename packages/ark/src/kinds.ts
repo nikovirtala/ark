@@ -21,6 +21,8 @@ export interface KindMcpOptions {
   readonly cwd: string;
   /** Goes to git only; never carries `ARK_AGENT` or `ARK_ON_BEHALF_OF` (ARK-31). */
   readonly env: NodeJS.ProcessEnv;
+  /** What a message tells the user to restart, such as `ark mcp`. */
+  readonly serverCommand: string;
 }
 
 export interface KindEntry {
@@ -51,7 +53,7 @@ export const KINDS: readonly KindEntry[] = [
     loadCli: async (version) => (await import("./kinds/adr/cli/commands.js")).adrCli(version),
     loadMcpSpec: async (o) => {
       const { adrMcpSpec } = await import("./kinds/adr/mcp/server.js");
-      return adrMcpSpec({ cwd: o.cwd, root: null, env: o.env });
+      return adrMcpSpec({ cwd: o.cwd, root: null, env: o.env, serverCommand: o.serverCommand });
     },
   },
   {
@@ -63,7 +65,7 @@ export const KINDS: readonly KindEntry[] = [
     loadCli: async (version) => (await import("./kinds/issues/cli/commands.js")).issuesCli(version),
     loadMcpSpec: async (o) => {
       const { issuesMcpSpec } = await import("./kinds/issues/mcp/server.js");
-      return issuesMcpSpec({ cwd: o.cwd, root: null, env: o.env });
+      return issuesMcpSpec({ cwd: o.cwd, root: null, env: o.env, serverCommand: o.serverCommand });
     },
   },
 ];

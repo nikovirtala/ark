@@ -28,9 +28,12 @@ export async function adrMcpSpec(o: {
   readonly cwd: string;
   readonly root: string | null;
   readonly env: NodeJS.ProcessEnv;
+  /** What a message tells the user to restart. Default `adr mcp`. */
+  readonly serverCommand?: string;
 }): Promise<AdrMcpSpec> {
   const log = await openDecisionLog({ cwd: o.cwd, root: o.root, gitOptions: { env: o.env } });
-  const e: AdrMcpEnv = { cwd: o.cwd, root: o.root, env: o.env };
+  const serverCommand = o.serverCommand ?? "adr mcp";
+  const e: AdrMcpEnv = { cwd: o.cwd, root: o.root, env: o.env, serverCommand };
   const decide = decisionToolsAvailable(log.adr);
   const tools = [...alwaysOnTools(e), ...(decide ? decisionTools(e) : [])];
   const unavailable: Record<string, string> = {};
@@ -44,7 +47,7 @@ export async function adrMcpSpec(o: {
     const where = log.configPath ?? "adr.toml (not present)";
     for (const name of DECISION_TOOLS) {
       unavailable[name] =
-        `[policy] mcp_can_decide is false in ${where}; a human decides with the adr CLI, or set it to true and restart adr mcp`;
+        `[policy] mcp_can_decide is false in ${where}; a human decides with the adr CLI, or set it to true and restart ${serverCommand}`;
     }
   }
   return {
