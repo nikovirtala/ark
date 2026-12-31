@@ -60,7 +60,7 @@ describe("a visible shared verb", () => {
       stderr: "",
     });
     expect((await run("bogus")).stderr).toBe(
-      'ark: error: unknown command "bogus"; the commands are adr, issues, mcp, probe and help\n',
+      'ark: error: unknown command "bogus"; the commands are adr, issues, mcp, verify, index, sources, hooks, probe and help\n',
     );
   });
 });

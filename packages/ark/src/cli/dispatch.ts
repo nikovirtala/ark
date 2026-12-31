@@ -2,6 +2,7 @@ import { type CliIO, LedgerError, runCli, UsageError } from "@nikovirtala/ledger
 import { KINDS, type KindEntry, kindNamed } from "../kinds.js";
 import { sharedCliCommands } from "../shared/index.js";
 import type { CliCommand } from "../shared/types.js";
+import { hooksCommand } from "../suite/hooks.js";
 import { indexCommand } from "../suite/index-command.js";
 import { sourcesCommand } from "../suite/sources.js";
 import { verifyCommand } from "../suite/verify.js";
@@ -41,6 +42,7 @@ const SUITE_COMMANDS: readonly SuiteCommand[] = [
   verifyCommand,
   indexCommand,
   sourcesCommand,
+  hooksCommand,
 ];
 
 /**
