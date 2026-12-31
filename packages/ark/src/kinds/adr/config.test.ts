@@ -196,6 +196,40 @@ anchor_exclude = ["docs/**", "**/*.test.ts"]
   });
 });
 
+describe("[[sources]] names", () => {
+  const source = (name: string, kind = "adr") =>
+    `[[sources]]\nname = "${name}"\nkind = "${kind}"\nurl = "https://example.com/r.git"\nref = "main"\n`;
+  const fails = (toml: string): { error: unknown; message: string } => {
+    try {
+      parse(toml);
+    } catch (error) {
+      return { error, message: (error as Error).message };
+    }
+    throw new Error(`expected a ConfigError for ${toml}`);
+  };
+
+  it("take any name but adr and plan, which are this repository's own logs (ARK-55)", () => {
+    expect(parse(source("platform")).defaultTemplate).toBe("nygard");
+    expect(parse(source("platform-plan", "issues")).defaultTemplate).toBe("nygard");
+    for (const [name, log] of [
+      ["adr", "decision"],
+      ["plan", "plan"],
+    ] as const) {
+      const r = fails(`${source("platform")}\n${source(name)}`);
+      expect(r.error).toBeInstanceOf(ConfigError);
+      expect(r.message).toBe(
+        `adr.toml: sources[1]: source name ${name} is reserved for this repository's ${log} log`,
+      );
+    }
+  });
+
+  it("refuses the names whatever the kind of the source", () => {
+    for (const name of ["adr", "plan"]) {
+      expect(fails(source(name, "issues")).error).toBeInstanceOf(ConfigError);
+    }
+  });
+});
+
 describe("commit name lengths", () => {
   it("derive {action}'s longest value from the action table", () => {
     expect(LONGEST_ACTION).toBe(24);

@@ -78,9 +78,19 @@ export function parseAdrConfig(config: ToolConfig | null, file: string | null): 
     },
     indexValues: ["committed", "none"],
   });
-  const { table, bool, oneOf } = reader;
+  const { fail, table, bool, oneOf } = reader;
   const policy = table("policy");
   const verify = table("verify");
+  // `adr` and `plan` are the prefixes of this repository's own decision and plan logs, which a
+  // source can't take (ARK-55); issues refuses them in `issues.toml` too.
+  config.sources.forEach((s, i) => {
+    if (s.name === "adr") {
+      throw fail(`sources[${i}]: source name adr is reserved for this repository's decision log`);
+    }
+    if (s.name === "plan") {
+      throw fail(`sources[${i}]: source name plan is reserved for this repository's plan log`);
+    }
+  });
   return {
     defaultTemplate: shared.defaultTemplate,
     mainBranch: shared.mainBranch,

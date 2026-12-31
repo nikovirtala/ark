@@ -2120,17 +2120,22 @@ for (const tool of ["issues", "adr"]) {
     [REPLACE(file, `url = "file://`, 'url = "/nonexistent/'), T(tool, "sources", "fetch")],
     { repos: SOURCES, json: "both", config: [`${tool}:sources.url`] },
   );
-  scenario(
-    tool,
-    "sources",
-    ["sources", "fetch"],
-    [
-      REPLACE(file, 'name = "platform"', 'name = "adr"'),
-      T(tool, "sources", "fetch"),
-      T(tool, "list"),
-    ],
-    { repos: SOURCES, json: "both", config: [`${tool}:sources.name`] },
-  );
+  // adr 0.12.0 takes a source named `adr` or `plan`, and issues 0.12.0 takes `plan`; ark refuses
+  // both (ARK-55, ARK-3). An allowed difference can't describe that: the baseline writes a cache
+  // that the candidate doesn't. The config tests of both kinds cover the refusals.
+  if (tool === "issues") {
+    scenario(
+      tool,
+      "sources",
+      ["sources", "fetch"],
+      [
+        REPLACE(file, 'name = "platform"', 'name = "adr"'),
+        T(tool, "sources", "fetch"),
+        T(tool, "list"),
+      ],
+      { repos: SOURCES, json: "both", config: [`${tool}:sources.name`] },
+    );
+  }
   scenario(
     tool,
     "sources",

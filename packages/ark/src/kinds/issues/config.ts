@@ -116,8 +116,12 @@ export function parseIssuesConfig(config: ToolConfig | null, file: string | null
     if (!(SOURCE_KINDS as readonly string[]).includes(s.kind)) {
       throw fail(`sources[${i}].kind must be "issues" or "adr"`);
     }
+    // `adr` and `plan` are the prefixes of this repository's own decision and plan logs (ARK-55).
     if (s.name === "adr") {
       throw fail(`sources[${i}]: source name adr is reserved for this repository's decision log`);
+    }
+    if (s.name === "plan") {
+      throw fail(`sources[${i}]: source name plan is reserved for this repository's plan log`);
     }
   });
   return {
