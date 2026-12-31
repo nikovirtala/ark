@@ -2,14 +2,14 @@ import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { TempRepo } from "@nikovirtala/ledger/testing";
 import { afterEach, describe, expect, it } from "vitest";
-import { runAdr } from "../kinds/adr/test-support/cli.js";
-import { runIssues } from "../kinds/issues/test-support/cli.js";
 import {
   ark,
   type DualRepo,
   dualRepo,
   failOn,
   ruleList,
+  runAdr,
+  runIssues,
   strayFile,
 } from "../test-support/ark-suite.js";
 
