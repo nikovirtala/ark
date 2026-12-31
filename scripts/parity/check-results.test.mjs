@@ -22,9 +22,10 @@ const JOBS = [
   "PARITY_SHARDS",
   "PARITY",
   "PARITY_TESTS",
+  "PACKED",
   "PARITY_SELF",
 ];
-const PARITY_JOBS = ["PARITY_SHARDS", "PARITY", "PARITY_TESTS"];
+const PARITY_JOBS = ["PARITY_SHARDS", "PARITY", "PARITY_TESTS", "PACKED"];
 
 /** The one green set of results for select's answers, or null when no set is green. */
 function ideal(parity, self, packages) {
@@ -69,7 +70,7 @@ function singleDeviations() {
 }
 
 describe("the decision of check", () => {
-  it("is green for exactly one set of results per answer of select, over all 4^8 sets", () => {
+  it("is green for exactly one set of results per answer of select, over all 4^9 sets", () => {
     let greens = 0;
     for (const parity of ANSWERS) {
       for (const self of ANSWERS) {
