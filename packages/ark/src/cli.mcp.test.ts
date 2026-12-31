@@ -24,6 +24,8 @@ describe("ark mcp help", () => {
   it("prints its own help with `ark help mcp`, and names it in `ark --help`", () => {
     expect(HELP).toContain("Usage: ark mcp");
     expect(HELP).toContain("A repository with no kind exits 2.");
+    expect(HELP).toContain("ARK_REGISTRY_URL");
+    expect(HELP).toContain("`off`");
     expect(ark("--help").stdout).toMatch(/^ {2}mcp {2,}serve every kind/m);
   });
 
