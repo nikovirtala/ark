@@ -55,6 +55,8 @@ export const issueEvents = {
     template: string;
     template_version: number;
     parent?: string;
+    /** What a link to a plan keeps (ARK-52): read, never written by this version. */
+    phase?: string;
   }>()({
     data: {
       type: "object",
@@ -64,6 +66,7 @@ export const issueEvents = {
         template: { type: "string", pattern: "^[a-z][a-z0-9-]*$" },
         template_version: { type: "integer", minimum: 1 },
         parent: ref,
+        phase: { type: "string" },
       },
     },
     allowedIn: [],
@@ -109,8 +112,14 @@ export const issueEvents = {
     allowedIn: "any",
     to: null,
   }),
-  linked: eventType<{ to: string; rel: Rel }>()({
-    data: { type: "object", required: ["to", "rel"], properties: { to: ref, rel } },
+  linked: eventType<{ to: string; rel: Rel; phase?: string }>()({
+    data: {
+      type: "object",
+      required: ["to", "rel"],
+      // `phase` is what a `part-of` link to a plan keeps (ARK-52). Other fields a later version
+      // adds are read and kept too: the schema doesn't close the object.
+      properties: { to: ref, rel, phase: { type: "string" } },
+    },
     allowedIn: "any",
     to: null,
   }),

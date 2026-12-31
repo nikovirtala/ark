@@ -9,7 +9,7 @@ import type {
 } from "@nikovirtala/ledger";
 import { cycleMessage, issueGraphOver } from "./graph.js";
 import type { IssueState } from "./reduce.js";
-import { DECISION_LOG, ISSUES, relationsOf } from "./relations.js";
+import { DECISION_LOG, ISSUES, PLAN_LOG, relationsOf } from "./relations.js";
 import type { IssueEvents, IssueStatus } from "./schemas.js";
 
 /** One subject of another log that references can name: ledger's `ForeignSubject`. */
@@ -189,8 +189,13 @@ function linkFinding(
   // `sources: null`: qualified references aren't checked, the decision log's included.
   if (!local && options.sources === null) return null;
   if (t.status === "not-here") {
-    const { rule, message } = notHere(rel, to, t.kind);
-    return error(rule, message, []);
+    // A plan can't be looked up before a plan log exists (ARK-53). A relation that doesn't take
+    // plans still reports it, as a target of the wrong kind.
+    if (t.kind === PLAN_LOG && problem?.code !== "wrong-kind") return null;
+    if (t.kind !== PLAN_LOG) {
+      const { rule, message } = notHere(rel, to, t.kind);
+      return error(rule, message, []);
+    }
   }
   switch (problem?.code) {
     case "unknown-source":

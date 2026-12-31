@@ -21,6 +21,12 @@ export const ISSUES = "issues";
 /** The name of the repository's own decision log among `IssueOptions.sources`. */
 export const DECISION_LOG = "adr";
 
+/**
+ * The name of the repository's own plan log, which no version of issues has yet: a link to
+ * `plan:<id>` is read and not checked (ARK-53), and never written (ARK-58).
+ */
+export const PLAN_LOG = "plan";
+
 /** What the graph is built from: the sources, and the repository's own logs of other kinds. */
 export interface RelationOptions {
   readonly sources: ReadonlyMap<string, SourceLog> | null;
@@ -68,6 +74,8 @@ export interface WrittenLink {
   readonly to: string;
   readonly rel: Rel;
   readonly event: string;
+  /** What the link keeps for its target's kind (a plan's phase); left out when nothing. */
+  readonly keeps?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -82,7 +90,12 @@ export function writtenLinks(
   return relationsOf(log, options)
     .forward(ISSUES, id)
     .filter((l) => l.rel !== "duplicate-of")
-    .map((l) => ({ to: l.to, rel: l.rel as Rel, event: l.event }));
+    .map((l) => ({
+      to: l.to,
+      rel: l.rel as Rel,
+      event: l.event,
+      ...(Object.keys(l.keeps).length === 0 ? {} : { keeps: l.keeps }),
+    }));
 }
 
 /** Every target an issue has now, the duplicate that closing sets included, as written. */

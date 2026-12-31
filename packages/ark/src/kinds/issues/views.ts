@@ -56,6 +56,8 @@ export interface IssueReference {
   readonly status: string | null;
   /** `false` for references into other repositories, which this version doesn't read. */
   readonly checked: boolean;
+  /** The phase a link to a plan keeps; left out for every other reference. */
+  readonly phase?: string;
 }
 
 /** One applied `commented` event, in fold order. */
@@ -277,11 +279,13 @@ function referencesOf(read: IssuesRead, view: IssueView): IssueReference[] {
   const links = writtenLinks(read.folded, read.options, view.id);
   let parent = false;
   const out = links.map((l) => {
+    const phase = l.keeps?.phase;
+    const kept = typeof phase === "string" ? { phase } : {};
     if (l.rel === "part-of" && !parent) {
       parent = true;
-      return reference(read, "parent", l.to);
+      return { ...reference(read, "parent", l.to), ...kept };
     }
-    return reference(read, l.rel, l.to);
+    return { ...reference(read, l.rel, l.to), ...kept };
   });
   if (view.duplicate_of !== null) out.push(reference(read, "duplicate-of", view.duplicate_of));
   for (const id of view.children) out.push(reference(read, "child", id));

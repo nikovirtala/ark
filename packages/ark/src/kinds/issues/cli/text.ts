@@ -134,8 +134,9 @@ export function showText(doc: IssueShowJson): string {
     for (const r of doc.references) {
       const what = [r.title, r.status === null ? null : `(${r.status})`].filter((x) => x !== null);
       const unchecked = r.checked ? "" : " (not checked)";
+      const phase = r.phase === undefined ? "" : ` (phase ${r.phase})`;
       out.push(
-        `  ${r.rel.padEnd(12)} ${r.display}${what.length === 0 ? "" : ` ${what.join(" ")}`}${unchecked}`,
+        `  ${r.rel.padEnd(12)} ${r.display}${phase}${what.length === 0 ? "" : ` ${what.join(" ")}`}${unchecked}`,
       );
     }
     out.push("");

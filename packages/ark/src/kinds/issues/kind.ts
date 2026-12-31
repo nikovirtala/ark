@@ -6,7 +6,7 @@ import {
   parseIssueNumber,
   project,
 } from "./kind/project.js";
-import { type IssueState, reduce } from "./kind/reduce.js";
+import { type IssueState, keptFields, LINKED_OWN, OPENED_OWN, reduce } from "./kind/reduce.js";
 import { DEFAULT_ISSUE_OPTIONS, type IssueOptions, invariants, relate } from "./kind/rules.js";
 import { type IssueEvents, type IssueStatus, issueEvents, RELS } from "./kind/schemas.js";
 
@@ -110,18 +110,26 @@ export const issueKind: Kind<IssueStatus, IssueEvents, IssueState, IssueView, Is
     // stands in.
     relations: declareRelations<IssueEvents, IssueState>()({
       relations: {
-        "part-of": { to: ["issues"], max: 1 },
+        // `plan` is read before any version writes it (ARK-52, ARK-53, ARK-58): a link to a plan
+        // keeps the phase, and without a plan log it is not here, which is no finding.
+        "part-of": { to: ["issues", "plan"], max: 1, keeps: { plan: ["phase"] } },
         "depends-on": { to: ["issues"] },
-        "relates-to": { to: ["issues"] },
+        "relates-to": { to: ["issues", "plan"] },
         implements: { to: ["adr"] },
         "duplicate-of": { to: ["issues"], max: 1 },
       },
       events: {
         opened: {
           carries: ["part-of"],
-          add: (d) => (d.parent === undefined ? [] : [{ rel: "part-of", to: d.parent }]),
+          add: (d) =>
+            d.parent === undefined
+              ? []
+              : [{ rel: "part-of", to: d.parent, keeps: keptFields(d, OPENED_OWN) }],
         },
-        linked: { carries: [...RELS], add: (d) => [{ rel: d.rel, to: d.to }] },
+        linked: {
+          carries: [...RELS],
+          add: (d) => [{ rel: d.rel, to: d.to, keeps: keptFields(d, LINKED_OWN) }],
+        },
         unlinked: { carries: [...RELS], remove: (d) => [{ rel: d.rel, to: d.to }] },
         closed: {
           carries: ["duplicate-of"],
