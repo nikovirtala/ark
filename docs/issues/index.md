@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
+| ?139 | [ark-package/3.7 Bundle ledger, and test the packed package](items/w2c3tk8j-3-7-bundle-ledger-and-test-the-packed-package.md) | nikovirtala@users.noreply.github.com |  | 2026-12-31 |
 
 ## Ready
 
@@ -61,7 +62,6 @@
 | ?112 | [Record the reviews a change goes through, as an ark kind](items/0t30esh1-record-the-reviews-a-change-goes-through-as-an-ark-kind.md) |  |  | 2026-12-23 |
 | ?113 | [Design the hosted server and how its writes become pull requests](items/bwc2dr9k-design-the-hosted-server-and-how-its-writes-become-pull.md) |  |  | 2026-12-23 |
 | ?115 | [Say when a proposal supersedes a decision that isn't accepted](items/wwnkepxx-say-when-a-proposal-supersedes-a-decision-that-isnt-accepted.md) |  | type:bug | 2026-12-26 |
-| ?139 | [ark-package/3.7 Bundle ledger, and test the packed package](items/w2c3tk8j-3-7-bundle-ledger-and-test-the-packed-package.md) |  |  | 2026-12-28 |
 | ?140 | [ark-package/4.1 Resolve what people write into a record of any kind](items/7hs3dnb4-4-1-resolve-what-people-write-into-a-record-of-any-kind.md) |  |  | 2026-12-28 |
 | ?154 | [ark-package/5.6 Say when the server is behind latest](items/25cq7atj-5-6-say-when-the-server-is-behind-latest.md) |  |  | 2026-12-28 |
 | ?176 | [A 2025-era client's name is lost behind createMcpHandler's stateless leg](items/80wjaetd-a-2025-era-clients-name-is-lost-behind-createmcphandlers.md) |  |  | 2026-12-28 |
