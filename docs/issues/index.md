@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
+| ?154 | [ark-package/5.6 Say when the server is behind latest](items/25cq7atj-5-6-say-when-the-server-is-behind-latest.md) | nikovirtala@users.noreply.github.com |  | 2026-12-31 |
 
 ## Ready
 
@@ -65,7 +66,6 @@
 | ?141 | [ark-package/4.2 Show any record with ark show](items/srn0fdsn-4-2-show-any-record-with-ark-show.md) |  |  | 2026-12-28 |
 | ?146 | [ark-package/4.7 Run the suite commands over every log](items/yfs9r7bs-4-7-run-the-suite-commands-over-every-log.md) |  |  | 2026-12-28 |
 | ?147 | [ark-package/4.8 Read links to plans, and write none](items/tqyeygnj-4-8-read-links-to-plans-and-write-none.md) |  |  | 2026-12-28 |
-| ?154 | [ark-package/5.6 Say when the server is behind latest](items/25cq7atj-5-6-say-when-the-server-is-behind-latest.md) |  |  | 2026-12-28 |
 | ?176 | [A 2025-era client's name is lost behind createMcpHandler's stateless leg](items/80wjaetd-a-2025-era-clients-name-is-lost-behind-createmcphandlers.md) |  |  | 2026-12-28 |
 | ?178 | [Decide whether @nikovirtala/ledger is promoted to latest](items/e6t20p1g-decide-whether-nikovirtala-ledger-is-promoted-to-latest.md) |  |  | 2026-12-28 |
 | ?180 | [Close the five-minute window in promote.mjs's packument reads](items/qedthxzp-close-the-five-minute-window-in-promote-mjss-packument-reads.md) |  |  | 2026-12-28 |
