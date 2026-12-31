@@ -30,6 +30,7 @@ export const verifyCommand: CliCommand = suiteCommand({
   options: VERIFY_OPTIONS,
   positionals: { min: 0, max: 0, names: [] },
   ref: "read",
+  root: "reject",
   async run({ io, flags, values }) {
     rejectRoot(flags, "verify");
     const { mode, format, fetchSources } = parseVerifyFlags(flags, values);

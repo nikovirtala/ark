@@ -28,6 +28,7 @@ export const hooksCommand: CliCommand = suiteCommand({
   options: { manager: { type: "string", value: "<manager>" } },
   positionals: { min: 1, max: 2, names: ["action", "argument"] },
   ref: "reject",
+  root: "reject",
   async run({ io, flags, values, positionals }) {
     rejectRoot(flags, "hooks");
     const [action = "", argument] = positionals;

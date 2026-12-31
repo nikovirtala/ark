@@ -31,6 +31,7 @@ export const sourcesCommand: CliCommand = suiteCommand({
   options: {},
   positionals: { min: 1, max: 1 + MAX_SOURCE_NAMES, names: ["fetch", "name"] },
   ref: "reject",
+  root: "reject",
   async run({ io, flags, positionals }) {
     rejectRoot(flags, "sources");
     const names = parseSourcesArgs(positionals);
