@@ -4,6 +4,10 @@ ark's kinds in one package, as [ADR-0034](../../docs/adr/decisions/hdfh4bjh-ship
 
 adr is in [`src/kinds/adr`](src/kinds/adr), with its [README](src/kinds/adr/README.md) and [changelog](src/kinds/adr/CHANGELOG.md), and issues is in [`src/kinds/issues`](src/kinds/issues), with its [README](src/kinds/issues/README.md) and [changelog](src/kinds/issues/CHANGELOG.md). For now the package builds the binaries `ark`, `adr` and `issues`. It exports only `./package.json`: no library entry and no kind subpath, as [ADR-0036](../../docs/adr/decisions/xg56zcmw-keep-each-kind-apart-from-cli-and-mcp-code-inside-the-ark.md) decides, and `src/kind-boundaries.test.ts` fails when a kind module reaches another kind, a CLI module or an MCP module.
 
+## What the tarball holds
+
+`@nikovirtala/ledger` is private and is bundled into `dist/*.js`, so the tarball has no dependency on it. It lists only the built bundles and their source maps (`dist/*.js`, `dist/*.js.map`): no declarations, since nothing resolves them. ledger's four runtime dependencies (`@modelcontextprotocol/server`, `ajv`, `smol-toml` and `yaml`) are `dependencies` of this package and stay imports of installed packages, so a command that needs no MCP code never loads the MCP SDK or ajv. `scripts/test-packed.mjs` packs it, installs the tarball with npm in an empty directory and runs the checks from there.
+
 ## The `ark` command
 
 `ark adr …` and `ark issues …` run the tools `adr` and `issues`, and the binaries `adr` and `issues` run the same code: `ark adr list` and `adr list` print, exit and write the same. Each kind's code is loaded only when it is named, so `ark adr …` never loads issues' code, `ark issues …` never loads adr's CLI, and neither loads MCP code unless its `mcp` command runs.
