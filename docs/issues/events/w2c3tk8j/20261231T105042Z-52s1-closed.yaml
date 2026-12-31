@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB5VJD4YXFT8XZYMHMFT52S1
+subject: w2c3tk8j
+type: closed
+at: 2026-12-31T10:50:42Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Done when 1: CI packs ark, installs the tarball with npm in an empty directory outside the workspace and runs both checks from there (https://github.com/nikovirtala/ark/actions/runs/52947117207, pull request #195). The 14 'parity-shard' jobs (7 shards x via direct/ark) each run 'scripts/test-packed.mjs --install-only $RUNNER_TEMP/packed' and then 'pnpm parity --packed $RUNNER_TEMP/packed/install': 3,897 runs per route, 7,794 in all, 0 different from 0.12.0 ('parity' joined them). The 'packed (24)' and 'packed (26)' jobs run scripts/test-packed.mjs, which runs the 117 tests of 'ark mcp' (src/mcp and cli.mcp.test.ts: no kind exits 2 naming ark adr init and ark issues init; both kinds with 32, 28 and 27 tools, prompts, resources, skills, reads, writes, every refusal and verify; one kind) over stdio on the installed bins, in repositories outside the workspace. 'check' reads the 'packed' result whenever the comparison is selected (check-results.mjs and its test). Done when 2: the install has no @nikovirtala/ledger: ledger is private and bundled (tsdown deps.alwaysBundle, deps.onlyBundle), ark's package.json has it only as a devDependency, and test-packed.mjs searches node_modules at every depth for a package or folder of that name and finds none ('@nikovirtala/ledger under node_modules: none' in both packed jobs); kind-boundaries.test.ts fails if a file of dist imports it. Done when 3: the pull request description gives the tarball of @nikovirtala/ark (749 kB packed, 2.7 MB unpacked, 39 files) next to the 0.12.0 tarballs of adr (189 kB, 693 kB, 68 files), issues (238 kB, 848 kB, 75 files) and ledger 0.21.1 (610 kB, 2.1 MB, 152 files). ledger's four dependencies became ark's, and stay external so that a command that needs no MCP code still loads no MCP SDK or ajv: kind-boundaries.test.ts, cli.test.ts and test-packed.mjs check that for adr, issues, ark, ark help mcp, ark adr and ark issues."
+data:
+  resolution: done
