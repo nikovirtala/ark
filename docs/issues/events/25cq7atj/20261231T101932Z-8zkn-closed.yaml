@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB5SSBKH88FV728AA4458ZKN
+subject: 25cq7atj
+type: closed
+at: 2026-12-31T10:19:32Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "Each Done when condition is met by packages/ark/src/mcp (pull request 196). (1) Tests with a registry on this machine: version-check.test.ts, version-check.server.test.ts and version-check.stdio.test.ts start a node:http registry on 127.0.0.1 and cover behind (unpinned and pinned), equal, ahead (also a pre-release), no answer (held connection), and wrong answers (HTTP 500, 404, 301, non-JSON, empty, {}, bad latest). (2) The first tool call never waits: with a registry that holds the request, the first call over memory and over the built dist/ark.js takes well under 1 s with no notice, and ark mcp exits 0 on stdin EOF within 3 s because the request is aborted when the connection closes (onclose composed with serveMcpHandle's). (3) Offline: a closed port gives a server that starts, serves and says nothing, with nothing on stderr. (4) Nothing is sent but the package request: the registry sees exactly one GET /-/package/@nikovirtala/ark/dist-tags, no query, empty body, only accept plus the headers fetch adds itself, redirects are refused; the notice is only in content[0].text, and content[1].text and structuredContent are byte-identical to the answer with no check."
+data:
+  resolution: done
