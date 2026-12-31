@@ -192,13 +192,13 @@ describe("ark show: the text", { timeout: 60_000 }, () => {
     );
   });
 
-  it("names the record that now stands for a superseded one", () => {
-    expect(ark("show", f.decision.newer).stdout).toContain(
-      "  supersedes  ADR-0002 Use cron (superseded) → ADR-0003 (accepted)\n",
-    );
-    expect(ark("show", f.decision.old).stdout).toContain(
-      "  superseded-by  ADR-0003 Use queues (accepted)\n",
-    );
+  it("shows a supersession once, from either side, and doesn't point a record at itself", () => {
+    const links = (id: string) => {
+      const out = ark("show", id).stdout;
+      return out.slice(out.indexOf("Links:"));
+    };
+    expect(links(f.decision.old)).toBe("Links:\n  superseded-by  ADR-0003 Use queues (accepted)\n");
+    expect(links(f.decision.newer)).toBe("Links:\n  supersedes  ADR-0002 Use cron (superseded)\n");
   });
 
   it("prints the kind's own text before the links, and nothing after a record with none", () => {

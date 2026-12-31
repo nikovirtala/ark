@@ -55,7 +55,7 @@ async function showRecord(
       commits: input.commits,
     });
     const logs = set.logs(new Map([[target.kind, new Set([target.id])]]));
-    const text = recordText(shown.text, record.links);
+    const text = recordText(shown.text, record.links, { kind: target.kind, id: target.id });
     const lead = renderStateHeader(shown.header);
     const body = text.startsWith(lead.trimEnd())
       ? text.slice(lead.trimEnd().length).replace(/^\n+/, "")
@@ -169,7 +169,7 @@ export const showVerb: SharedVerb = {
         name: "ark_show",
         title: "Show a record",
         description:
-          "One record of any kind: its state header, links from both sides (what it links to and what links to it, across every kind), and the kind's own document under data. id is an id, ADR-12, ?12, or a bare number when only one kind has it; a ref that fits records of two kinds is refused and lists both, and kind or a form such as ADR-12 or ?12 chooses. A SUPERSEDED, DEPRECATED, DUPLICATE, BLOCKED or CLOSED header means: don't work from this record, follow the warning.",
+          "One record of any kind: its state header, links from both sides (what it links to and what links to it, across every kind), and the kind's own document under data. id is an id, ADR-12, ?12, or a bare number when only one kind has it; a ref that fits records of two kinds is refused and lists both, and kind or a form such as ADR-12 or ?12 chooses. ref is a git ref (branch, tag or commit) to read the logs as of, not a record: leave it out for the work tree. include_history adds the events (default false); include_comments adds an issue's comments (default true). A SUPERSEDED, DEPRECATED, DUPLICATE, BLOCKED or CLOSED header means: don't work from this record, follow the warning.",
         inputSchema: {
           type: "object",
           properties: {
