@@ -23,6 +23,11 @@ export interface IssueView {
   readonly assignees: readonly string[];
   readonly labels: readonly string[];
   readonly parent: string | null;
+  /**
+   * The phase of the plan `parent` names, when the parent is a plan whose link keeps one
+   * (ARK-52). Left out for every other issue.
+   */
+  readonly parent_phase?: string;
   readonly children: readonly string[];
   readonly depends_on: readonly string[];
   readonly blocks: readonly string[];
@@ -114,6 +119,7 @@ export function project(subject: Subject, ctx: Context): IssueView {
   const foreign = foreignBlockers(fields.depends_on, relations, id);
   const blocked = fields.blocked || (subject.status !== "closed" && foreign.length > 0);
   const body = subject.loaded.body;
+  const phase = relations.forward(ISSUES, id).find((l) => l.rel === "part-of")?.keeps.phase;
   return {
     id,
     number: ctx.number(id),
@@ -127,6 +133,7 @@ export function project(subject: Subject, ctx: Context): IssueView {
     assignees: s.assignees,
     labels: s.labels,
     parent: fields.parent,
+    ...(typeof phase === "string" ? { parent_phase: phase } : {}),
     children: fields.children,
     depends_on: fields.depends_on,
     blocks: fields.blocks,

@@ -9,12 +9,15 @@ describe("the relations issues declares", () => {
 
   it("are the ones an issue has today", () => {
     expect(Object.entries(decl?.relations ?? {}).map(([name, r]) => [name, r.to, r.max])).toEqual([
-      ["part-of", ["issues"], 1],
+      // `plan` is read, and not written, by this version (ARK-52, ARK-53, ARK-58).
+      ["part-of", ["issues", "plan"], 1],
       ["depends-on", ["issues"], undefined],
-      ["relates-to", ["issues"], undefined],
+      ["relates-to", ["issues", "plan"], undefined],
       ["implements", ["adr"], undefined],
       ["duplicate-of", ["issues"], 1],
     ]);
+    expect(decl?.relations["part-of"]?.keeps).toEqual({ plan: ["phase"] });
+    expect(decl?.relations["relates-to"]?.keeps).toBeUndefined();
     expect(decl?.standIn).toBe("duplicate-of");
     // A source may be named `issues` (adr 0.12 allows it), so the name is no prefix of its own.
     expect(decl?.prefix).toBeUndefined();
@@ -54,7 +57,8 @@ describe("the relations a person can write on an issue", () => {
       "depends-on",
       "relates-to",
     ]);
-    expect(writableRelations(issueKind, { to: "plan" })).toEqual([]);
+    // The relations that may point at a plan. A link command still writes none (ARK-58).
+    expect(writableRelations(issueKind, { to: "plan" })).toEqual(["part-of", "relates-to"]);
     expect(issueKind.def.relations?.relations).toHaveProperty("duplicate-of");
     expect(issueKind.def.relations?.linkEvent).toBe("linked");
     expect(issueKind.def.relations?.unlinkEvent).toBe("unlinked");
