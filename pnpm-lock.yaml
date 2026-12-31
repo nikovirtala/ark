@@ -218,9 +218,18 @@ importers:
 
   packages/ark:
     dependencies:
-      '@nikovirtala/ledger':
-        specifier: workspace:^
-        version: link:../ledger
+      '@modelcontextprotocol/server':
+        specifier: 2.6.0
+        version: 2.6.0
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
+      smol-toml:
+        specifier: ^1.9.1
+        version: 1.9.1
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
     devDependencies:
       '@modelcontextprotocol/client':
         specifier: 2.6.0
@@ -228,6 +237,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.3
         version: 1.32.3(zod@4.6.7)
+      '@nikovirtala/ledger':
+        specifier: workspace:^
+        version: link:../ledger
 
   packages/deployment:
     dependencies:
@@ -2494,7 +2506,7 @@ snapshots:
     dependencies:
       '@hono/node-server': 2.1.13(hono@4.13.27)
       ajv: 8.20.0
-      ajv-formats: 3.0.1
+      ajv-formats: 3.0.1(ajv@8.20.0)
       content-type: 1.0.5
       cors: 2.8.6
       cross-spawn: 7.1.2
@@ -2729,8 +2741,8 @@ snapshots:
       mime-types: 3.0.2
       negotiator: 1.1.0
 
-  ajv-formats@3.0.1:
-    dependencies:
+  ajv-formats@3.0.1(ajv@8.20.0):
+    optionalDependencies:
       ajv: 8.20.0
 
   ajv@8.20.0:
