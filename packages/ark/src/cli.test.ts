@@ -16,7 +16,7 @@ const ISSUES = dist("issues-cli.js");
 const DIST = realpathSync(dist(""));
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 /** What the error for an unknown command lists. */
-const COMMANDS = "adr, issues, mcp, verify, index, sources, hooks, show and help";
+const COMMANDS = "adr, issues, mcp, verify, index, sources, hooks, show, list and help";
 /** The suite commands that act on every log (ARK-38). */
 const SUITE = ["verify", "index", "sources", "hooks"] as const;
 
@@ -111,7 +111,7 @@ describe("the ark binary", () => {
     );
   });
 
-  it.each(SHARED_VERB_NAMES.filter((v) => v !== "show"))(
+  it.each(SHARED_VERB_NAMES.filter((v) => v !== "show" && v !== "list"))(
     "doesn't show or run the shared verb %s before it is built",
     (verb) => {
       const unknown = `ark: error: unknown command "${verb}"; the commands are ${COMMANDS}\n`;
@@ -121,6 +121,23 @@ describe("the ark binary", () => {
       expect(ark("--help").stdout).not.toMatch(new RegExp(`^  ${verb}\\b`, "m"));
     },
   );
+
+  it("lists `list` in its help, prints its help without loading kinds, and takes no --root", () => {
+    expect(ark("--help").stdout).toMatch(/^ {2}list +list the records of every kind\b/m);
+    const help = ark("list", "--help");
+    expect(help.status).toBe(0);
+    expect(help.stderr).toBe("");
+    expect(help.stdout).toContain("Usage: ark list [--kind <kind>]");
+    expect(help.stdout).toMatch(/--assignee <who\|me> +only issues assigned to <who>/);
+    expect(ark("help", "list")).toEqual(help);
+    expect(ark("list", "-h")).toEqual(help);
+    const root = ark("list", "--root", "docs/adr");
+    expect(root.status).toBe(2);
+    expect(root.stdout).toBe("");
+    expect(root.stderr).toContain("ark list does not take --root");
+    expect(root.stderr).toContain("ark adr list --root");
+    expect(root.stderr).toContain("ark issues list --root");
+  });
 
   it("lists `show` in its help, prints its help without loading kinds, and takes no --root", () => {
     expect(ark("--help").stdout).toMatch(/^ {2}show +show one record of any kind\b/m);
