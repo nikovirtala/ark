@@ -94,7 +94,8 @@ async function apply(s: ShimState, regs: readonly HookRegistration[], result: Ho
 /**
  * Sets `tool`'s registrations to exactly `commands` (default `DEFAULT_HOOK_COMMANDS`): added or
  * replaced for every hook listed (with `version`, when given), removed from every other hook.
- * Other tools' registrations are kept as they are. A foreign hook file is never overwritten, and with `core.hooksPath` set nothing is written;
+ * Other tools' registrations are kept as they are, except those of `replace`, which go in the same
+ * write of each shim. A foreign hook file is never overwritten, and with `core.hooksPath` set nothing is written;
  * both come back as conflicts.
  */
 export async function installHooks(
@@ -104,6 +105,11 @@ export async function installHooks(
     readonly commands?: Partial<Record<HookName, readonly string[]>>;
     /** The exact version the shims run through `npx` when the tool isn't installed; see `arkRunLines`. */
     readonly version?: string;
+    /**
+     * Tools whose registrations are removed from every shim in the same write, such as `adr` and
+     * `issues` when `ark` takes their place (ARK-41). Other tools' registrations stay.
+     */
+    readonly replace?: readonly string[];
   },
 ): Promise<HookInstallResult> {
   requireWorkTree(git);
@@ -122,6 +128,8 @@ export async function installHooks(
     wanted.set(hook, reg);
   }
   assertRegistration({ tool: o.tool, hook: "pre-commit", argv: [] });
+  const drop = new Set([o.tool, ...(o.replace ?? [])]);
+  for (const tool of drop) assertRegistration({ tool, hook: "pre-commit", argv: [] });
   const result: HookInstallResult = { written: [], unchanged: [], conflicts: [] };
   const dir = await hooksDir(git);
   if (await hooksPathSet(git)) {
@@ -151,8 +159,8 @@ export async function installHooks(
       continue;
     }
     const current = s.regs ?? [];
-    if (reg === undefined && !current.some((r) => r.tool === o.tool)) continue;
-    const others = current.filter((r) => r.tool !== o.tool);
+    if (reg === undefined && !current.some((r) => drop.has(r.tool))) continue;
+    const others = current.filter((r) => !drop.has(r.tool));
     await apply(s, reg === undefined ? others : [...others, reg], result);
   }
   return result;
@@ -185,18 +193,22 @@ export function assertNoHookConflicts(
   throw new HookConflictError([...lines].join("\n"), result);
 }
 
-/** Removes `tool` from every shim, deleting shims left without registrations. */
+/**
+ * Removes `tool`, and the tools of `also`, from every shim, deleting shims left without
+ * registrations. Other tools' registrations stay.
+ */
 export async function uninstallHooks(
   git: Git,
-  o: { readonly tool: string },
+  o: { readonly tool: string; readonly also?: readonly string[] },
 ): Promise<HookInstallResult> {
-  assertRegistration({ tool: o.tool, hook: "pre-commit", argv: [] });
+  const drop = new Set([o.tool, ...(o.also ?? [])]);
+  for (const tool of drop) assertRegistration({ tool, hook: "pre-commit", argv: [] });
   const result: HookInstallResult = { written: [], unchanged: [], conflicts: [] };
   for (const s of await readShims(await hooksDir(git))) {
-    if (s.regs === null || !s.regs.some((r) => r.tool === o.tool)) continue;
+    if (s.regs === null || !s.regs.some((r) => drop.has(r.tool))) continue;
     await apply(
       s,
-      s.regs.filter((r) => r.tool !== o.tool),
+      s.regs.filter((r) => !drop.has(r.tool)),
       result,
     );
   }
