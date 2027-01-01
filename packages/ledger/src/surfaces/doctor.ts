@@ -1,8 +1,14 @@
 import { worktreeReader } from "../git/tree.js";
 import { installHooks, readHookRegistry } from "../hooks/install.js";
-import { installMergeDriver, mergeDriverState } from "../hooks/merge-driver.js";
+import {
+  installMergeDriver,
+  type MergeDriverOptions,
+  mergeDriverState,
+} from "../hooks/merge-driver.js";
+import { ARK_TOOL } from "../hooks/shim.js";
 import { isUnexpandedPlaceholder } from "./actor.js";
-import { toolPin } from "./ark-setup.js";
+import { applyArkHooks, arkDriverOptions, arkPin } from "./ark-hooks.js";
+import { ARK_TOOLS, toolPin } from "./ark-setup.js";
 import { type PieceState, pieceStates, type SetupPiece } from "./setup.js";
 import {
   HARNESSES,
@@ -335,12 +341,19 @@ export async function runDoctor(
 
   const notes: string[] = [];
   const fixedClone: string[] = [];
+  // A kind of ark registers the one `ark` tool (`ark hooks install`), so that is what the clone
+  // should have, at the version the repository pins for ark; another tool registers itself.
+  const viaArk = ARK_TOOLS.some((t) => t.tool === spec.tool);
+  const ark = viaArk ? await arkPin([{ name: spec.tool, log }], spec.installedVersion) : null;
   if (o.fixClone === true) {
-    await fixClone(log, spec.tool, pin, fixedClone, notes);
+    await fixClone(log, spec, { pin, ark, viaArk }, fixedClone, notes);
   }
   const cloneGaps =
     spec.gitHooks === true
-      ? [await missingGitHooks(log, spec.tool, pin), await missingMergeDriver(log, spec.tool, pin)]
+      ? [
+          await missingGitHooks(log, spec.tool, { pin, ark, viaArk }),
+          await missingMergeDriver(log, spec.tool, { pin, ark, viaArk }),
+        ]
       : [];
   for (const cloneGap of cloneGaps) {
     if (cloneGap === null) continue;
@@ -365,27 +378,44 @@ export async function runDoctor(
  */
 async function fixClone(
   log: ToolLog,
-  tool: string,
-  pin: string | null,
+  spec: DoctorSpec,
+  pins: ClonePins,
   fixedClone: string[],
   notes: string[],
 ): Promise<void> {
+  const tool = spec.tool;
+  const { pin } = pins;
   const version = pin === null ? {} : { version: pin };
-  if (commitsIndex(log)) {
-    const d = await installMergeDriver(log.git, {
+  let hooks: Awaited<ReturnType<typeof installHooks>>;
+  if (pins.viaArk) {
+    const done = await applyArkHooks(log.git, [{ name: tool, log }], {
+      running: spec.installedVersion,
+      replace: ARK_TOOLS.map((t) => t.tool),
+    });
+    for (const d of done.mergeDrivers) {
+      if (d.action === "installed" || d.action === "updated")
+        fixedClone.push(`merge driver ${d.name}`);
+    }
+    notes.push(...done.notes);
+    hooks = done.hooks;
+  } else {
+    if (commitsIndex(log)) {
+      const d = await installMergeDriver(log.git, {
+        tool,
+        argv: toolRootArgs(log, tool),
+        ...version,
+      });
+      if (d.action === "installed" || d.action === "updated")
+        fixedClone.push(`merge driver ${d.name}`);
+      if (d.action === "foreign") notes.push(foreignDriverNote(tool, d.name));
+    }
+    hooks = await installHooks(log.git, {
       tool,
-      argv: toolRootArgs(log, tool),
+      commands: toolHookCommands(log, tool),
       ...version,
     });
-    if (d.action === "installed" || d.action === "updated")
-      fixedClone.push(`merge driver ${d.name}`);
-    if (d.action === "foreign") notes.push(foreignDriverNote(tool, d.name));
   }
-  const r = await installHooks(log.git, {
-    tool,
-    commands: toolHookCommands(log, tool),
-    ...version,
-  });
+  const r = hooks;
   for (const path of r.written) fixedClone.push(path);
   for (const c of r.conflicts) {
     if (c.reason === "hooks-path") {
@@ -400,19 +430,30 @@ async function fixClone(
   }
 }
 
+/** The versions that `doctor` compares the clone's hooks and driver with. */
+interface ClonePins {
+  /** The tool's own pin (`toolPin`), for a tool that registers itself. */
+  readonly pin: string | null;
+  /** The pin of `ark` (`arkPin`), for a kind of ark. */
+  readonly ark: string | null;
+  /** Whether the tool is a kind of ark, which registers `ark`. */
+  readonly viaArk: boolean;
+}
+
 /**
  * The gap for git hooks this clone lacks, or `null` when the tool's hooks are all registered, or
  * `core.hooksPath` is set (another tool manages them, which `--fix-clone` explains).
  */
-async function missingGitHooks(
-  log: ToolLog,
-  tool: string,
-  pin: string | null,
-): Promise<Gap | null> {
+async function missingGitHooks(log: ToolLog, tool: string, pins: ClonePins): Promise<Gap | null> {
   const hooksPath = await log.git.run(["config", "--get", "core.hooksPath"], { okCodes: [0, 1] });
   if (hooksPath.code === 0) return null;
   const wanted = Object.keys(toolHookCommands(log, tool));
-  const mine = (await readHookRegistry(log.git)).filter((r) => r.tool === tool);
+  // A kind's hooks are the one `ark` registration, at the version the repository pins for ark.
+  const registered = pins.viaArk ? ARK_TOOL : tool;
+  const pin = pins.viaArk ? pins.ark : pins.pin;
+  const mine = (await readHookRegistry(log.git)).filter(
+    (r) => r.tool === tool || r.tool === registered,
+  );
   const have = new Set(mine.map((r) => r.hook));
   const lacking = wanted.filter((h) => !have.has(h as never));
   if (lacking.length === 0) {
@@ -443,14 +484,19 @@ async function missingGitHooks(
 async function missingMergeDriver(
   log: ToolLog,
   tool: string,
-  pin: string | null,
+  pins: ClonePins,
 ): Promise<Gap | null> {
   if (!commitsIndex(log)) return null;
-  const { name, state, version } = await mergeDriverState(log.git, {
-    tool,
-    argv: toolRootArgs(log, tool),
-    ...(pin === null ? {} : { version: pin }),
-  });
+  const pin = pins.viaArk ? pins.ark : pins.pin;
+  // A kind's driver runs `ark <kind> index --merge`; another tool's runs the tool itself.
+  const options: MergeDriverOptions = pins.viaArk
+    ? arkDriverOptions({ name: tool, log }, pin)
+    : {
+        tool,
+        argv: toolRootArgs(log, tool),
+        ...(pin === null ? {} : { version: pin }),
+      };
+  const { name, state, version } = await mergeDriverState(log.git, options);
   if (state === "current" || state === "foreign") return null;
   const index = `${log.layout.root}/index.md`;
   if (state === "outdated" && pin !== null && version !== pin) {
