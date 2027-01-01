@@ -70,7 +70,7 @@ export const openLog = (e: AdrMcpEnv, ref: string | null = null): Promise<Decisi
  * A write tool's result: the library's document, and its text rendered from a read of the log
  * after the write.
  */
-async function writeResult(
+export async function writeResult(
   log: DecisionLog,
   d: WriteResultJson,
   o: Omit<WriteTextOptions, "read">,

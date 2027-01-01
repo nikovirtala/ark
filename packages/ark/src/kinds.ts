@@ -12,11 +12,12 @@ import type {
   CliIO,
   GlobalFlags,
   IndexCommandOptions,
+  Outcome,
   SourcesCommandOptions,
   ToolCli,
   VerifyCommandOptions,
 } from "@nikovirtala/ledger/cli";
-import type { McpKindSpec } from "@nikovirtala/ledger/mcp";
+import type { McpContext, McpKindSpec, McpToolResult } from "@nikovirtala/ledger/mcp";
 import type { DecisionsRead } from "./kinds/adr/log.js";
 import type { IssuesRead } from "./kinds/issues/log.js";
 import type { FilterValues, KindListing } from "./shared/filters.js";
@@ -162,6 +163,44 @@ export type KindTrailers = (
   messageFile: string,
 ) => Promise<{ readonly doc: ToolHooksJson; readonly notes: readonly string[] }>;
 
+/** The verbs that write a link through the kind the link starts at. */
+export type KindLinkVerb = "link" | "unlink";
+
+/**
+ * What `ark link` and `ark unlink` hand to the starting kind's own command, once the shared verb
+ * has checked the relation and resolved the target (ARK-7, ARK-13).
+ */
+export interface KindLinkCliInput {
+  readonly io: CliIO;
+  readonly flags: GlobalFlags;
+  /**
+   * The options as `runCli` parsed them, passed on as the same object (`commitChoice` keys its
+   * hints on it): `--rel`, `--commit`, `--no-commit` and `-m`.
+   */
+  readonly values: Readonly<Record<string, unknown>>;
+  /** The starting record, as its id. */
+  readonly id: string;
+  /** The target in the form the kind's writer takes: an id of its own log, `adr:<id>`, or `<source>:<id>`. */
+  readonly to: string;
+}
+
+/** What `ark_link` and `ark_unlink` hand to the starting kind's write, as `adr_link` and `issues_link` did. */
+export interface KindLinkMcpInput {
+  readonly cwd: string;
+  /** Goes to git only; never carries `ARK_AGENT` or `ARK_ON_BEHALF_OF` (ARK-31). */
+  readonly env: NodeJS.ProcessEnv;
+  readonly id: string;
+  readonly to: string;
+  /** The target as the caller wrote it, which a tool's text names when the record it is has no display. */
+  readonly given: string;
+  /** The relation; `null` for an unlink that leaves the kind to pick the only one. */
+  readonly rel: string | null;
+  /** Names the caller (`mcpAttribution`); `[policy] auto_commit` decides whether the write commits. */
+  readonly ctx: McpContext;
+  /** The tool the text names in a refusal, `ark_link` or `ark_unlink`. */
+  readonly tool: string;
+}
+
 export interface KindEntry extends KindListing {
   /**
    * `adr`, `issues`: the command `ark <name>` and the prefix of the kind's tools. With `states`,
@@ -190,6 +229,15 @@ export interface KindEntry extends KindListing {
   loadCli(version: string): Promise<ToolCli>;
   /** The kind's part of the MCP server, imported when the server is built. */
   loadMcpSpec(o: KindMcpOptions): Promise<KindMcpSpec>;
+  /**
+   * Writes a link from a record of this kind with the kind's own `link` or `unlink` command, and
+   * returns what that command returns: its write document, its text, its exit code. The shared
+   * verb has resolved the target, so this asks nothing of other kinds. Rejects `unlink` for a kind
+   * with no event that removes a link.
+   */
+  writeLinkCli(verb: KindLinkVerb, o: KindLinkCliInput): Promise<Outcome>;
+  /** The same for a tool: the kind's write document and text, recorded as the MCP client's agent. */
+  writeLinkMcp(verb: KindLinkVerb, o: KindLinkMcpInput): Promise<McpToolResult>;
   /** What `ark verify` runs for the kind. Each of these five loads the kind's code when called. */
   loadVerify(): Promise<KindVerify>;
   /** What `ark index` runs for the kind. */
@@ -325,6 +373,20 @@ export const KINDS: readonly KindEntry[] = [
     loadMcpSpec: async (o) => {
       const { adrMcpSpec } = await import("./kinds/adr/mcp/server.js");
       return adrMcpSpec({ cwd: o.cwd, root: null, env: o.env, serverCommand: o.serverCommand });
+    },
+    writeLinkCli: async (verb, o) => {
+      if (verb === "unlink") throw new Error("adr has no event that removes a link");
+      const { linkCommand } = await import("./kinds/adr/cli/link.js");
+      return linkCommand.run({
+        io: o.io,
+        flags: o.flags,
+        values: o.values,
+        positionals: [o.id, o.to],
+      });
+    },
+    writeLinkMcp: async (verb, o) => {
+      if (verb === "unlink") throw new Error("adr has no event that removes a link");
+      return (await import("./kinds/adr/mcp/link.js")).linkThroughAdr(o);
     },
     loadVerify: async () => (await import("./kinds/adr/cli/suite.js")).openVerify,
     loadIndex: async () => (await import("./kinds/adr/cli/index-command.js")).openIndex,
@@ -467,6 +529,13 @@ export const KINDS: readonly KindEntry[] = [
       const { issuesMcpSpec } = await import("./kinds/issues/mcp/server.js");
       return issuesMcpSpec({ cwd: o.cwd, root: null, env: o.env, serverCommand: o.serverCommand });
     },
+    writeLinkCli: async (verb, o) => {
+      const { linkCommand, unlinkCommand } = await import("./kinds/issues/cli/link.js");
+      const command = verb === "link" ? linkCommand : unlinkCommand;
+      return command.run({ io: o.io, flags: o.flags, values: o.values, positionals: [o.id, o.to] });
+    },
+    writeLinkMcp: async (verb, o) =>
+      (await import("./kinds/issues/mcp/link.js")).linkThroughIssues(verb, o),
     loadVerify: async () => (await import("./kinds/issues/cli/suite.js")).openVerify,
     loadIndex: async () => (await import("./kinds/issues/cli/index-command.js")).openIndex,
     loadSources: async () => (await import("./kinds/issues/cli/suite.js")).openSources,
