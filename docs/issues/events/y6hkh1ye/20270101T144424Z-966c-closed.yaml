@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB8VB1QZHR12G508XXWZ966C
+subject: y6hkh1ye
+type: closed
+at: 2027-01-01T14:44:24Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: 'Each Done when condition is met on the branch of pull request 203. (1) The worked example is a test: packages/ark/src/suite/hooks-install.test.ts "moves a clone with adr, issues and commitlint registered, and the two old drivers" registers adr@0.12.0 and issues@0.12.0 with the frozen 0.12.0 install (packages/ledger/src/testing/legacy-hooks-0-12.ts), commitlint and the old adr-index and issues-index drivers; ark hooks install leaves ark and commitlint, rewrites both drivers to ark adr index --merge and ark issues index --merge with npx -p @nikovirtala/ark@<pin>, and a second install writes nothing (written [], both drivers unchanged, the shims byte for byte). (2) With an ark on the PATH that exits 99 and leaves a mark, the hooks and drivers never run it: packages/ledger/src/hooks/ark-registration.test.ts runs every shim, packages/ark/src/suite/hooks-path.test.ts commits through the hooks with ark in node_modules/.bin, through a stand-in npx at the pin, and with neither (the commit fails naming ark), and merge-driver.test.ts runs the driver; the mark is never written. (3) The round trip: ark-registration.test.ts and hooks-path.test.ts run ark hooks install, then the 0.12.0 install of adr, then ark hooks install again, with the foreign ark on the PATH and commitlint registered; ark is written on a # ark-register-nopath: line that 0.12.0 does not read, so 0.12.0 keeps commitlint, writes no ark_run of ark and starts no ark, and the second ark install restores the first bytes; the README says what cannot be prevented (ark is missing between a 0.12.0 install and the next ark install). (4) A rebase whose only conflict is index.md finishes with the new drivers for both logs: kinds/issues/merge-driver.rebase.test.ts and merge-driver.rebase.adr.test.ts (and merge-driver.merge.test.ts) with a failing ark first on the PATH and the real ark in node_modules/.bin, asserting the foreign ark never ran. (5) hooks print names ark: suite/hooks-install.test.ts for lefthook, husky and pre-commit, and through adr and issues with a note; ledger surfaces/ark-hooks.test.ts. pnpm test, pnpm test:parity, pnpm parity (direct and via ark, combined with no unused allowed difference) and node scripts/test-packed.mjs pass.'
+data:
+  resolution: done
