@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB8KRN07FWYA47H3MWA28E8G
+subject: nckwc004
+type: closed
+at: 2027-01-01T12:32:01Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: Met all three Done when conditions. (1) `ark for` returns ark-record/v1 records with the path, whether it is tracked and the globs or anchor lines that matched under `match`; for.document.test.ts compares them, in order, with the decisions and issues that `adr for` and `issues for` list, and checks each record's `data` is the kind's own entry unchanged. (2) `ark templates` returns ark-templates/v1 with each kind's own adr-templates/v1 and issues-templates/v1 document under `adr` and `issues`; templates.test.ts checks it against the kinds' own listTemplates, and ark_templates against `--json` byte for byte. (3) `--all` on `for` (include_inactive on ark_for) reaches the closed issues that an anchor names, as `issues for --all` does. ark_for and ark_templates are built and tested and stay hidden until ?148.
+data:
+  resolution: done

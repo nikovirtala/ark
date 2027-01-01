@@ -42,6 +42,13 @@ export interface RecordLogEntry {
    * from `show`, and from a `list` that chose its states.
    */
   readonly inactive_omitted?: number;
+  /** `for` only: the anchors of the paths asked that name no record of this log. */
+  readonly unresolved?: readonly {
+    readonly path: string;
+    readonly ref: string;
+    readonly line: number;
+    readonly reason: "not-found" | "other-log";
+  }[];
 }
 
 /** A record at the other end of a link, as ledger shows it. */
@@ -230,6 +237,11 @@ export interface RecordSet {
   entry(target: ResolvedRef, o: KindShowOptions): Promise<{ record: RecordEntry; shown: KindShow }>;
   /** The entry of each log, with the findings of the records in `shown` (their ids by kind name). */
   logs(shown: ReadonlyMap<string, ReadonlySet<string>>): readonly RecordLogEntry[];
+  /**
+   * The kinds a read is narrowed to: all for `null`, else the one named. Throws `UsageError` for a
+   * kind the repository doesn't have. Links still resolve over every log.
+   */
+  choose(kind: string | null): readonly { readonly entry: KindEntry; readonly read: KindRead }[];
 }
 
 /**
@@ -314,6 +326,19 @@ export async function openRecordSet(o: {
         data: shown.data,
       };
       return { record, shown };
+    },
+    choose: (kind) => {
+      if (kind === null) return kinds;
+      const k = byName(kind);
+      if (k === undefined) {
+        const names = kinds.map((x) => x.entry.name);
+        const have =
+          names.length < 2
+            ? names.join("")
+            : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+        throw new UsageError(`unknown kind ${kind}; this repository has ${have}`);
+      }
+      return [k];
     },
     logs: (shown) => kinds.map((k) => k.read.entry(shown.get(k.entry.name) ?? new Set<string>())),
   };

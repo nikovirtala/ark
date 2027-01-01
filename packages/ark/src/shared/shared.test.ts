@@ -56,8 +56,8 @@ describe("the table of shared verbs", () => {
     }
   });
 
-  it("shows `show`, `list`, `link` and `unlink` on the CLI and no verb over MCP until ?148 lists the tools", () => {
-    const built = ["show", "list", "link", "unlink"];
+  it("shows `show`, `list`, `for`, `templates`, `link` and `unlink` on the CLI and no verb over MCP until ?148 lists the tools", () => {
+    const built = ["show", "list", "for", "templates", "link", "unlink"];
     expect(SHARED_VERBS.filter((v) => v.cli.visible).map((v) => v.name)).toEqual(built);
     expect(SHARED_VERBS.filter((v) => v.mcp.visible)).toEqual([]);
     expect(sharedCliCommands().map((c) => c.name)).toEqual(built);
@@ -122,17 +122,59 @@ describe("the table of shared verbs", () => {
     expect(tool.annotations).toEqual({ readOnlyHint: true, openWorldHint: false });
   });
 
-  it.each(SHARED_VERBS.filter((v) => !["show", "list", "link", "unlink"].includes(v.name)))(
-    "refuses to run or build the verb $name, which isn't built",
-    async (verb) => {
-      await expect(verb.cli.run({} as never, "0.0.0", [])).rejects.toThrow(
-        `ark ${verb.name}: the command isn't built yet`,
-      );
-      expect(() => verb.mcp.build({ cwd: "/", env: {}, version: "0.0.0" })).toThrow(
-        `ark ${verb.name}: the tool isn't built yet`,
-      );
-    },
-  );
+  it("builds ark_for and ark_templates, though the server doesn't list them yet", () => {
+    const built = (name: string) =>
+      (SHARED_VERBS.find((v) => v.name === name) as SharedVerb).mcp.build({
+        cwd: "/",
+        env: {},
+        version: "0.0.0",
+      });
+    const forTool = built("for");
+    expect(forTool.name).toBe("ark_for");
+    expect(forTool.inputSchema).toMatchObject({
+      required: ["paths"],
+      additionalProperties: false,
+      properties: {
+        paths: {
+          type: "array",
+          minItems: 1,
+          maxItems: 100,
+          items: { type: "string", minLength: 1, maxLength: 4096 },
+        },
+        kind: { type: "string" },
+        include_inactive: { type: "boolean" },
+      },
+    });
+    expect(Object.keys((forTool.inputSchema as { properties: object }).properties)).toEqual([
+      "paths",
+      "kind",
+      "include_inactive",
+    ]);
+    expect(forTool.annotations).toEqual({ readOnlyHint: true, openWorldHint: false });
+    const templatesTool = built("templates");
+    expect(templatesTool.name).toBe("ark_templates");
+    expect(templatesTool.inputSchema).toMatchObject({
+      additionalProperties: false,
+      properties: { kind: { type: "string" } },
+    });
+    expect(Object.keys((templatesTool.inputSchema as { properties: object }).properties)).toEqual([
+      "kind",
+    ]);
+    expect(templatesTool.annotations).toEqual({ readOnlyHint: true, openWorldHint: false });
+  });
+
+  it.each(
+    SHARED_VERBS.filter(
+      (v) => !["show", "list", "for", "templates", "link", "unlink"].includes(v.name),
+    ),
+  )("refuses to run or build the verb $name, which isn't built", async (verb) => {
+    await expect(verb.cli.run({} as never, "0.0.0", [])).rejects.toThrow(
+      `ark ${verb.name}: the command isn't built yet`,
+    );
+    expect(() => verb.mcp.build({ cwd: "/", env: {}, version: "0.0.0" })).toThrow(
+      `ark ${verb.name}: the tool isn't built yet`,
+    );
+  });
 });
 
 describe("the files of the shared verbs", () => {

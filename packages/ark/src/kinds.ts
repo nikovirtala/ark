@@ -1,12 +1,15 @@
 import type {
   AnyKind,
+  Finding,
   JsonValue,
   KindLog,
   PreCommitHookResult,
   RefContext,
   RelationSource,
+  ScopeVia,
   StateHeader,
   ToolHooksJson,
+  UnresolvedAnchor,
 } from "@nikovirtala/ledger";
 import type {
   CliIO,
@@ -121,6 +124,75 @@ export interface KindListResult {
   readonly since: { readonly rev: string; readonly commit: string } | null;
 }
 
+/** What `for` is asked of one kind's log. */
+export interface KindForOptions {
+  readonly paths: readonly string[];
+  /** Paths are relative to it. */
+  readonly cwd: string;
+  /** Includes what isn't active, where the kind's own `for` has such an option (`issues for --all`). */
+  readonly all: boolean;
+}
+
+/** One record that governs a path, as its kind's own `for` lists it. */
+export interface KindForRecord {
+  readonly id: string;
+  readonly display: string;
+  readonly title: string;
+  readonly state: string;
+  /** The globs that scope the record; `[]` for a kind without scope. */
+  readonly scope: readonly string[];
+  readonly header: StateHeader;
+  /** The kind's own entry of `<kind> for --json`, unchanged. */
+  readonly data: JsonValue;
+  /** The globs that matched, then the anchor lines. */
+  readonly via: readonly ScopeVia[];
+}
+
+/** One path's lookup in one kind. */
+export interface KindForPath {
+  /** Repo-relative POSIX path. */
+  readonly path: string;
+  /** In the index, or in the `--ref` tree. */
+  readonly tracked: boolean;
+  /** In the order the kind's own `for` lists them. */
+  readonly records: readonly KindForRecord[];
+  /** Anchors that name no record of this log. */
+  readonly unresolved: readonly UnresolvedAnchor[];
+}
+
+/** What a kind's own `for` finds, one entry for each path asked, in order. */
+export interface KindFor {
+  /** The word an anchor starts with (`adr`, `issue`). */
+  readonly keyword: string;
+  readonly paths: readonly KindForPath[];
+}
+
+/** One template of a kind's templates document. */
+export interface KindTemplate {
+  readonly name: string;
+  readonly version: number;
+  readonly source: "repo" | "builtin";
+  readonly path: string | null;
+  readonly sections: readonly {
+    readonly id: string;
+    readonly heading: string;
+    readonly required: boolean;
+    readonly guidance: string | null;
+  }[];
+}
+
+/** A kind's templates: its own document, and what a text lists of it. */
+export interface KindTemplates {
+  /** What the kind's templates tool returns (`adr-templates/v1`), unchanged. */
+  readonly data: JsonValue;
+  /** `[log] default_template`. */
+  readonly default: string;
+  readonly templates: readonly KindTemplate[];
+  /** Why a repo template is left out. */
+  readonly findings: readonly Finding[];
+  readonly notes: readonly string[];
+}
+
 /** One log of a kind, read once for a shared verb: its folded records, and how to show one. */
 export interface KindRead {
   /** The folded log with its numbering, for ledger's `resolveRelations`. */
@@ -140,6 +212,10 @@ export interface KindRead {
   list(o: KindListRequest): Promise<KindListResult>;
   /** The record `id` of this log (as `resolveRef` gave it), shown as the kind's own show command does. */
   show(id: string, o: KindShowOptions): Promise<KindShow>;
+  /** The records that govern `o.paths`, by the kind's own rule (what `<kind> for` lists). */
+  forPaths(o: KindForOptions): Promise<KindFor>;
+  /** The templates a new record of the kind can use. */
+  templates(): Promise<KindTemplates>;
 }
 
 // What the suite commands (`ark verify`, `index`, `sources`, `hooks`) ask of a kind. Each is the
@@ -367,6 +443,44 @@ export const KINDS: readonly KindEntry[] = [
             text: showText(doc, display),
           };
         },
+        forPaths: async (f) => {
+          const { decisionsFor } = await import("./kinds/adr/scope.js");
+          const { stateHeader } = await import("./kinds/adr/views.js");
+          const doc = await decisionsFor(read, log, { paths: f.paths, cwd: f.cwd });
+          return {
+            keyword: read.adr.anchorKeyword,
+            paths: doc.paths.map((p) => ({
+              path: p.path,
+              tracked: p.tracked,
+              unresolved: p.unresolved,
+              records: p.decisions.map((d) => {
+                const view = read.projection.views.get(d.id);
+                if (view === undefined) throw new Error(`adr for: no decision ${d.id}`);
+                return {
+                  id: d.id,
+                  display: d.display,
+                  title: d.title,
+                  state: d.status,
+                  scope: view.applies_to,
+                  header: stateHeader(view, read),
+                  data: d as unknown as JsonValue,
+                  via: d.via,
+                };
+              }),
+            })),
+          };
+        },
+        templates: async () => {
+          const { listTemplates } = await import("./kinds/adr/templates/list.js");
+          const doc = await listTemplates(read);
+          return {
+            data: doc as unknown as JsonValue,
+            default: doc.default,
+            templates: doc.templates,
+            findings: doc.findings,
+            notes: doc.notes,
+          };
+        },
       };
     },
     loadCli: async (version) => (await import("./kinds/adr/cli/commands.js")).adrCli(version),
@@ -520,6 +634,44 @@ export const KINDS: readonly KindEntry[] = [
             scope: doc.issue.applies_to,
             header: doc.header,
             text: showText(doc),
+          };
+        },
+        forPaths: async (f) => {
+          const { issuesFor } = await import("./kinds/issues/scope.js");
+          const { stateHeader } = await import("./kinds/issues/views.js");
+          const doc = await issuesFor(read, log, { paths: f.paths, cwd: f.cwd, all: f.all });
+          return {
+            keyword: read.issues.anchorKeyword,
+            paths: doc.paths.map((p) => ({
+              path: p.path,
+              tracked: p.tracked,
+              unresolved: p.unresolved,
+              records: p.issues.map((i) => {
+                const view = read.projection.views.get(i.id);
+                if (view === undefined) throw new Error(`issues for: no issue ${i.id}`);
+                return {
+                  id: i.id,
+                  display: i.display,
+                  title: i.title,
+                  state: i.state,
+                  scope: view.applies_to,
+                  header: stateHeader(view, read),
+                  data: i as unknown as JsonValue,
+                  via: i.via,
+                };
+              }),
+            })),
+          };
+        },
+        templates: async () => {
+          const { listTemplates } = await import("./kinds/issues/templates/list.js");
+          const doc = await listTemplates(read);
+          return {
+            data: doc as unknown as JsonValue,
+            default: doc.default,
+            templates: doc.templates,
+            findings: doc.findings,
+            notes: doc.notes,
           };
         },
       };
