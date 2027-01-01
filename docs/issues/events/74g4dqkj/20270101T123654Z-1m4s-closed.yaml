@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB8M1KHG94SQYNMP19KB1M4S
+subject: 74g4dqkj
+type: closed
+at: 2027-01-01T12:36:54Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: 'Each row of the worked example "My open bugs" is a test (packages/ark/src/shared/list.cli.test.ts through the built ark, list.mcp.test.ts through ark_list): {} gives ADR-0002, ?2, ?1 with one inactive record left out per log; state open + label type:bug + assignee me gives ?1; label + include_inactive gives ?2, ?1, ?3; state done is a usage error naming the states of adr and issues. The --since sentence is a test too: ark list --since main lists the superseded decision and the closed issue, both inactive, with their new event types, and prints nothing when nothing changed. The text says how many inactive matches each log left out ("1 inactive adr omitted, 1 inactive issues omitted (use --all to include)"), and each log of the ark-record/v1 document carries inactive_omitted (list.filters.test.ts covers kind-specific filters: label leaves adr at 0 and counts the closed bug in issues). A state no chosen kind has, state with --all or include_inactive, and a source nobody has are usage errors with exit 2 (list.errors.test.ts, list.mcp.test.ts). Two kinds that give one filter name different types fail filterConflicts (shared/filters.test.ts), which also passes for the real KINDS; kinds.listing.test.ts checks each kind declaration against its own definition. ark_list is built with mcp.visible false until ?148.'
+data:
+  resolution: done
