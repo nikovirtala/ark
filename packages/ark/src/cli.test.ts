@@ -17,7 +17,7 @@ const DIST = realpathSync(dist(""));
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 /** What the error for an unknown command lists. */
 const COMMANDS =
-  "adr, issues, mcp, verify, index, sources, hooks, show, list, for, link, unlink and help";
+  "adr, issues, mcp, verify, index, sources, hooks, show, list, for, templates, link, unlink and help";
 /** The suite commands that act on every log (ARK-38). */
 const SUITE = ["verify", "index", "sources", "hooks"] as const;
 
@@ -112,16 +112,17 @@ describe("the ark binary", () => {
     );
   });
 
-  it.each(SHARED_VERB_NAMES.filter((v) => !["show", "list", "for", "link", "unlink"].includes(v)))(
-    "doesn't show or run the shared verb %s before it is built",
-    (verb) => {
-      const unknown = `ark: error: unknown command "${verb}"; the commands are ${COMMANDS}\n`;
-      expect(ark(verb)).toEqual({ status: 2, stdout: "", stderr: unknown });
-      expect(ark(verb, "--help")).toEqual({ status: 2, stdout: "", stderr: unknown });
-      expect(ark("help", verb)).toEqual({ status: 2, stdout: "", stderr: unknown });
-      expect(ark("--help").stdout).not.toMatch(new RegExp(`^  ${verb}\\b`, "m"));
-    },
-  );
+  it.each(
+    SHARED_VERB_NAMES.filter(
+      (v) => !["show", "list", "for", "templates", "link", "unlink"].includes(v),
+    ),
+  )("doesn't show or run the shared verb %s before it is built", (verb) => {
+    const unknown = `ark: error: unknown command "${verb}"; the commands are ${COMMANDS}\n`;
+    expect(ark(verb)).toEqual({ status: 2, stdout: "", stderr: unknown });
+    expect(ark(verb, "--help")).toEqual({ status: 2, stdout: "", stderr: unknown });
+    expect(ark("help", verb)).toEqual({ status: 2, stdout: "", stderr: unknown });
+    expect(ark("--help").stdout).not.toMatch(new RegExp(`^  ${verb}\\b`, "m"));
+  });
 
   it("lists `list` in its help, prints its help without loading kinds, and takes no --root", () => {
     expect(ark("--help").stdout).toMatch(/^ {2}list +list the records of every kind\b/m);
@@ -140,7 +141,10 @@ describe("the ark binary", () => {
     expect(root.stderr).toContain("ark issues list --root");
   });
 
-  it.each([["for", "find the records of every kind that govern paths", "Usage: ark for <path>…"]])(
+  it.each([
+    ["for", "find the records of every kind that govern paths", "Usage: ark for <path>…"],
+    ["templates", "print the templates of every kind", "Usage: ark templates"],
+  ])(
     "lists `%s` in its help, prints its help without loading kinds, and takes no --root",
     (verb, summary, usage) => {
       expect(ark("--help").stdout).toMatch(new RegExp(`^ {2}${verb} +${summary}\\b`, "m"));
