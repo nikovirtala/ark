@@ -56,7 +56,7 @@ function setOp(input: Readonly<Record<string, JsonValue>>): SetOp {
  * A write tool's result: the library's document, and its text rendered from a read of the log
  * after the write.
  */
-async function writeResult(
+export async function writeResult(
   log: IssueLog,
   d: IssueWriteJson,
   o: Omit<WriteTextOptions, "read">,

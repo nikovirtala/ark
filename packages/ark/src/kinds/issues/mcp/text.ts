@@ -235,9 +235,9 @@ function doneLines(doc: IssueWriteJson, v: IssueView, o: WriteTextOptions): stri
     case "link":
     case "unlink": {
       const target = doc.affected[0]?.display ?? o.to ?? "";
-      return [
-        `${doc.command === "link" ? "Linked" : "Unlinked"} ${who} ${o.rel ?? "relates-to"} ${target}`,
-      ];
+      // An unlink that names no relation removes the only one, which the document doesn't name.
+      const rel = o.rel ?? (doc.command === "link" ? "relates-to" : "from");
+      return [`${doc.command === "link" ? "Linked" : "Unlinked"} ${who} ${rel} ${target}`];
     }
     case "label":
       return [`Labels of ${who}: ${listOrNone(v.labels)}`];
