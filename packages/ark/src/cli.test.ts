@@ -17,7 +17,7 @@ const DIST = realpathSync(dist(""));
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 /** What the error for an unknown command lists. */
 const COMMANDS =
-  "adr, issues, mcp, verify, index, sources, hooks, show, list, link, unlink and help";
+  "adr, issues, mcp, verify, index, sources, hooks, show, list, for, link, unlink and help";
 /** The suite commands that act on every log (ARK-38). */
 const SUITE = ["verify", "index", "sources", "hooks"] as const;
 
@@ -112,7 +112,7 @@ describe("the ark binary", () => {
     );
   });
 
-  it.each(SHARED_VERB_NAMES.filter((v) => !["show", "list", "link", "unlink"].includes(v)))(
+  it.each(SHARED_VERB_NAMES.filter((v) => !["show", "list", "for", "link", "unlink"].includes(v)))(
     "doesn't show or run the shared verb %s before it is built",
     (verb) => {
       const unknown = `ark: error: unknown command "${verb}"; the commands are ${COMMANDS}\n`;
@@ -139,6 +139,23 @@ describe("the ark binary", () => {
     expect(root.stderr).toContain("ark adr list --root");
     expect(root.stderr).toContain("ark issues list --root");
   });
+
+  it.each([["for", "find the records of every kind that govern paths", "Usage: ark for <path>…"]])(
+    "lists `%s` in its help, prints its help without loading kinds, and takes no --root",
+    (verb, summary, usage) => {
+      expect(ark("--help").stdout).toMatch(new RegExp(`^ {2}${verb} +${summary}\\b`, "m"));
+      const help = ark(verb, "--help");
+      expect(help.status).toBe(0);
+      expect(help.stderr).toBe("");
+      expect(help.stdout).toContain(usage);
+      expect(ark("help", verb)).toEqual(help);
+      expect(ark(verb, "-h")).toEqual(help);
+      const root = ark(...(verb === "for" ? ["for", "x"] : ["templates"]), "--root", "docs/adr");
+      expect(root.status).toBe(2);
+      expect(root.stdout).toBe("");
+      expect(root.stderr).toContain(`ark ${verb} does not take --root`);
+    },
+  );
 
   it("lists `show` in its help, prints its help without loading kinds, and takes no --root", () => {
     expect(ark("--help").stdout).toMatch(/^ {2}show +show one record of any kind\b/m);
