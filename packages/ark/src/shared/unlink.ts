@@ -1,4 +1,4 @@
-import { notBuilt } from "./not-built.js";
+import { linkingVerb } from "./linking-verb.js";
 
-/** `ark unlink`: remove a link from a record. Not built yet. */
-export const unlinkVerb = notBuilt("unlink", "remove a link from a record");
+/** `ark unlink` is on the CLI. `ark_unlink` is built, and listed once ?148 lists the shared tools. */
+export const unlinkVerb = linkingVerb("unlink");

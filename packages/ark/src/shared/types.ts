@@ -1,3 +1,4 @@
+import type { AnyKind } from "@nikovirtala/ledger";
 import type { CliIO } from "@nikovirtala/ledger/cli";
 import type { McpTool } from "@nikovirtala/ledger/mcp";
 
@@ -54,6 +55,11 @@ export interface SharedVerb {
     readonly name: `ark_${string}`;
     /** `false` until its task lists it: the server serves no such tool. */
     readonly visible: boolean;
+    /**
+     * Whether the server lists the tool for a repository that has these kinds; `true` when left
+     * out. `ark_unlink` says no when no kind has an event that removes a link (ARK-33).
+     */
+    available?(kinds: readonly AnyKind[]): boolean;
     /** The tool, made when the server for a connection is built. */
     build(o: SharedMcpOptions): McpTool;
   };

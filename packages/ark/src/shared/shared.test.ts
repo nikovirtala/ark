@@ -56,11 +56,13 @@ describe("the table of shared verbs", () => {
     }
   });
 
-  it("shows `show` and `list` on the CLI and no verb over MCP until ?148 lists the tools", () => {
-    expect(SHARED_VERBS.filter((v) => v.cli.visible).map((v) => v.name)).toEqual(["show", "list"]);
+  it("shows `show`, `list`, `link` and `unlink` on the CLI and no verb over MCP until ?148 lists the tools", () => {
+    const built = ["show", "list", "link", "unlink"];
+    expect(SHARED_VERBS.filter((v) => v.cli.visible).map((v) => v.name)).toEqual(built);
     expect(SHARED_VERBS.filter((v) => v.mcp.visible)).toEqual([]);
-    expect(sharedCliCommands().map((c) => c.name)).toEqual(["show", "list"]);
+    expect(sharedCliCommands().map((c) => c.name)).toEqual(built);
     expect(sharedMcpTools({ cwd: "/nowhere", env: {}, version: "0.0.0" })).toEqual([]);
+    expect(sharedMcpTools({ cwd: "/nowhere", env: {}, version: "0.0.0" }, [])).toEqual([]);
   });
 
   it("builds ark_show, though the server doesn't list it yet", () => {
@@ -120,7 +122,7 @@ describe("the table of shared verbs", () => {
     expect(tool.annotations).toEqual({ readOnlyHint: true, openWorldHint: false });
   });
 
-  it.each(SHARED_VERBS.filter((v) => v.name !== "show" && v.name !== "list"))(
+  it.each(SHARED_VERBS.filter((v) => !["show", "list", "link", "unlink"].includes(v.name)))(
     "refuses to run or build the verb $name, which isn't built",
     async (verb) => {
       await expect(verb.cli.run({} as never, "0.0.0", [])).rejects.toThrow(
@@ -138,21 +140,28 @@ describe("the files of the shared verbs", () => {
   // own command stay as light as before: a verb imports what it needs when it runs.
   const IMPORT = /^\s*(import|export)\b[^;]*?\bfrom\s+(["'])([^"']+)\2/gm;
 
-  it.each(Object.values(FILE_OF).concat(["index.ts", "not-built.ts", "record.ts", "types.ts"]))(
-    "%s imports only types of other packages, and files of shared/",
+  it.each(
+    Object.values(FILE_OF).concat([
+      "index.ts",
+      "linking.ts",
+      "linking-verb.ts",
+      "not-built.ts",
+      "record.ts",
+      "types.ts",
+    ]),
+  )("%s imports only types of other packages, and files of shared/", (file) => {
+    const text = readFileSync(join(DIR, file), "utf8");
+    const bad = [...text.matchAll(IMPORT)]
+      .filter((m) => !m[0].trimStart().match(/^(import|export) type\b/) && !m[3]?.startsWith("./"))
+      .map((m) => m[3]);
+    expect(bad).toEqual([]);
+  });
+
+  it.each([...Object.values(FILE_OF), "linking.ts", "linking-verb.ts", "record.ts"])(
+    "%s doesn't import a kind",
     (file) => {
       const text = readFileSync(join(DIR, file), "utf8");
-      const bad = [...text.matchAll(IMPORT)]
-        .filter(
-          (m) => !m[0].trimStart().match(/^(import|export) type\b/) && !m[3]?.startsWith("./"),
-        )
-        .map((m) => m[3]);
-      expect(bad).toEqual([]);
+      expect(text).not.toMatch(/kinds\//);
     },
   );
-
-  it.each([...Object.values(FILE_OF), "record.ts"])("%s doesn't import a kind", (file) => {
-    const text = readFileSync(join(DIR, file), "utf8");
-    expect(text).not.toMatch(/kinds\//);
-  });
 });

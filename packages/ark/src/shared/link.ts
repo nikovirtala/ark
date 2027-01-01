@@ -1,4 +1,4 @@
-import { notBuilt } from "./not-built.js";
+import { linkingVerb } from "./linking-verb.js";
 
-/** `ark link`: link a record to a record of any kind. Not built yet. */
-export const linkVerb = notBuilt("link", "link a record to a record of any kind");
+/** `ark link` is on the CLI. `ark_link` is built, and listed once ?148 lists the shared tools. */
+export const linkVerb = linkingVerb("link");

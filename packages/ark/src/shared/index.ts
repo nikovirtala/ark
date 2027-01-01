@@ -1,3 +1,4 @@
+import type { AnyKind } from "@nikovirtala/ledger";
 import type { McpTool } from "@nikovirtala/ledger/mcp";
 import { forVerb } from "./for.js";
 import { linkVerb } from "./link.js";
@@ -31,7 +32,16 @@ export function sharedCliCommands(): readonly CliCommand[] {
   return SHARED_VERBS.filter((v) => v.cli.visible).map((v) => v.cli);
 }
 
-/** The tools of the verbs whose tool is visible, built for one connection; none until ?148. */
-export function sharedMcpTools(o: SharedMcpOptions): readonly McpTool[] {
-  return SHARED_VERBS.filter((v) => v.mcp.visible).map((v) => v.mcp.build(o));
+/**
+ * The tools of the verbs whose tool is visible, built for one connection; none until ?148. With
+ * `kinds`, the kinds the repository has, a tool that says it is `available` for none of them is
+ * left out (`ark_unlink` for a repository with only adr).
+ */
+export function sharedMcpTools(
+  o: SharedMcpOptions,
+  kinds?: readonly AnyKind[],
+): readonly McpTool[] {
+  return SHARED_VERBS.filter(
+    (v) => v.mcp.visible && (kinds === undefined || v.mcp.available?.(kinds) !== false),
+  ).map((v) => v.mcp.build(o));
 }

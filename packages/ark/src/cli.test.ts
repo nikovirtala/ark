@@ -16,7 +16,8 @@ const ISSUES = dist("issues-cli.js");
 const DIST = realpathSync(dist(""));
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 /** What the error for an unknown command lists. */
-const COMMANDS = "adr, issues, mcp, verify, index, sources, hooks, show, list and help";
+const COMMANDS =
+  "adr, issues, mcp, verify, index, sources, hooks, show, list, link, unlink and help";
 /** The suite commands that act on every log (ARK-38). */
 const SUITE = ["verify", "index", "sources", "hooks"] as const;
 
@@ -111,7 +112,7 @@ describe("the ark binary", () => {
     );
   });
 
-  it.each(SHARED_VERB_NAMES.filter((v) => v !== "show" && v !== "list"))(
+  it.each(SHARED_VERB_NAMES.filter((v) => !["show", "list", "link", "unlink"].includes(v)))(
     "doesn't show or run the shared verb %s before it is built",
     (verb) => {
       const unknown = `ark: error: unknown command "${verb}"; the commands are ${COMMANDS}\n`;
