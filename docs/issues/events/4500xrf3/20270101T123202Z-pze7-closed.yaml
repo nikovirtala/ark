@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB8KRPAMA04TAXZ9WWH6PZE7
+subject: 4500xrf3
+type: closed
+at: 2027-01-01T12:32:02Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: nikovirtala@users.noreply.github.com
+reason: "All five Done when conditions are met, each by a test in packages/ark/src/shared/. (1) The second worked example is link.mcp.test.ts: ark_link with ?3, implements, ADR-1 writes one linked event under the issue, returns issues-write/v1 with ok true, and ark_show on the decision lists 'implemented by ?3' with nothing written under docs/adr; link.cli.test.ts does the same through ark link. (2) link.cli.refused.test.ts, link.mcp.test.ts and linking.test.ts refuse an undeclared relation (issues with refines, adr with implements) and a wrong target kind (adr relates-to an issue, issues depends-on a decision) with exit 2, naming the relations the starting kind writes and those it has toward the target's kind. (3) The same files refuse plan:<id>, plan:<id>/w7ax and plan:session-views under part-of and relates-to (and depends-on and implements) through ark link and ark_link, writing nothing; linking.test.ts also refuses a plan that a present plan kind resolves and a target that comes with a part. (4) unlink.cli.test.ts and unlink.mcp.test.ts refuse unlinking a decision with exit 2 and nothing written, and unlink.mcp.test.ts lists the tools of a server built with the verbs' available hook: ark_link without ark_unlink for adr alone, both with issues. (5) link.mcp.test.ts and link.cli.write.test.ts check attribution (MCP client name as agent, the person as on_behalf_of, no ARK_AGENT or ARK_ON_BEHALF_OF read by the tool; CLI ARK_AGENT and ARK_ON_BEHALF_OF), --commit, --no-commit, -m and [policy] auto_commit, because the write is the starting kind's own command or its issues_link, issues_unlink and adr_link write. pnpm test, pnpm test:parity, all seven pnpm parity shards and node scripts/test-packed.mjs pass."
+data:
+  resolution: done
