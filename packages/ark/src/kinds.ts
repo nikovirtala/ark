@@ -17,6 +17,9 @@ import type {
   VerifyCommandOptions,
 } from "@nikovirtala/ledger/cli";
 import type { McpKindSpec } from "@nikovirtala/ledger/mcp";
+import type { DecisionsRead } from "./kinds/adr/log.js";
+import type { IssuesRead } from "./kinds/issues/log.js";
+import type { FilterValues, KindListing } from "./shared/filters.js";
 import type { RecordLogEntry } from "./shared/record.js";
 
 // The one list of kinds `ark` runs. A new kind is one entry here; the dispatcher, the server and
@@ -77,6 +80,46 @@ export interface KindShow {
   readonly text: string;
 }
 
+/** What `list` asks of one kind's log. */
+export interface KindListRequest {
+  /** `--source`: list that cached `[[sources]]` log instead of the repository's own; `null` for the own. */
+  readonly source: string | null;
+  /** `--since`: the revision; lists the records that changed since it, by the kind's own rules. */
+  readonly since: string | null;
+  /** The kind's declared filters that the call gave, with `me` already replaced by an address. */
+  readonly filters: FilterValues;
+  /** The address of the person acted for, for the kind's `--since` rule; `null` when it has none. */
+  readonly me: string | null;
+}
+
+/** One record as the kind's own list gives it. */
+export interface KindListed {
+  readonly id: string;
+  /** `ADR-0012`, `?12`, or the id. */
+  readonly display: string;
+  readonly title: string;
+  readonly state: string;
+  readonly scope: readonly string[];
+  /** The state header's warning, or `null`. */
+  readonly warning: string | null;
+  /** What the kind's own list command returns for the record, unchanged. */
+  readonly data: JsonValue;
+  /** The record's row in the kind's own list text. */
+  readonly row: string;
+  /** With `since`: the types of the events that brought the record into the list; else `[]`. */
+  readonly events: readonly string[];
+}
+
+/** What `list` reads of one log: the records in the kind's own list order, in every state. */
+export interface KindListResult {
+  /** This log's entry in an `ark-record/v1` document, with the findings of the records `shown`. */
+  entry(shown: ReadonlySet<string>): RecordLogEntry;
+  /** Every record that the kind's filters and `since` leave, whatever its state. */
+  readonly records: readonly KindListed[];
+  /** With `since`: the revision asked for and the commit it is. */
+  readonly since: { readonly rev: string; readonly commit: string } | null;
+}
+
 /** One log of a kind, read once for a shared verb: its folded records, and how to show one. */
 export interface KindRead {
   /** The folded log with its numbering, for ledger's `resolveRelations`. */
@@ -87,6 +130,13 @@ export interface KindRead {
   readonly context: RefContext;
   /** This log's entry in an `ark-record/v1` document, with the findings of the records `shown`. */
   entry(shown: ReadonlySet<string>): RecordLogEntry;
+  /** The `[[sources]]` names that `list --source` can read of this kind. */
+  readonly listable: readonly string[];
+  /**
+   * The records of the log, or of the cached `[[sources]]` log `o.source`, as the kind's own list
+   * command orders them, in every state: the shared verb chooses the states (ARK-34, ARK-47).
+   */
+  list(o: KindListRequest): Promise<KindListResult>;
   /** The record `id` of this log (as `resolveRef` gave it), shown as the kind's own show command does. */
   show(id: string, o: KindShowOptions): Promise<KindShow>;
 }
@@ -112,8 +162,12 @@ export type KindTrailers = (
   messageFile: string,
 ) => Promise<{ readonly doc: ToolHooksJson; readonly notes: readonly string[] }>;
 
-export interface KindEntry {
-  /** `adr`, `issues`: the command `ark <name>` and the prefix of the kind's tools. */
+export interface KindEntry extends KindListing {
+  /**
+   * `adr`, `issues`: the command `ark <name>` and the prefix of the kind's tools. With `states`,
+   * `activeStates` and `filters` (plain data, checked against the kind's own definition by
+   * kinds.test.ts) it is what `list` declares for the kind, so reading it loads no kind.
+   */
   readonly name: string;
   /** One line, for `ark --help`. */
   readonly summary: string;
@@ -152,6 +206,9 @@ export interface KindEntry {
 export const KINDS: readonly KindEntry[] = [
   {
     name: "adr",
+    states: ["proposed", "accepted", "rejected", "withdrawn", "deprecated", "superseded"],
+    activeStates: ["proposed", "accepted"],
+    filters: [],
     summary: "architecture decision records",
     defaultRoot: "docs/adr",
     configFile: "adr.toml",
@@ -170,10 +227,16 @@ export const KINDS: readonly KindEntry[] = [
       return refContextOf(read.folded, read.numbering);
     },
     readLog: async (o) => {
-      const { openDecisionLog, readDecisions, numberingNote } = await import("./kinds/adr/log.js");
-      const { showDecision, numberingJson } = await import("./kinds/adr/views.js");
-      const { showText } = await import("./kinds/adr/cli/text.js");
-      const { readDecisionSources } = await import("./kinds/adr/sources.js");
+      const { openDecisionLog, readDecisions, numberingNote, changedSince } = await import(
+        "./kinds/adr/log.js"
+      );
+      const { showDecision, numberingJson, listDecisions, stateHeader } = await import(
+        "./kinds/adr/views.js"
+      );
+      const { showText, listText } = await import("./kinds/adr/cli/text.js");
+      const { readDecisionSources, readSourceDecisions, decisionSourceConfigs } = await import(
+        "./kinds/adr/sources.js"
+      );
       const { refContextOf } = await import("@nikovirtala/ledger");
       const log = await openDecisionLog({
         cwd: o.cwd,
@@ -192,26 +255,59 @@ export const KINDS: readonly KindEntry[] = [
           subjects: s.subjects as RelationSource["subjects"],
         });
       }
-      const display = (id: string) => read.projection.views.get(id)?.display ?? id;
+      const displayIn = (r: DecisionsRead) => (id: string) =>
+        r.projection.views.get(id)?.display ?? id;
+      const display = displayIn(read);
+      const entryOf =
+        (r: DecisionsRead) =>
+        (shown: ReadonlySet<string>): RecordLogEntry => ({
+          kind: "adr",
+          root: r.root,
+          ref: r.ref,
+          commit: r.commit,
+          numbering: numberingJson(r),
+          source: r.source,
+          unreadable: r.projection.unreadable,
+          unfoldable: r.projection.unfoldable,
+          findings: r.findings.filter((f) => f.subject === null || shown.has(f.subject)),
+          notes: [
+            ...r.notes,
+            ...[numberingNote(r, { unavailable: false })].filter((n) => n !== null),
+          ],
+        });
       return {
         log: { kind: read.folded.kind, log: read.folded, numbering: read.numbering },
         sources,
         context: refContextOf(read.folded, read.numbering),
-        entry: (shown) => ({
-          kind: "adr",
-          root: read.root,
-          ref: read.ref,
-          commit: read.commit,
-          numbering: numberingJson(read),
-          source: read.source,
-          unreadable: read.projection.unreadable,
-          unfoldable: read.projection.unfoldable,
-          findings: read.findings.filter((f) => f.subject === null || shown.has(f.subject)),
-          notes: [
-            ...read.notes,
-            ...[numberingNote(read, { unavailable: false })].filter((n) => n !== null),
-          ],
-        }),
+        entry: entryOf(read),
+        listable: decisionSourceConfigs(log).sources.map((c) => c.name),
+        list: async (l) => {
+          // `adr list`'s own listing, in every status and in its own order; `--since` keeps the
+          // decisions with an event file added since the revision, as `adr list --since` does.
+          const since = l.since === null ? null : await changedSince(log, l.since);
+          const r = l.source === null ? read : await readSourceDecisions(log, l.source);
+          const doc = listDecisions(r, { since });
+          const rows = doc.decisions.length === 0 ? [] : listText(doc, displayIn(r)).split("\n");
+          return {
+            entry: entryOf(r),
+            records: doc.decisions.map((v, i) => ({
+              id: v.id,
+              display: v.display,
+              title: v.title,
+              state: v.status,
+              scope: v.applies_to,
+              warning: stateHeader(v, r).warning,
+              data: v as unknown as JsonValue,
+              row: rows[i] ?? "",
+              events: [
+                ...new Set(
+                  (since?.events ?? []).filter((e) => e.subject === v.id).map((e) => e.type),
+                ),
+              ],
+            })),
+            since: since === null ? null : { rev: since.rev, commit: since.commit },
+          };
+        },
         show: async (id, s) => {
           const doc = await showDecision(read, id, { history: s.history });
           return {
@@ -238,6 +334,24 @@ export const KINDS: readonly KindEntry[] = [
   },
   {
     name: "issues",
+    states: ["open", "in-progress", "closed"],
+    activeStates: ["open", "in-progress"],
+    filters: [
+      {
+        name: "label",
+        type: "string-list",
+        value: "<label>",
+        help: "only issues with this label (repeat to require several)",
+        acceptsMe: false,
+      },
+      {
+        name: "assignee",
+        type: "string-list",
+        value: "<who|me>",
+        help: "only issues assigned to <who>; me is the person acted for",
+        acceptsMe: true,
+      },
+    ],
     summary: "issue tracking",
     defaultRoot: "docs/issues",
     configFile: "issues.toml",
@@ -256,11 +370,14 @@ export const KINDS: readonly KindEntry[] = [
       return refContextOf(read.folded, read.numbering);
     },
     readLog: async (o) => {
-      const { openIssueLog, readIssues } = await import("./kinds/issues/log.js");
-      const { showIssue, numberingJson } = await import("./kinds/issues/views.js");
-      const { readNotes } = await import("./kinds/issues/log.js");
+      const { openIssueLog, readIssues, readSourceIssues, changedSince, readNotes } = await import(
+        "./kinds/issues/log.js"
+      );
+      const { showIssue, numberingJson, listIssues, stateHeader } = await import(
+        "./kinds/issues/views.js"
+      );
       const { issueCommits } = await import("./kinds/issues/commits.js");
-      const { showText } = await import("./kinds/issues/cli/text.js");
+      const { showText, issueLine } = await import("./kinds/issues/cli/text.js");
       const { refContextOf } = await import("@nikovirtala/ledger");
       const log = await openIssueLog({
         cwd: o.cwd,
@@ -269,6 +386,20 @@ export const KINDS: readonly KindEntry[] = [
         gitOptions: { env: o.env },
       });
       const read = await readIssues(log);
+      const entryOf =
+        (r: IssuesRead) =>
+        (shown: ReadonlySet<string>): RecordLogEntry => ({
+          kind: "issues",
+          root: r.root,
+          ref: r.ref,
+          commit: r.commit,
+          numbering: numberingJson(r),
+          source: r.source,
+          unreadable: r.projection.unreadable,
+          unfoldable: r.projection.unfoldable,
+          findings: r.findings.filter((f) => f.subject === null || shown.has(f.subject)),
+          notes: readNotes(r),
+        });
       // The decision log is a log of its own here, so the local `adr` source stands for nothing.
       const sources = new Map<string, RelationSource>();
       for (const [name, s] of read.options.sources ?? []) {
@@ -278,18 +409,42 @@ export const KINDS: readonly KindEntry[] = [
         log: { kind: read.folded.kind, log: read.folded, numbering: read.numbering },
         sources: read.options.sources === null ? null : sources,
         context: refContextOf(read.folded, read.numbering),
-        entry: (shown) => ({
-          kind: "issues",
-          root: read.root,
-          ref: read.ref,
-          commit: read.commit,
-          numbering: numberingJson(read),
-          source: read.source,
-          unreadable: read.projection.unreadable,
-          unfoldable: read.projection.unfoldable,
-          findings: read.findings.filter((f) => f.subject === null || shown.has(f.subject)),
-          notes: readNotes(read),
-        }),
+        entry: entryOf(read),
+        // Only the `kind = "issues"` entries: a decision log is adr's to list.
+        listable: (log.config?.sources ?? []).filter((c) => c.kind === "issues").map((c) => c.name),
+        list: async (l) => {
+          // `issues list`'s own listing, in every state and in its own order (in progress, open,
+          // closed); `--since` keeps what `issues list --since` keeps: closed, reopened, and
+          // assigned to `me`.
+          const since = l.since === null ? null : await changedSince(log, l.since);
+          const r = l.source === null ? read : await readSourceIssues(log, l.source);
+          const doc = listIssues(r, {
+            all: true,
+            assignees: l.filters.assignee ?? [],
+            labels: l.filters.label ?? [],
+            since,
+            me: l.me,
+          });
+          return {
+            entry: entryOf(r),
+            records: doc.issues.map((v) => ({
+              id: v.id,
+              display: v.display,
+              title: v.title,
+              state: v.state,
+              scope: v.applies_to,
+              warning: stateHeader(v, r).warning,
+              data: v as unknown as JsonValue,
+              row: issueLine(v),
+              events: [
+                ...new Set(
+                  (doc.since?.events ?? []).filter((e) => e.subject === v.id).map((e) => e.type),
+                ),
+              ],
+            })),
+            since: doc.since === null ? null : { rev: doc.since.rev, commit: doc.since.commit },
+          };
+        },
         show: async (id, s) => {
           const doc = showIssue(read, id, {
             history: s.history,

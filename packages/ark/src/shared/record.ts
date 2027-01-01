@@ -36,6 +36,12 @@ export interface RecordLogEntry {
   /** The findings of the log as a whole and of the records in the result. */
   readonly findings: readonly Finding[];
   readonly notes: readonly string[];
+  /**
+   * `list` with its default (only the active states) adds how many records of this log matched
+   * every other filter and were left out only because their state is inactive (ARK-34). Absent
+   * from `show`, and from a `list` that chose its states.
+   */
+  readonly inactive_omitted?: number;
 }
 
 /** A record at the other end of a link, as ledger shows it. */
