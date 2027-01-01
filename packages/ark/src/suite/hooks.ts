@@ -6,40 +6,44 @@ import {
   type JsonValue,
   UsageError,
 } from "@nikovirtala/ledger";
-import { KINDS } from "../kinds.js";
 import type { CliCommand } from "../shared/types.js";
 import { suiteCommand } from "./command.js";
 import { presentKinds, rejectRoot, unique } from "./common.js";
+import { REGISTRATION_ACTIONS, runRegistration } from "./hooks-install.js";
 
-const USAGE = "hooks run pre-commit | trailers <message-file>";
-/** The actions of `ark <kind> hooks` that `ark hooks` doesn't have yet. */
-const LATER = ["install", "uninstall", "print"];
+const USAGE =
+  "hooks install | uninstall | print --manager lefthook|husky|pre-commit | run pre-commit | trailers <message-file>";
 
 /**
- * `ark hooks run pre-commit` and `ark hooks trailers <message-file>` (ARK-38): the steps of the
- * hooks that `ark <kind> hooks install` registers, over every log the repository has, in `KINDS`
- * order. The logs are those with something in the index, which the hooks read. `install`,
- * `uninstall` and `print` are the one registration of phase 5; until then they are a kind's.
+ * `ark hooks install | uninstall | print --manager … | run pre-commit | trailers <message-file>`.
+ * `install`, `uninstall` and `print` are the one `ark` registration in the clone's git hooks and
+ * the merge drivers (ARK-41, ARK-42, ARK-45; hooks-install.ts). `run pre-commit` and `trailers`
+ * (ARK-38) are the steps of the hooks that registration runs, over every log the repository has,
+ * in `KINDS` order. The logs are those with something in the index, which the hooks read.
  */
-export const hooksCommand: CliCommand = suiteCommand({
+export const hooksCommand: CliCommand = suiteCommand((version) => ({
   name: "hooks",
-  summary: "run the git hooks' steps over every log",
+  summary: "install, remove or print the git hooks, and run their steps, for every log",
   usage: USAGE,
-  options: { manager: { type: "string", value: "<manager>" } },
+  options: {
+    manager: {
+      type: "string",
+      value: "<manager>",
+      help: "lefthook, husky or pre-commit (hooks print only)",
+    },
+  },
   positionals: { min: 1, max: 2, names: ["action", "argument"] },
   ref: "reject",
   root: "reject",
-  async run({ io, flags, values, positionals }) {
+  async run(ctx) {
+    const { io, flags, values, positionals } = ctx;
     rejectRoot(flags, "hooks");
     const [action = "", argument] = positionals;
-    if (LATER.includes(action)) {
-      const through = KINDS.map((k) => `ark ${k.name} hooks ${action}`).join(" and ");
-      throw new UsageError(
-        `ark hooks ${action} is not built yet (ark-package phase 5): use ${through}, which register that log's hooks`,
-      );
-    }
-    if (values.manager !== undefined) {
+    if (values.manager !== undefined && action !== "print") {
       throw new UsageError(`--manager goes with hooks print only; usage: ark ${USAGE}`);
+    }
+    if (REGISTRATION_ACTIONS.includes(action)) {
+      return runRegistration(action, ctx, { version, usage: `ark ${USAGE}` });
     }
     switch (action) {
       case "run": {
@@ -93,8 +97,8 @@ export const hooksCommand: CliCommand = suiteCommand({
       }
       default:
         throw new UsageError(
-          `unknown hooks action ${JSON.stringify(action)}; use run or trailers, and install, uninstall or print through a kind`,
+          `unknown hooks action ${JSON.stringify(action)}; use install, uninstall, print, run or trailers`,
         );
     }
   },
-});
+}));

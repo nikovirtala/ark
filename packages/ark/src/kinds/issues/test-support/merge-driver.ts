@@ -7,6 +7,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { TempRepo } from "@nikovirtala/ledger/testing";
 import { expect } from "vitest";
+import { type ForeignArk, foreignArk } from "../../../test-support/foreign-ark.js";
 import { ADR_CLI, CLI, hooksRepo, type IssuesRun, runGit, runIssues } from "./cli.js";
 
 export type Tool = "adr" | "issues";
@@ -25,30 +26,44 @@ const ADR_SECTIONS = [
 ];
 const ISSUE_SECTIONS = ["--section", "goal=Do the thing.", "--section", "done=It is done."];
 
+/**
+ * Each repo's `ark` that fails, which is first on the PATH of every command these helpers run.
+ * Neither the hooks nor the merge drivers may start it (ARK-45), so the tests read `ran()`.
+ */
+const FOREIGN = new WeakMap<TempRepo, ForeignArk>();
+
+/** The environment of a helper's command: the PATH with the foreign `ark` first, if the repo has one. */
+const envOf = (repo: TempRepo): NodeJS.ProcessEnv => FOREIGN.get(repo)?.env ?? {};
+
+/** Whether the foreign `ark` of `repo` was started by anything. */
+export const foreignArkRan = (repo: TempRepo): boolean => FOREIGN.get(repo)?.ran() ?? false;
+
 /** `<tool> …args` in `repo`, expecting it to succeed. */
 export function ark(repo: TempRepo, tool: Tool, args: readonly string[]): IssuesRun {
-  const r = runIssues(repo, args, { cli: tool === "adr" ? ADR_CLI : CLI });
+  const r = runIssues(repo, args, { cli: tool === "adr" ? ADR_CLI : CLI, env: envOf(repo) });
   expect(r.status, `${tool} ${args.join(" ")}\n${r.stdout}\n${r.stderr}`).toBe(0);
   return r;
 }
 
 /** `git …args` in `repo`, expecting it to succeed; stdout. */
 export function git(repo: TempRepo, ...args: string[]): string {
-  const r = runGit(repo, args);
+  const r = runGit(repo, args, { env: envOf(repo) });
   expect(r.status, `git ${args.join(" ")}\n${r.stdout}\n${r.stderr}`).toBe(0);
   return r.stdout;
 }
 
 /**
  * A repo with the tool's log set up like `init --setup` leaves it, its index committed, and (with
- * `driver`, the default) the clone's merge driver installed by the tool's own `hooks install`.
- * The tools are linked into `node_modules/.bin`, where the driver looks first.
+ * `driver`, the default) the clone's merge driver installed by the tool's own `hooks install`,
+ * which is `ark hooks install`. The tools are linked into `node_modules/.bin`, where the driver
+ * looks first, and an `ark` that fails is first on the PATH, which it must not run (ARK-45).
  */
 export async function driverRepo(
   tool: Tool,
   o: { readonly driver?: boolean } = {},
 ): Promise<TempRepo> {
   const repo = await hooksRepo();
+  FOREIGN.set(repo, await foreignArk(repo));
   ark(repo, tool, ["init", "--commit"]);
   const config = join(repo.root, ROOT[tool], `${tool}.toml`);
   const text = await readFile(config, "utf8");
@@ -129,7 +144,10 @@ export function indexFreshAt(
   try {
     for (const sha of shas(repo, range)) {
       git(repo, "checkout", "-q", "--detach", sha);
-      const r = runIssues(repo, ["index", "--check"], { cli: tool === "adr" ? ADR_CLI : CLI });
+      const r = runIssues(repo, ["index", "--check"], {
+        cli: tool === "adr" ? ADR_CLI : CLI,
+        env: envOf(repo),
+      });
       if (r.status !== 0) return `${sha}: ${r.stdout}${r.stderr}`;
     }
     return null;

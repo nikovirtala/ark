@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { type HookManager, hookSnippet } from "@nikovirtala/ledger";
 import type { TempRepo } from "@nikovirtala/ledger/testing";
@@ -51,7 +51,16 @@ const REGISTRATIONS = [
   },
   { hook: "post-merge", argv: ["list", "--since", "ORIG_HEAD"] },
 ] as const;
-const HOOKS_LINE = "adr hooks: pre-commit, commit-msg, pre-push, post-merge";
+const HOOKS_LINE = "ark hooks: pre-commit, commit-msg, pre-push, post-merge";
+/** The note `adr hooks install`, `uninstall` and `print` print: they are ark's, for every log. */
+const note = (action: "install" | "uninstall" | "print") => {
+  const what = {
+    install: "registered ark's hooks and merge drivers",
+    uninstall: "removed ark's hooks and merge drivers",
+    print: "printed ark's hooks",
+  }[action];
+  return `adr: warning: ${what} for every log, as ark hooks ${action} does\n`;
+};
 
 /** An accepted ADR-0001 scoped to `src/orders/**`, committed, with the hooks installed. */
 async function scopedRepo(config?: string): Promise<{ r: TempRepo; a: string }> {
@@ -67,15 +76,17 @@ async function scopedRepo(config?: string): Promise<{ r: TempRepo; a: string }> 
 
 // 01:336–347, design 2b D4, D8 and §4.3.
 describe("adr hooks", { timeout: 120_000 }, () => {
+  // ARK-41, ARK-42: `adr hooks install` is `ark hooks install`, with a note.
   it("installs four shims, reports them unchanged the second time, and uninstalls them", async () => {
     const r = await repo();
     expect(runAdr(r, ["hooks", "install"])).toEqual({
       status: 0,
       stdout: [...SHIMS.map((s) => `wrote ${s}`), HOOKS_LINE, ""].join("\n"),
-      stderr: "",
+      stderr: note("install"),
     });
     const again = runAdr(r, ["hooks", "install", "--json"]);
     expect(again.status).toBe(0);
+    // adr's own document, as before: a script that reads it goes on reading it.
     expect(JSON.parse(again.stdout)).toEqual({
       format: "adr-hooks/v1",
       action: "install",
@@ -87,13 +98,48 @@ describe("adr hooks", { timeout: 120_000 }, () => {
       trailers: [],
     });
     expect(await readFile(join(r.root, ".git/hooks/pre-commit"), "utf8")).toMatch(
-      /# ark-register: \{"tool":"adr","argv":\["hooks","run","pre-commit"\],"version":"\d+\.\d+\.\d+[^"]*"\}\n/,
+      /# ark-register-nopath: \{"tool":"ark","argv":\["hooks","run","pre-commit"\],"version":"\d+\.\d+\.\d+[^"]*"\}\n/,
     );
-    expect(runAdr(r, ["hooks", "uninstall"]).stdout).toBe(
-      SHIMS.map((s) => `removed adr from ${s}\n`).join(""),
-    );
+    expect(runAdr(r, ["hooks", "uninstall"])).toEqual({
+      status: 0,
+      stdout: SHIMS.map((s) => `removed ark from ${s}\n`).join(""),
+      stderr: note("uninstall"),
+    });
     for (const s of SHIMS) expect(existsSync(join(r.root, s))).toBe(false);
-    expect(runAdr(r, ["hooks", "uninstall"]).stdout).toBe("adr hooks were not installed\n");
+    expect(runAdr(r, ["hooks", "uninstall"]).stdout).toBe("ark hooks were not installed\n");
+  });
+
+  it("replaces adr's old registrations with ark's, leaving another tool's, and changes nothing the second time", async () => {
+    const r = await repo();
+    const hooks = join(r.root, ".git/hooks");
+    const oldShim = (hook: string, regs: string[]) =>
+      [
+        "#!/bin/sh",
+        "# ark-hooks v1 (@nikovirtala/ledger). Generated; do not edit.",
+        "# Change with `<tool> hooks install` or `<tool> hooks uninstall`.",
+        ...regs.map((x) => `# ark-register: ${x}`),
+        "top=$(git rev-parse --show-toplevel) || exit 1",
+        `: ark hooks: 'x' is registered for ${hook} but not installed`,
+        "exit 0",
+        "",
+      ].join("\n");
+    await mkdir(hooks, { recursive: true });
+    await writeFile(
+      join(hooks, "commit-msg"),
+      oldShim("commit-msg", [
+        '{"tool":"adr","argv":["hooks","trailers","{args}"],"version":"0.12.0"}',
+        '{"tool":"commitlint","argv":["--edit","{args}"]}',
+      ]),
+    );
+    expect(runAdr(r, ["hooks", "install"]).status).toBe(0);
+    const text = await readFile(join(hooks, "commit-msg"), "utf8");
+    expect(text).toContain('# ark-register: {"tool":"commitlint","argv":["--edit","{args}"]}');
+    expect(text).toMatch(/# ark-register-nopath: \{"tool":"ark","argv":\["hooks","trailers"/);
+    expect(text).not.toContain('"tool":"adr"');
+    expect(JSON.parse(runAdr(r, ["hooks", "install", "--json"]).stdout)).toMatchObject({
+      written: [],
+      unchanged: SHIMS,
+    });
   });
 
   it("writes the other shims and exits 2 next to a foreign hook, and with core.hooksPath", async () => {
@@ -104,7 +150,7 @@ describe("adr hooks", { timeout: 120_000 }, () => {
     expect(out.status).toBe(2);
     expect(out.stderr).toBe(
       [
-        `adr: error: ${foreign} exists and isn't an ark hook; add 'adr hooks run pre-commit' to it, or move it away and run adr hooks install again`,
+        `adr: error: ${foreign} exists and isn't an ark hook; add 'ark hooks run pre-commit' to it, or move it away and run ark hooks install again`,
         `wrote: ${SHIMS.slice(1)
           .map((s) => join(r.root, s))
           .join(", ")}`,
@@ -119,29 +165,48 @@ describe("adr hooks", { timeout: 120_000 }, () => {
     const refused = runAdr(managed, ["hooks", "install"]);
     expect(refused.status).toBe(2);
     expect(refused.stderr).toBe(
-      "adr: error: core.hooksPath is set, so another tool manages git hooks; add the commands from 'adr hooks print --manager lefthook|husky|pre-commit' to it\n",
+      "adr: error: core.hooksPath is set, so another tool manages git hooks; add the commands from 'ark hooks print --manager lefthook|husky|pre-commit' to it\n",
     );
     for (const s of SHIMS) expect(existsSync(join(managed.root, s))).toBe(false);
     expect(existsSync(join(managed.root, ".githooks"))).toBe(false);
   });
 
+  it("installs for a log that only --root finds, with the driver's --root and a note that the hooks don't see it", async () => {
+    const r = await repo();
+    await mkdir(join(r.root, "records/adr"), { recursive: true });
+    await writeFile(join(r.root, "records/adr/adr.toml"), '[log]\nindex = "committed"\n');
+    const out = runAdr(r, ["hooks", "install", "--root", "records/adr"]);
+    expect(out.status, out.stderr).toBe(0);
+    expect(out.stdout).toContain("installed merge driver adr-index");
+    expect(out.stderr).toContain(
+      'the log at records/adr is found only through --root, so ark hooks run pre-commit, trailers and verify don\'t see it: put `root = "records/adr"` under `[log]` in adr.toml at the repository root; its merge driver passes --root',
+    );
+    expect(await git(r, "config", "--local", "merge.adr-index.driver")).toContain(
+      "ark_run ark adr '--root' 'records/adr' index --merge --",
+    );
+  });
+
   it("prints each manager's snippet, and refuses bad actions and flags with exit 2", async () => {
     const r = await repo();
-    const regs = REGISTRATIONS.map((x) => ({ tool: "adr", ...x }));
+    const regs = REGISTRATIONS.map((x) => ({ tool: "ark", ...x }));
     for (const manager of ["lefthook", "husky", "pre-commit"] as HookManager[]) {
       expect(runAdr(r, ["hooks", "print", "--manager", manager])).toEqual({
         status: 0,
         stdout: hookSnippet(manager, regs),
-        stderr: "",
+        stderr: note("print"),
       });
     }
     expect(runAdr(r, ["hooks", "print", "--manager", "husky"]).stdout).toContain(
-      '# .husky/commit-msg\nadr hooks trailers "$@"\n',
+      '# .husky/commit-msg\nark hooks trailers "$@"\n',
     );
     const json = JSON.parse(
       runAdr(r, ["hooks", "print", "--manager", "lefthook", "--json"]).stdout,
     );
-    expect(json).toMatchObject({ action: "print", snippet: hookSnippet("lefthook", regs) });
+    expect(json).toMatchObject({
+      format: "adr-hooks/v1",
+      action: "print",
+      snippet: hookSnippet("lefthook", regs),
+    });
     const error = (args: string[], message: string) =>
       expect(runAdr(r, args), args.join(" ")).toEqual({
         status: 2,
@@ -234,7 +299,7 @@ describe("adr hooks", { timeout: 120_000 }, () => {
     const out = runGit(r, ["commit", "-m", "refactor: move orders to billing"]);
     expect(out.status, out.stderr).toBe(0);
     expect(out.stderr).toContain(
-      `adr: warning: ADR-0001's globs don't follow the renames in this commit (scope_follow_renames = "warn"); run adr scope --follow-renames\n`,
+      `ark: warning: ADR-0001's globs don't follow the renames in this commit (scope_follow_renames = "warn"); run adr scope --follow-renames\n`,
     );
     expect(await git(r, "show", "--name-only", "--format=", "HEAD")).not.toContain("docs/adr");
   });
@@ -262,7 +327,7 @@ describe("adr hooks", { timeout: 120_000 }, () => {
     await git(r, "add", "docs/adr/adr.toml");
     const staged = runGit(r, ["commit", "-m", "refactor: move orders to billing"]);
     expect(staged.status, staged.stderr).toBe(0);
-    expect(staged.stderr).toContain("adr: warning: regenerated and staged docs/adr/index.md\n");
+    expect(staged.stderr).toContain("ark: warning: regenerated and staged docs/adr/index.md\n");
     expect((await indexCopies(r)).head).toBe(await freshIndex(r.git, "HEAD"));
     expect(runAdr(r, ["index", "--check"]).status).toBe(0);
     expect(await git(r, "status", "--porcelain")).toBe("");
@@ -293,7 +358,7 @@ describe("adr hooks", { timeout: 120_000 }, () => {
     await git(r, "add", "docs/adr/adr.toml");
     const staged = runGit(r, ["commit", "-m", "docs(adr): propose redis"]);
     expect(staged.status, staged.stderr).toBe(0);
-    expect(staged.stderr).toContain("adr: warning: regenerated and staged docs/adr/index.md\n");
+    expect(staged.stderr).toContain("ark: warning: regenerated and staged docs/adr/index.md\n");
     const { head } = await indexCopies(r);
     expect(head).toBe(await freshIndex(r.git, "HEAD"));
     expect(head).not.toContain(w);
@@ -390,16 +455,16 @@ describe("adr hooks", { timeout: 120_000 }, () => {
     expect(runGit(r, ["push", "-q"]).status).toBe(0);
     const pulled = runGit(r, ["pull", "-q", "--ff-only"], { cwd: clone });
     expect(pulled.status, pulled.stderr).toBe(0);
-    // git runs post-merge with its stdout on stderr.
-    expect(pulled.stderr).toMatch(/^Changed since ORIG_HEAD \([0-9a-f]{7}\):$/m);
-    expect(pulled.stderr).toMatch(/^ADR-0002 .*accepted.*\n {2}\[new: (proposed, )?accepted\]$/m);
+    // git runs post-merge with its stdout on stderr; the hook is `ark list --since ORIG_HEAD`.
+    expect(pulled.stderr).toMatch(/Changed since ORIG_HEAD \([0-9a-f]{7}\)/);
+    expect(pulled.stderr).toMatch(/ADR-0002 .*accepted/);
 
     expect(runGit(r, ["switch", "-q", "-c", "topic"]).status).toBe(0);
     expect(runAdr(r, ["note", a, "Topic branch note.", "--commit"]).status).toBe(0);
     const topic = runGit(r, ["push", "-q", "origin", "topic"]);
     expect(topic.status, topic.stderr).toBe(0);
     expect(topic.stderr).toContain(
-      "adr: warning: no upstream for this branch; verifying against origin/main\n",
+      "ark: warning: no upstream for this branch; verifying against origin/main\n",
     );
   });
 });

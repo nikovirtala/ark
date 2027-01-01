@@ -6,6 +6,7 @@ import { hooksCommand } from "../suite/hooks.js";
 import { indexCommand } from "../suite/index-command.js";
 import { sourcesCommand } from "../suite/sources.js";
 import { verifyCommand } from "../suite/verify.js";
+import { withSuiteHooks } from "./kind-hooks.js";
 import { arkMcpHelp, parseMcpArgs } from "./mcp-args.js";
 
 /**
@@ -203,7 +204,9 @@ export async function runArk(io: CliIO, version: string): Promise<0 | 1 | 2> {
       return 0;
     }
     const rest = (kind: KindEntry, args: readonly string[]) =>
-      kind.loadCli(version).then((tool) => runCli(tool, { ...io, argv: args }));
+      kind
+        .loadCli(version)
+        .then((tool) => runCli(withSuiteHooks(tool, kind), { ...io, argv: args }));
     if (command === "help") {
       // `ark help [flags] <kind> [command]`: the kind's own `help [command]`, flags kept.
       const { at, dangling: missing } = firstPositional(after);

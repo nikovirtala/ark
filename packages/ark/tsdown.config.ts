@@ -3,8 +3,8 @@ import { defineConfig } from "tsdown";
 // The package exports only its binaries and ./package.json (ADR-0036), so the bundles are the CLIs.
 export default defineConfig({
   entry: {
-    cli: "src/kinds/adr/cli.ts",
-    "issues-cli": "src/kinds/issues/cli.ts",
+    cli: "src/cli/adr.ts",
+    "issues-cli": "src/cli/issues.ts",
     ark: "src/cli.ts",
   },
   format: "esm",

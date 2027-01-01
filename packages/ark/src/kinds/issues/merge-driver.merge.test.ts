@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ark, forkedLogs, git, indexFreshAt, indexText } from "./test-support/merge-driver.js";
+import {
+  ark,
+  foreignArkRan,
+  forkedLogs,
+  git,
+  indexFreshAt,
+  indexText,
+} from "./test-support/merge-driver.js";
 
 describe("the merge driver: git merge", () => {
   it.each(["issues", "adr"] as const)(
@@ -11,6 +18,7 @@ describe("the merge driver: git merge", () => {
       expect(indexFreshAt(f.repo, tool, "main^..main", "main")).toBeNull();
       expect(await indexText(f.repo, tool)).toContain(`numbers: ${f.main}=1 ${f.topic}=2`);
       expect(ark(f.repo, tool, ["index", "--check"]).stdout).toContain("up to date");
+      expect(foreignArkRan(f.repo)).toBe(false);
     },
   );
 

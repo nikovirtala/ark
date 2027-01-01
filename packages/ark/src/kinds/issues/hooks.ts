@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import {
+  type ArkHooksJson,
   type HookManager,
   type HookName,
   installToolHooks,
@@ -67,6 +68,24 @@ export async function uninstallIssueHooks(log: IssueLog): Promise<IssueHooksJson
 /** The config to paste into a hook manager instead of installing shims. */
 export function printIssueHooks(log: IssueLog, manager: HookManager): IssueHooksJson {
   return result(printToolHooks(log, SPEC, manager));
+}
+
+/**
+ * `issues hooks install | uninstall | print --json` when `ark hooks` did the work for every log: the
+ * `issues-hooks/v1` document, with ark's registrations and issues' own merge driver as
+ * `mergeDriver`. Its `notes` are `trailers`' only, so they are empty here, as they always were.
+ */
+export function issueHooksDocument(doc: ArkHooksJson): IssueHooksJson {
+  return result({
+    format: SPEC.format,
+    action: doc.action,
+    written: doc.written,
+    unchanged: doc.unchanged,
+    registrations: doc.registrations,
+    mergeDriver: doc.mergeDrivers.find((d) => d.name === "issues-index") ?? null,
+    snippet: doc.snippet,
+    trailers: [],
+  });
 }
 
 /** An `Issue:` trailer line of `git interpret-trailers --parse` output. */

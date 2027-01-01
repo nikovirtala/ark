@@ -42,6 +42,21 @@ export async function presentKinds(io: CliIO, where: Where): Promise<readonly Ki
   return present;
 }
 
+/**
+ * The kinds that the repository has in `where`, and `through`, the kind that a command named,
+ * whether or not it has a log yet: `<kind> hooks install` works in a repository where that log is
+ * the first. In `KINDS` order.
+ */
+export async function kindsThrough(
+  io: CliIO,
+  where: Where,
+  through: KindEntry,
+): Promise<readonly KindEntry[]> {
+  const git = await Git.open(io.cwd, { env: io.env });
+  const present = await kindsIn(await readerOf(git, where));
+  return KINDS.filter((k) => k === through || present.includes(k));
+}
+
 /** `a, b or c`, for a message. */
 function orList(items: readonly string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;

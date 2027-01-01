@@ -1,4 +1,5 @@
 import {
+  type ArkHooksJson,
   type HookManager,
   type HookName,
   installToolHooks,
@@ -56,6 +57,28 @@ export function uninstallDecisionHooks(log: DecisionLog): Promise<HooksResultJso
 /** The config to paste into a hook manager instead of installing shims. */
 export function printDecisionHooks(log: DecisionLog, manager: HookManager): HooksResultJson {
   return printToolHooks(log, SPEC, manager);
+}
+
+/**
+ * `adr hooks install | uninstall | print --json` when `ark hooks` did the work for every log: the
+ * `adr-hooks/v1` document, with ark's registrations, adr's own merge driver as `mergeDriver`, and
+ * `notes` when there are any (as `installToolHooks` gave them).
+ */
+export function decisionHooksDocument(
+  doc: ArkHooksJson,
+  notes: readonly string[],
+): HooksResultJson & { readonly notes?: readonly string[] } {
+  return {
+    format: SPEC.format,
+    action: doc.action,
+    written: doc.written,
+    unchanged: doc.unchanged,
+    registrations: doc.registrations,
+    mergeDriver: doc.mergeDrivers.find((d) => d.name === "adr-index") ?? null,
+    snippet: doc.snippet,
+    trailers: [],
+    ...(notes.length === 0 ? {} : { notes }),
+  };
 }
 
 const KEYS = { subject: "ADR", event: "ADR-Event" } as const;

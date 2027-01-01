@@ -199,7 +199,7 @@ A custom template must leave 20 characters for the title at the longest action (
 
 ## Hooks and CI
 
-`issues hooks install` registers issues in ark's shared hook shims (one per hook, next to adr's when both are installed):
+`issues hooks install`, `uninstall` and `print` are `ark hooks install`, `uninstall` and `print`, for every log, with a note on stderr (see the [package README](../../../README.md#git-hooks-and-merge-drivers)): one `ark` registration in ark's shared hook shims (one per hook) replaces issues' and adr's. `issues hooks run pre-commit` and `issues hooks trailers` check issues' log only. What the registration runs, in issues' words:
 
 - **pre-commit**: follows staged renames into scope globs (`[hooks] scope_follow_renames`), checks `index.md` (or regenerates and stages it with `[hooks] index = "stage"`), then runs `verify --staged`. `--staged` checks the issues the staged files touch, or every issue when a staged change touches `issues.toml`, the templates or the decision log, because a staged `adr reject` or `mcp_can_close = false` can break issues nothing else touches.
 - **commit-msg**: adds an `Issue`/`Issue-Event` pair per staged issue and event type, and `Issue: <id>` for your current issue (`issues work`) on every commit, adr's included. A message that says `fixes ?42`, `closes ?42` or `resolves ?42` for an issue with no staged `closed` event gets a note: issues never close from commit messages, so run `issues close 42` in the pull request.

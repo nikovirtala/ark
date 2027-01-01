@@ -50,15 +50,18 @@ async function adopted(): Promise<TempRepo> {
 }
 
 describe("issues guardrails end to end", { timeout: 300_000 }, () => {
-  it("1. init replaces a placeholder; the index is committed; one shim runs both tools", async () => {
+  it("1. init replaces a placeholder; the index is committed; one shim runs ark for both tools", async () => {
     const r = await adopted();
     const log = git(r, ["log", "--format=%s", "--name-status"]);
     expect(log).toContain("docs(issues): set up the issue log");
     expect(log).toMatch(/D\tdocs\/issues\/\.gitkeep/);
     expect(git(r, ["status", "--porcelain"])).toBe("");
     const shim = await readFile(join(r.git.gitDir, "hooks", "pre-commit"), "utf8");
-    expect(shim).toMatch(/adr/);
-    expect(shim).toMatch(/issues/);
+    // adr's and issues' installs are one registration, which runs both logs' checks.
+    expect(shim).toMatch(
+      /# ark-register-nopath: \{"tool":"ark","argv":\["hooks","run","pre-commit"\]/,
+    );
+    expect(shim).not.toMatch(/"tool":"(adr|issues)"/);
     ok(runIssues(r, ["index", "--check"]));
   });
 
