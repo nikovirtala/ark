@@ -112,7 +112,7 @@ describe("ark hooks trailers", { timeout: 120_000 }, () => {
   it("exits 2 for a missing argument or file, and with no log", async () => {
     const d = await dual();
     expect((await ark(d.repo, ["hooks", "trailers"])).stderr).toBe(
-      "ark: error: missing argument <message-file>; usage: ark hooks run pre-commit | trailers <message-file>\n",
+      "ark: error: missing argument <message-file>; usage: ark hooks install | uninstall | print --manager lefthook|husky|pre-commit | run pre-commit | trailers <message-file>\n",
     );
     expect((await ark(d.repo, ["hooks", "trailers", "NO_SUCH_MSG"])).code).toBe(2);
     await git(d.repo, "rm", "-rq", "docs");
@@ -211,7 +211,9 @@ describe("ark hooks run pre-commit", { timeout: 120_000 }, () => {
       "ark: error: ark hooks run supports pre-commit\n",
     );
     expect((await ark(d.repo, ["hooks", "run"])).code).toBe(2);
-    expect((await ark(d.repo, ["hooks", "nope"])).stderr).toMatch(/unknown hooks action "nope"/);
+    expect((await ark(d.repo, ["hooks", "nope"])).stderr).toBe(
+      'ark: error: unknown hooks action "nope"; use install, uninstall, print, run or trailers\n',
+    );
     expect((await ark(d.repo, ["hooks", "run", "pre-commit", "--ref", "HEAD"])).stderr).toBe(
       "ark: error: hooks does not take --ref; it works on the work tree\n",
     );
@@ -220,25 +222,4 @@ describe("ark hooks run pre-commit", { timeout: 120_000 }, () => {
       "this repository has no adr or issues log",
     );
   });
-});
-
-describe("ark hooks install, uninstall and print", { timeout: 120_000 }, () => {
-  it.each(["install", "uninstall", "print"])(
-    "refuses %s until phase 5, naming each kind's own",
-    async (action) => {
-      const d = await dual();
-      const r = await ark(d.repo, [
-        "hooks",
-        action,
-        ...(action === "print" ? ["--manager", "husky"] : []),
-      ]);
-      expect(r).toEqual({
-        code: 2,
-        stdout: "",
-        stderr: `ark: error: ark hooks ${action} is not built yet (ark-package phase 5): use ark adr hooks ${action} and ark issues hooks ${action}, which register that log's hooks\n`,
-      });
-      // Nothing was written.
-      expect(await git(d.repo, "status", "--porcelain")).toBe("");
-    },
-  );
 });

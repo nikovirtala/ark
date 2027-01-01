@@ -57,6 +57,15 @@ export async function git(cwd, env, args) {
   return stdout;
 }
 
+/** What a change to `path` would alter: the entry `statTree` keeps for it. */
+export async function statEntry(path) {
+  const st = await lstat(path, { bigint: true });
+  const mode = (Number(st.mode) & 0o7777).toString(8).padStart(4, "0");
+  if (st.isDirectory()) return { type: "dir", mode };
+  if (st.isSymbolicLink()) return { type: "link", mode, target: await readlink(path) };
+  return { type: "file", mode, size: st.size, mtime: st.mtimeNs };
+}
+
 /** Every file, directory and symlink under `dir` with what a change would alter. */
 export async function statTree(dir) {
   const entries = new Map();
@@ -65,21 +74,8 @@ export async function statTree(dir) {
       const path = join(abs, d.name);
       const rel = relative(dir, path).split(sep).join("/");
       if (SKIPPED.test(rel)) continue;
-      const st = await lstat(path, { bigint: true });
-      const mode = (Number(st.mode) & 0o7777).toString(8).padStart(4, "0");
-      if (d.isDirectory()) {
-        entries.set(rel, { type: "dir", mode });
-        await walk(path);
-      } else if (d.isSymbolicLink()) {
-        entries.set(rel, { type: "link", mode, target: await readlink(path) });
-      } else {
-        entries.set(rel, {
-          type: "file",
-          mode,
-          size: st.size,
-          mtime: st.mtimeNs,
-        });
-      }
+      entries.set(rel, await statEntry(path));
+      if (d.isDirectory()) await walk(path);
     }
   }
   await walk(dir);

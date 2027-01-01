@@ -2,8 +2,8 @@
 // it takes a prepared repository, the steps of a case and two sides.
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { chmod, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { appendFile, chmod, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { dirname, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import { applyAllowed, suggestAllowed } from "./allowed.mjs";
 import { lineDiff } from "./diff.mjs";
@@ -22,6 +22,7 @@ import {
   resolveObjects,
   runProcess,
   stagedChanges,
+  statEntry,
   statTree,
 } from "./observe.mjs";
 import { keptOf, resolveRefs } from "./refs.mjs";
@@ -64,15 +65,53 @@ export const labelOf = (step) => {
   return commandLine(step.tool, step.args);
 };
 
+/** The sh script that runs `command`, with the arguments it is given. */
+const scriptOf = (command) =>
+  `#!/bin/sh\nexec ${command.map((c) => `'${c.replaceAll("'", "'\\''")}'`).join(" ")} "$@"\n`;
+
 /** A side's own `adr` and `issues`, on the PATH of its runs, which is where git hooks and drivers look. */
 async function writeShims(side, dir) {
   await mkdir(dir, { recursive: true });
   for (const [tool, command] of Object.entries(side.commands)) {
-    const script = `#!/bin/sh\nexec ${command.map((c) => `'${c.replaceAll("'", "'\\''")}'`).join(" ")} "$@"\n`;
     const path = join(dir, tool);
-    await writeFile(path, script);
+    await writeFile(path, scriptOf(command));
     await chmod(path, 0o755);
   }
+}
+
+/**
+ * Makes a side's own `ark` the one that the git hooks and merge drivers of a repository find. They
+ * look for `ark` in the work tree's `node_modules/.bin` and never on the PATH (ARK-45), where the
+ * side's `adr` and `issues` are, so the copy gets `node_modules/.bin/ark`, with `node_modules/` in
+ * `.git/info/exclude` so that no `git status` or `git add -A` sees it. Both are in the stat tree
+ * of the copy before the run, which is what a run's changes are measured from, so the run doesn't
+ * report them. A side without `ark` (the baseline, which has none) and a directory that isn't a
+ * repository are left as they are. Returns the stat tree to measure from.
+ */
+async function exposeArk(side, copy, before) {
+  const repo = join(copy, "repo");
+  if (side.ark === undefined || !existsSync(join(repo, ".git"))) return before;
+  const bin = join(repo, "node_modules", ".bin", "ark");
+  await mkdir(dirname(bin), { recursive: true });
+  await writeFile(bin, scriptOf(side.ark));
+  await chmod(bin, 0o755);
+  const exclude = join(repo, ".git", "info", "exclude");
+  await mkdir(dirname(exclude), { recursive: true });
+  const text = await readFile(exclude, "utf8").catch(() => "");
+  if (!text.split("\n").includes("node_modules/")) {
+    await appendFile(exclude, `${text === "" || text.endsWith("\n") ? "" : "\n"}node_modules/\n`);
+  }
+  const after = new Map(before);
+  for (const path of [
+    join(repo, "node_modules"),
+    join(repo, "node_modules", ".bin"),
+    bin,
+    dirname(exclude),
+    exclude,
+  ]) {
+    after.set(relative(copy, path).split(sep).join("/"), await statEntry(path));
+  }
+  return after;
 }
 
 /** Fails early, with the reason, when a side can't be run at all. */
@@ -192,10 +231,12 @@ async function runSide({
   const crashes = [];
   let ran;
   let window;
+  let stat = before;
   for (let attempt = 0; attempt < 2; attempt++) {
     await rm(copy, { recursive: true, force: true });
     // `cp -a` keeps sizes, modes and times, so the pristine directory's stat tree is the copy's.
     await copyTree(pristine, copy);
+    stat = await exposeArk(side, copy, before);
     const from = since ?? Date.now();
     ran = await execSteps({ side, steps, copy, caseEnv, bin, stdin });
     window = { from: from - 2000, to: Date.now() + 2000 };
@@ -214,7 +255,7 @@ async function runSide({
   }
   const repo = join(copy, "repo");
   const gitEnv = hermeticEnv(join(copy, "home"));
-  const { files, indexChanged } = await changedFiles({ dir: copy, before, pristine });
+  const { files, indexChanged } = await changedFiles({ dir: copy, before: stat, pristine });
   // A directory that isn't a repository has no commits, index or objects to look at.
   const isRepo = existsSync(join(repo, ".git"));
   // New commits move a ref (a file, compared above) and change the index; when neither is
@@ -257,6 +298,7 @@ async function prepareState(base, before, side, workDir, key) {
   if (before.length === 0) return { dir: base.dir, commits: base.commits, stat: undefined };
   const state = join(workDir, `${key}-state`);
   await copyTree(base.dir, state);
+  await exposeArk(side, state, new Map());
   const bin = join(workDir, `${key}-state-bin`);
   await writeShims(side, bin);
   const ran = await execSteps({ side, steps: before, copy: state, caseEnv: {}, bin, stdin: "" });
@@ -418,16 +460,16 @@ export async function compareRun({ sides, testCase, steps, base, workRoot, label
     if (found !== null) Object.assign(raws, found);
     // The runs that were made again aren't compared line by line, since their order is another;
     // what doesn't depend on the order is, in every one of them: each step's exit, which streams
-    // have text, and how many lines each has. A tool that is wrong only sometimes shows here.
-    const shapes = [
-      ...tries.baseline
-        .filter((raw) => raw !== raws.baseline)
-        .map((raw) => ({ name: sides.baseline.name, shape: shapeOf(raw) })),
-      ...tries.candidate
-        .filter((raw) => raw !== raws.candidate)
-        .map((raw) => ({ name: sides.candidate.name, shape: shapeOf(raw) })),
-    ];
-    const wrongShapes = shapes.filter((s) => s.shape !== shapeOf(raws.baseline));
+    // have text, and how many lines each has. A tool that is wrong only sometimes shows here. Each
+    // side's runs are held to that side's compared run, which is compared line by line with the
+    // other side's, allowed differences and all: a difference that a design asks for (a note on
+    // stderr) is a line that the candidate's runs all have and the baseline's don't.
+    const shapes = ["baseline", "candidate"].flatMap((key) =>
+      tries[key]
+        .filter((raw) => raw !== raws[key])
+        .map((raw) => ({ name: sides[key].name, key, shape: shapeOf(raw) })),
+    );
+    const wrongShapes = shapes.filter((s) => s.shape !== shapeOf(raws[s.key]));
     for (const key of ["baseline", "candidate"]) {
       const side = sides[key];
       const raw = raws[key];
@@ -474,7 +516,7 @@ export async function compareRun({ sides, testCase, steps, base, workRoot, label
     }
     for (const s of wrongShapes.reverse()) {
       diff.unshift(
-        `(a run of ${s.name} made again for the order of its events: ${s.shape}; the compared run of ${sides.baseline.name}: ${shapeOf(raws.baseline)})`,
+        `(a run of ${s.name} made again for the order of its events: ${s.shape}; the compared run of ${s.name}: ${shapeOf(raws[s.key])})`,
       );
     }
     const equal = a === b && wrongShapes.length === 0;

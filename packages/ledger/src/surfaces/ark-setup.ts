@@ -76,7 +76,10 @@ function readmeLink(tool: string): string {
 }
 
 /** The exact version `pkg` is pinned at in a harness's MCP config, or `null`. */
-async function pinInMcpConfig(tree: TreeReader, tool: ArkTool): Promise<string | null> {
+export async function pinInMcpConfig(
+  tree: TreeReader,
+  tool: Pick<ArkTool, "tool" | "pkg">,
+): Promise<string | null> {
   for (const file of [".mcp.json", ".kiro/settings/mcp.json"]) {
     const bytes = await tree.read(file);
     if (bytes === null) continue;

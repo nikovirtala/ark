@@ -300,3 +300,127 @@ describe("install, state and uninstall", () => {
     expect(await key(r, "driver")).toBe("mine %A\n");
   });
 });
+
+// ARK-42 and ARK-45 (?149): the driver keeps its name and runs `ark <tool> index --merge`.
+describe("a driver that `ark` runs", () => {
+  const ark = { tool: "adr", runner: "ark", version: "1.2.3" } as const;
+
+  it("runs `ark <tool> index --merge`, with the root prefix after the tool's name", () => {
+    expect(mergeDriverCommand(ark)).toContain(
+      "ark_run ark adr index --merge -- %O %A %B %L %P %S %X %Y",
+    );
+    expect(mergeDriverCommand({ ...ark, argv: ["--root", "my docs/adr"] })).toContain(
+      "ark_run ark adr '--root' 'my docs/adr' index --merge --",
+    );
+    expect(mergeDriverName("adr")).toBe("adr-index");
+  });
+
+  it("skips the PATH for ark, falls back to npx at @nikovirtala/ark and then to git's text merge", () => {
+    const text = mergeDriverCommand(ark);
+    expect(text).toContain(
+      '  elif [ "$tool" != ark ] && command -v "$tool" >/dev/null 2>&1; then "$tool" "$@"',
+    );
+    expect(text).toContain("      ark) pin=1.2.3 ;;");
+    expect(text).toContain('npx -y -p "@nikovirtala/$tool@$pin"');
+    expect(text).toContain("git merge-file --marker-size=%L -L ours -L base -L theirs %A %O %B");
+  });
+
+  it("leaves a driver that runs the tool itself as it was written", () => {
+    const text = mergeDriverCommand({ tool: "adr", version: "1.2.3" });
+    expect(text).toContain("ark_run adr index --merge --");
+    expect(text).toContain('  elif command -v "$tool" >/dev/null 2>&1; then "$tool" "$@"');
+  });
+
+  it("never runs an ark on the PATH: it merges as text, naming ark", async () => {
+    const r = await repo();
+    const bin = join(r.root, "path");
+    await mkdir(bin, { recursive: true });
+    await writeFile(join(bin, "ark"), `#!/bin/sh\necho ran >> "${r.root}/foreign-ark"\nexit 0\n`);
+    await chmod(join(bin, "ark"), 0o755);
+    const command = mergeDriverCommand({ tool: "adr", runner: "ark" });
+    const dir = join(r.root, "d");
+    await mkdir(dir, { recursive: true });
+    await Promise.all([
+      writeFile(join(dir, "O"), "1\n2\n3\n"),
+      writeFile(join(dir, "A"), "1\nours\n3\n"),
+      writeFile(join(dir, "B"), "1\ntheirs\n3\n"),
+    ]);
+    let status: number | null = 0;
+    let stderr = "";
+    try {
+      execFileSync(
+        "sh",
+        [
+          "-c",
+          command
+            .replaceAll("%O", "d/O")
+            .replaceAll("%A", "d/A")
+            .replaceAll("%B", "d/B")
+            .replaceAll("%L", "7")
+            .replaceAll("%P", "x")
+            .replaceAll("%S", "s")
+            .replaceAll("%X", "x")
+            .replaceAll("%Y", "y"),
+        ],
+        {
+          cwd: r.root,
+          env: { ...process.env, ...r.env, PATH: `${bin}:/usr/bin:/bin` },
+          stdio: "pipe",
+        },
+      );
+    } catch (e) {
+      status = (e as { status: number | null }).status;
+      stderr = String((e as { stderr: Buffer }).stderr);
+    }
+    // The text merge found the conflict, as without a driver.
+    expect(status).toBe(1);
+    expect(stderr).toContain("ark merge driver: 'ark' is not installed");
+    const { existsSync } = await import("node:fs");
+    expect(existsSync(join(r.root, "foreign-ark"))).toBe(false);
+  });
+
+  it("calls a driver that ran `adr` outdated, updates it to run ark, and keeps its name", async () => {
+    const r = await repo();
+    const old = { tool: "adr", version: "0.12.0" } as const;
+    expect(await installMergeDriver(r.git, old)).toEqual({
+      name: "adr-index",
+      action: "installed",
+    });
+    expect(await mergeDriverState(r.git, ark)).toMatchObject({
+      name: "adr-index",
+      state: "outdated",
+      version: null,
+    });
+    expect(await installMergeDriver(r.git, ark)).toEqual({ name: "adr-index", action: "updated" });
+    expect(await mergeDriverState(r.git, ark)).toEqual({
+      name: "adr-index",
+      state: "current",
+      version: "1.2.3",
+    });
+    expect(await installMergeDriver(r.git, ark)).toEqual({
+      name: "adr-index",
+      action: "unchanged",
+    });
+    const driver = execFileSync("git", ["config", "--local", "merge.adr-index.driver"], {
+      cwd: r.root,
+      env: { ...process.env, ...r.env },
+    }).toString();
+    expect(driver).toContain("ark_run ark adr index --merge --");
+    // Going back, as 0.12.0's own install would, is an update too.
+    expect(await installMergeDriver(r.git, old)).toEqual({ name: "adr-index", action: "updated" });
+  });
+
+  it("leaves a driver of that name that isn't ark's alone", async () => {
+    const r = await repo();
+    execFileSync("git", ["config", "--local", "merge.adr-index.driver", "mine %A"], {
+      cwd: r.root,
+      env: { ...process.env, ...r.env },
+    });
+    expect(await mergeDriverState(r.git, ark)).toMatchObject({ state: "foreign" });
+    expect(await installMergeDriver(r.git, ark)).toEqual({ name: "adr-index", action: "foreign" });
+    expect(await uninstallMergeDriver(r.git, { tool: "adr" })).toEqual({
+      name: "adr-index",
+      action: "foreign",
+    });
+  });
+});

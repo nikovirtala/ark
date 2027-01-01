@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Actor } from "@nikovirtala/ledger";
 import { createTempRepo, type TempRepo } from "@nikovirtala/ledger/testing";
+import { linkArkBin } from "../../../test-support/ark-bin.js";
 import { openIssueLog } from "../log.js";
 import type { OpenInput } from "../plan.js";
 import { openIssue } from "../write.js";
@@ -159,8 +160,9 @@ export async function seedIssue(
   return doc.issue.id;
 }
 
-/** Writes `<dir>/node_modules/.bin/issues` and `adr`, so installed shims find the built tools. */
+/** Writes `<dir>/node_modules/.bin/issues`, `adr` and `ark`, so installed shims find the built tools. */
 export async function linkBins(dir: string): Promise<void> {
+  await linkArkBin(dir);
   const q = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
   for (const [name, cli] of [
     ["issues", CLI],

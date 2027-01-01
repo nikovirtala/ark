@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Actor } from "@nikovirtala/ledger";
 import { createTempRepo, type TempRepo } from "@nikovirtala/ledger/testing";
+import { linkArkBin } from "../../../test-support/ark-bin.js";
 import { openDecisionLog } from "../log.js";
 import { acceptDecision, proposeDecision, supersedeDecision } from "../write.js";
 import { cliEnv } from "./decision-arbs.js";
@@ -152,10 +153,12 @@ export async function seedSupersession(repo: TempRepo, id: string, by: string): 
 }
 
 /**
- * `<dir>/node_modules/.bin/adr`, a sh wrapper running the built CLI, where ledger's hook shims
- * look for a tool first (design 2b §4.3 tests).
+ * `<dir>/node_modules/.bin/adr`, a sh wrapper running the built CLI, and `ark` beside it, where
+ * ledger's hook shims look for a tool first (design 2b §4.3 tests). `adr hooks install` registers
+ * `ark`, which is never looked for on the PATH (ARK-45).
  */
 export async function linkAdrBin(dir: string): Promise<void> {
+  await linkArkBin(dir);
   const bin = join(dir, "node_modules", ".bin", "adr");
   await mkdir(dirname(bin), { recursive: true });
   const q = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;

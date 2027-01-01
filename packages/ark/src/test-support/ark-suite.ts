@@ -5,7 +5,8 @@ import { runArk } from "../cli/dispatch.js";
 import { cliRepo, seedDecision } from "../kinds/adr/test-support/cli.js";
 import { seedIssue } from "../kinds/issues/test-support/cli.js";
 
-const { version: ARK_VERSION } = createRequire(import.meta.url)("../../package.json") as {
+/** The version of the package under test, which `ark hooks install` pins when nothing else does. */
+export const { version: ARK_VERSION } = createRequire(import.meta.url)("../../package.json") as {
   version: string;
 };
 
@@ -83,7 +84,13 @@ export function ruleList(stdout: string): readonly string[] {
 export const strayFile = (root: string, subject: string): string =>
   `${root}/events/${subject}/notes.txt`;
 
-export { cliRepo, runAdr, seedDecision } from "../kinds/adr/test-support/cli.js";
+export {
+  cliRepo,
+  linkAdrBin,
+  runAdr,
+  runGit,
+  seedDecision,
+} from "../kinds/adr/test-support/cli.js";
 export { decisionSource } from "../kinds/adr/test-support/sources.js";
 export { newIssue, runIssues, seedIssue } from "../kinds/issues/test-support/cli.js";
 export { issueSource } from "../kinds/issues/test-support/sources.js";

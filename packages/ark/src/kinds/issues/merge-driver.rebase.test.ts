@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ark,
   driverRepo,
+  foreignArkRan,
   git,
   indexFreshAt,
   indexText,
@@ -35,5 +36,8 @@ describe("issues' merge driver: a rebase", () => {
     expect(index).toMatch(/\| \?2 \| \[Topic task one\]/);
     expect(index).toMatch(/\| \?3 \| \[Topic task two\]/);
     expect(ark(repo, "issues", ["index", "--check"]).stdout).toContain("up to date");
+    // The drivers ran the ark of node_modules/.bin (the rebase would have stopped on index.md
+    // otherwise), never the failing one that is first on the PATH (ARK-45).
+    expect(foreignArkRan(repo)).toBe(false);
   });
 });

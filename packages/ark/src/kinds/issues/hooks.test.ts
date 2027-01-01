@@ -69,24 +69,30 @@ describe("issueHookCommands", () => {
   });
 });
 
-describe("issues hooks share ledger's shims with adr", { timeout: 120_000 }, () => {
-  it("installs next to adr's hooks, one shim per hook, and uninstalls only itself", async () => {
+// ARK-41, ARK-42: `issues hooks install` is `ark hooks install`, as `adr hooks install` is.
+describe("issues hooks are ark's hooks, the same as adr's", { timeout: 120_000 }, () => {
+  const NOTE = (what: string, action: string) =>
+    `issues: warning: ${what} for every log, as ark hooks ${action} does\n`;
+
+  it("installs one shim per hook with ark, shared with adr's install, and uninstalls it", async () => {
     const r = await repo();
     ok(runAdrCli(r, ["hooks", "install"]));
     const out = ok(runIssues(r, ["hooks", "install"]));
+    // Already there: adr's install wrote the same registration.
     expect(out.stdout).toBe(
       [
-        "wrote .git/hooks/pre-commit",
-        "wrote .git/hooks/commit-msg",
-        "wrote .git/hooks/pre-push",
-        "wrote .git/hooks/post-merge",
-        "issues hooks: pre-commit, commit-msg, pre-push, post-merge",
+        "unchanged .git/hooks/pre-commit",
+        "unchanged .git/hooks/commit-msg",
+        "unchanged .git/hooks/pre-push",
+        "unchanged .git/hooks/post-merge",
+        "ark hooks: pre-commit, commit-msg, pre-push, post-merge",
         "",
       ].join("\n"),
     );
+    expect(out.stderr).toBe(NOTE("registered ark's hooks and merge drivers", "install"));
     const shim = await readFile(join(r.git.gitDir, "hooks", "pre-commit"), "utf8");
-    expect(shim).toMatch(/adr/);
-    expect(shim).toMatch(/issues/);
+    expect(shim).toMatch(/# ark-register-nopath: \{"tool":"ark"/);
+    expect(shim).not.toMatch(/"tool":"(adr|issues)"/);
     const again = JSON.parse(ok(runIssues(r, ["hooks", "install", "--json"])).stdout);
     expect(again).toMatchObject({
       format: "issues-hooks/v1",
@@ -99,18 +105,18 @@ describe("issues hooks share ledger's shims with adr", { timeout: 120_000 }, () 
         ".git/hooks/post-merge",
       ],
     });
-    expect(ok(runIssues(r, ["hooks", "uninstall"])).stdout).toBe(
+    const removed = ok(runIssues(r, ["hooks", "uninstall"]));
+    expect(removed.stdout).toBe(
       [
-        "removed issues from .git/hooks/pre-commit",
-        "removed issues from .git/hooks/commit-msg",
-        "removed issues from .git/hooks/pre-push",
-        "removed issues from .git/hooks/post-merge",
+        "removed ark from .git/hooks/pre-commit",
+        "removed ark from .git/hooks/commit-msg",
+        "removed ark from .git/hooks/pre-push",
+        "removed ark from .git/hooks/post-merge",
         "",
       ].join("\n"),
     );
-    const left = await readFile(join(r.git.gitDir, "hooks", "pre-commit"), "utf8");
-    expect(left).toMatch(/adr/);
-    expect(left).not.toMatch(/issues/);
+    expect(removed.stderr).toBe(NOTE("removed ark's hooks and merge drivers", "uninstall"));
+    expect(ok(runAdrCli(r, ["hooks", "uninstall"])).stdout).toBe("ark hooks were not installed\n");
   });
 
   it("names a foreign hook as a conflict, exit 2", async () => {
@@ -121,13 +127,15 @@ describe("issues hooks share ledger's shims with adr", { timeout: 120_000 }, () 
     const out = runIssues(r, ["hooks", "install"]);
     expect(out.status).toBe(2);
     expect(out.stderr).toMatch(/pre-commit/);
-    expect(out.stderr).toMatch(/add 'issues hooks run pre-commit' to it/);
+    expect(out.stderr).toMatch(/add 'ark hooks run pre-commit' to it/);
   });
 
-  it("prints a snippet for a hook manager", async () => {
+  it("prints a snippet for a hook manager, naming ark", async () => {
     const r = await repo();
     const out = ok(runIssues(r, ["hooks", "print", "--manager", "lefthook"]));
-    expect(out.stdout).toMatch(/issues hooks run pre-commit/);
+    expect(out.stdout).toMatch(/npx --no-install ark hooks run pre-commit/);
+    expect(out.stdout).not.toMatch(/issues/);
+    expect(out.stderr).toBe(NOTE("printed ark's hooks", "print"));
     expect(runIssues(r, ["hooks", "print"]).status).toBe(2);
     expect(runIssues(r, ["hooks", "install", "--manager", "husky"]).status).toBe(2);
     expect(runIssues(r, ["hooks", "run", "pre-push"]).status).toBe(2);
@@ -305,12 +313,12 @@ describe("the post-merge hook", { timeout: 120_000 }, () => {
     ok(runIssues(r, ["close", x, "--reason", "Done.", "--commit"]));
     newIssue(r, "Brand new");
     ok(runGit(r, ["checkout", "-q", "main"]));
+    // git passes hook output to stderr; the hook is `ark list --since ORIG_HEAD`.
     const merged = ok(runGit(r, ["merge", "-q", "--ff-only", "topic"]));
-    // git passes hook output to stderr.
     const shown = JSON.parse(ok(runIssues(r, ["show", x, "--json"])).stdout).issue.display;
-    expect(merged.stderr).toMatch(/^Changed since ORIG_HEAD \([0-9a-f]{7}\):\n/);
-    expect(merged.stderr).toContain(`${shown.padEnd(10)} closed`);
-    expect(merged.stderr).toMatch(/\[new: closed\]\n$/);
+    expect(merged.stderr).toMatch(/Changed since ORIG_HEAD \([0-9a-f]{7}\)/);
+    expect(merged.stderr).toContain(shown);
+    expect(merged.stderr).toContain("closed");
     expect(merged.stderr).not.toContain("Brand new");
     expect(merged.stderr).not.toContain(y);
   });

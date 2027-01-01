@@ -57,7 +57,7 @@ describe.each(ARK_TOOLS.map((t) => [t.tool, t] as const))("%s's merge driver", (
         expect(configured()).toBe("");
         const install = run([...rootArgs, "hooks", "install"]);
         expect(install.status, install.stderr).toBe(0);
-        expect(configured()).toContain(`ark_run ${name} `);
+        expect(configured()).toContain(`ark_run ark ${name} `);
         expect(configured()).toContain("index --merge --");
         expect(
           runGit(repo, ["config", "--local", "--get", `merge.${driver}.recursive`]).stdout,

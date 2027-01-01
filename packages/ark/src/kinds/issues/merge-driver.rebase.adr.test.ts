@@ -3,6 +3,7 @@ import {
   accept,
   ark,
   driverRepo,
+  foreignArkRan,
   git,
   indexFreshAt,
   indexText,
@@ -32,5 +33,8 @@ describe("adr's merge driver: a rebase", () => {
     expect(index).toMatch(/\| ADR-0001 \| \[Use a database\]/);
     expect(index).toMatch(/\| ADR-0002 \| \[Use a queue\]/);
     expect(ark(repo, "adr", ["index", "--check"]).stdout).toContain("up to date");
+    // The drivers ran the ark of node_modules/.bin (the rebase would have stopped on index.md
+    // otherwise), never the failing one that is first on the PATH (ARK-45).
+    expect(foreignArkRan(repo)).toBe(false);
   });
 });

@@ -43,6 +43,7 @@ export {
   type LegalHistory,
   TEST_HUMAN,
 } from "./history.js";
+export { legacyInstallHooks } from "./legacy-hooks-0-12.js";
 export {
   type LocalRegistry,
   localRegistry,

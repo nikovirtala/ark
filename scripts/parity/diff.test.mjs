@@ -50,15 +50,28 @@ describe("allowed differences", () => {
   const ctx = { command: "issues close", repo: "fixture", line: "issues close 1" };
   const apply = (e, a, b, c = ctx) => applyAllowed([e], c, a, b);
 
-  it("lists in the repository only the quoted ?-number of the hint to unlink a parent (ARK-49)", async () => {
+  it("lists in the repository the quoted ?-number of the hint to unlink a parent (ARK-49), and the one registration of the hooks (ARK-41, ARK-42, ARK-45)", async () => {
     const { ALLOWED_DIFFERENCES } = await import("./allowed.mjs");
     assert.deepEqual(
-      ALLOWED_DIFFERENCES.map((e) => [e.command, e.part, e.requirement]),
+      ALLOWED_DIFFERENCES.slice(0, 2).map((e) => [e.command, e.part, e.requirement]),
       [
         ["issues link", "stderr", "ARK-49"],
         ["issues link", "stdout", "ARK-49"],
       ],
     );
+    const rest = ALLOWED_DIFFERENCES.slice(2);
+    assert.deepEqual([...new Set(rest.map((e) => e.requirement))].sort(), [
+      "ARK-41",
+      "ARK-42",
+      "ARK-45",
+    ]);
+    // Each is about the hooks: of a hooks command, or of what the hooks write or print anywhere.
+    for (const e of rest) {
+      assert.ok(
+        ["*", "adr hooks", "issues hooks"].includes(e.command),
+        `${e.command}: ${e.baseline}`,
+      );
+    }
   });
 
   it("replaces the two texts by one marker in the matching part of the matching command", () => {

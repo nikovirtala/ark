@@ -13,7 +13,21 @@ export interface HookRegistration {
    * registration an older release wrote; that one keeps today's lookup and nothing else.
    */
   readonly version?: string;
+  /**
+   * The shim doesn't look for the tool on the PATH (ARK-45): only in `node_modules/.bin`, then
+   * through `npx` at `version`. Always true for {@link ARK_TOOL}, whose name other programs
+   * have; false for every other tool unless set. Such a registration is written on a `# ark-register-nopath: `
+   * line, which a release that doesn't know the flag doesn't read (see {@link renderShim}).
+   */
+  readonly skipPath?: boolean;
 }
+
+/** The one tool of ark's suite that the hooks register (`ark hooks install`). */
+export const ARK_TOOL = "ark";
+
+/** Whether the lookup for `r`'s tool leaves out the PATH (ARK-45). */
+export const skipsPath = (r: { readonly tool: string; readonly skipPath?: boolean }): boolean =>
+  r.skipPath === true || r.tool === ARK_TOOL;
 
 export const HOOK_NAMES: readonly HookName[] = [
   "pre-commit",
@@ -43,6 +57,16 @@ export const DEFAULT_HOOK_COMMANDS: Readonly<Partial<Record<HookName, readonly s
 
 export const SHIM_MARKER = "# ark-hooks v1 (@nikovirtala/ledger). Generated; do not edit.";
 const REGISTER = "# ark-register: ";
+/**
+ * The register line of a tool whose lookup skips the PATH. It is not a prefix-extension of
+ * {@link REGISTER} (`# ark-register: ` has a colon and a space where this has `-nopath`), so a
+ * release that reads only `# ark-register: ` lines (0.12.0's `parseShim`) doesn't see the
+ * registration. Such a release rewrites a `v1` shim from the lines it does see, with its own
+ * `ark_run`, which tries the PATH: were `ark` on a `# ark-register: ` line, it would be rewritten
+ * into a shim that starts whatever program named `ark` is on the PATH. Left unseen, the rewrite
+ * drops `ark` (and `ark hooks install` restores it) and never starts it.
+ */
+const REGISTER_NOPATH = "# ark-register-nopath: ";
 const TOOL = /^[a-z][a-z0-9-]*$/;
 /** An exact version, as `[setup.pins]` takes: never a range or a tag, which `npx` would resolve. */
 export const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -82,6 +106,7 @@ export function normalizeRegistrations(regs: readonly HookRegistration[]): HookR
       hook: r.hook,
       argv: [...r.argv],
       ...(r.version === undefined ? {} : { version: r.version }),
+      ...(skipsPath(r) ? { skipPath: true } : {}),
     });
   }
   return [...byKey.values()].sort((a, b) =>
@@ -106,7 +131,8 @@ export const toolPackage = (tool: string): string => `@nikovirtala/${tool}`;
  * the tool in this order, and the order is the contract:
  *
  * 1. `$top/node_modules/.bin/<tool>`, the work tree's own install (`$top` is the work tree's top);
- * 2. `<tool>` on the PATH;
+ * 2. `<tool>` on the PATH, except for a tool in `skipPath` (ARK-45: other programs have the name
+ *    `ark`, and npm's unscoped `ark` installs one), which goes on to step 3;
  * 3. the version the repository pins, through `npx` (only for a tool in `versions`).
  *
  * Without a version for the tool, or when `npx` can't fetch it, it prints `missing` and returns
@@ -124,7 +150,15 @@ export function arkRunLines(o: {
   readonly status: number;
   /** The exact version to run through `npx` per tool; a tool without one isn't run that way. */
   readonly versions?: Readonly<Record<string, string>>;
+  /** Tools that aren't looked for on the PATH. */
+  readonly skipPath?: readonly string[];
 }): string[] {
+  const skipPath = [...new Set(o.skipPath ?? [])].sort();
+  for (const tool of skipPath) {
+    if (!TOOL.test(tool))
+      throw new InvalidArgumentError(`invalid tool name: ${JSON.stringify(tool)}`);
+  }
+  const onPath = skipPath.map((t) => `[ "$tool" != ${t} ] && `).join("");
   const versions = Object.entries(o.versions ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
   for (const [tool, version] of versions) {
     if (!TOOL.test(tool))
@@ -140,7 +174,7 @@ export function arkRunLines(o: {
     "ark_run() {",
     "  tool=$1; shift",
     '  if [ -x "$top/node_modules/.bin/$tool" ]; then "$top/node_modules/.bin/$tool" "$@"',
-    '  elif command -v "$tool" >/dev/null 2>&1; then "$tool" "$@"',
+    `  elif ${onPath}command -v "$tool" >/dev/null 2>&1; then "$tool" "$@"`,
     ...(versions.length === 0
       ? [`  else ${missing}; return ${o.status}`]
       : [
@@ -192,12 +226,13 @@ export function renderShim(hook: HookName, regs: readonly HookRegistration[]): s
     "# Change with `<tool> hooks install` or `<tool> hooks uninstall`.",
     ...sorted.map(
       (r) =>
-        `${REGISTER}${JSON.stringify({ tool: r.tool, argv: r.argv, ...(r.version === undefined ? {} : { version: r.version }) })}`,
+        `${skipsPath(r) ? REGISTER_NOPATH : REGISTER}${JSON.stringify({ tool: r.tool, argv: r.argv, ...(r.version === undefined ? {} : { version: r.version }) })}`,
     ),
     "top=$(git rev-parse --show-toplevel) || exit 1",
     ...arkRunLines({
       missing: `ark hooks: '$tool' is registered for ${hook} but not installed; install it or run '$tool hooks uninstall'`,
       status: 1,
+      skipPath: sorted.filter(skipsPath).map((r) => r.tool),
       versions: Object.fromEntries(
         sorted.flatMap((r) => (r.version === undefined ? [] : [[r.tool, r.version] as const])),
       ),
@@ -232,10 +267,11 @@ export function parseShim(
   if (!isHookName(hook)) return fail("no hook name");
   const regs: HookRegistration[] = [];
   for (const line of lines) {
-    if (!line.startsWith(REGISTER)) continue;
+    const nopath = line.startsWith(REGISTER_NOPATH);
+    if (!nopath && !line.startsWith(REGISTER)) continue;
     let value: unknown;
     try {
-      value = JSON.parse(line.slice(REGISTER.length));
+      value = JSON.parse(line.slice((nopath ? REGISTER_NOPATH : REGISTER).length));
     } catch {
       return fail(`malformed register line ${JSON.stringify(line)}`);
     }
@@ -255,6 +291,7 @@ export function parseShim(
       hook,
       argv: v.argv,
       ...(v.version === undefined ? {} : { version: v.version }),
+      ...(nopath ? { skipPath: true } : {}),
     };
     try {
       assertRegistration(reg);

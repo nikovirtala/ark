@@ -1,5 +1,6 @@
 import type {
   AnyKind,
+  ArkHooksJson,
   JsonValue,
   KindLog,
   PreCommitHookResult,
@@ -7,6 +8,7 @@ import type {
   RelationSource,
   StateHeader,
   ToolHooksJson,
+  ToolLog,
 } from "@nikovirtala/ledger";
 import type {
   CliIO,
@@ -201,6 +203,14 @@ export interface KindLinkMcpInput {
   readonly tool: string;
 }
 
+/**
+ * The kind's own `<kind> hooks install | uninstall | print --json` document (`adr-hooks/v1`), made
+ * from what `ark hooks` did for every log, so that a script that reads the kind's document goes on
+ * reading it: its registrations are ark's, and `mergeDriver` is the kind's own driver. `notes` are
+ * those of ark's install (a merge driver that ark didn't write), which adr's document carried.
+ */
+export type KindHooksDocument = (doc: ArkHooksJson, notes: readonly string[]) => object;
+
 export interface KindEntry extends KindListing {
   /**
    * `adr`, `issues`: the command `ark <name>` and the prefix of the kind's tools. With `states`,
@@ -248,6 +258,14 @@ export interface KindEntry extends KindListing {
   loadPreCommit(): Promise<KindPreCommit>;
   /** The kind's step of `ark hooks trailers`. */
   loadTrailers(): Promise<KindTrailers>;
+  /**
+   * The kind's log opened as the git hooks and the merge drivers need it: its config (does the log
+   * commit its index, `[setup.pins]`) and the root it is found at. Reads the work tree; `ref` is
+   * ignored.
+   */
+  loadToolLog(o: KindRefOptions): Promise<ToolLog>;
+  /** What `<kind> hooks install`, `uninstall` and `print` print with `--json`. */
+  loadHooksDocument(): Promise<KindHooksDocument>;
 }
 
 /** The kinds `ark` runs, in the order `--help`, the server's instructions and its tools list them. */
@@ -393,6 +411,14 @@ export const KINDS: readonly KindEntry[] = [
     loadSources: async () => (await import("./kinds/adr/cli/suite.js")).openSources,
     loadPreCommit: async () => (await import("./kinds/adr/cli/suite.js")).preCommit,
     loadTrailers: async () => (await import("./kinds/adr/cli/suite.js")).trailers,
+    loadHooksDocument: async () => (await import("./kinds/adr/hooks.js")).decisionHooksDocument,
+    loadToolLog: async (o) =>
+      (await import("./kinds/adr/log.js")).openDecisionLog({
+        cwd: o.cwd,
+        root: o.root ?? null,
+        ref: null,
+        gitOptions: { env: o.env },
+      }),
   },
   {
     name: "issues",
@@ -541,6 +567,14 @@ export const KINDS: readonly KindEntry[] = [
     loadSources: async () => (await import("./kinds/issues/cli/suite.js")).openSources,
     loadPreCommit: async () => (await import("./kinds/issues/cli/suite.js")).preCommit,
     loadTrailers: async () => (await import("./kinds/issues/cli/suite.js")).trailers,
+    loadHooksDocument: async () => (await import("./kinds/issues/hooks.js")).issueHooksDocument,
+    loadToolLog: async (o) =>
+      (await import("./kinds/issues/log.js")).openIssueLog({
+        cwd: o.cwd,
+        root: o.root ?? null,
+        ref: null,
+        gitOptions: { env: o.env },
+      }),
   },
 ];
 

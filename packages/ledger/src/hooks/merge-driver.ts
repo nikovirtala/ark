@@ -1,6 +1,6 @@
 import { InvalidArgumentError } from "../errors.js";
 import { type Git, requireWorkTree } from "../git/git.js";
-import { arkRunLines, runLinesVersions, shQuote } from "./shim.js";
+import { arkRunLines, runLinesVersions, shQuote, skipsPath } from "./shim.js";
 
 const TOOL = /^[a-z][a-z0-9-]*$/;
 
@@ -25,15 +25,24 @@ function assertTool(tool: string): void {
 
 /** What a tool's merge driver is written from. */
 export interface MergeDriverOptions {
+  /** The log's tool: names the driver (`<tool>-index`) and is what the runner runs, unless `runner` is set. */
   readonly tool: string;
+  /**
+   * The program that runs the merge when it isn't `tool` itself: `ark`, which runs `ark <tool>
+   * index --merge`. The driver keeps `tool`'s name, which `.gitattributes` uses. Without it the
+   * driver runs `tool index --merge`, as a release before `ark` wrote it.
+   */
+  readonly runner?: string;
   /** The tool's own prefix (`--root <root>`) when it can't find its log without it. */
   readonly argv?: readonly string[];
   /**
-   * The exact version the repository pins. With it the driver also runs the tool through `npx`
-   * when it is neither in `node_modules/.bin` nor on the PATH; without it (a driver an older
-   * release wrote) it doesn't.
+   * The exact version the repository pins, of the runner. With it the driver also runs the runner
+   * through `npx` when it is neither in `node_modules/.bin` nor (unless `skipPath`) on the PATH;
+   * without it (a driver an older release wrote) it doesn't.
    */
   readonly version?: string;
+  /** The runner isn't looked for on the PATH (ARK-45). Default: true for `ark`, else false. */
+  readonly skipPath?: boolean;
 }
 
 /** The `merge.<name>.name` value of an ark driver; another value means the driver isn't ark's. */
@@ -51,14 +60,19 @@ const RECURSIVE = "text";
  * text merge there with conflicts; both go to git as they are. Any other result (the tool isn't
  * installed, is too old to know `--merge`, or crashed) leaves `%A` as ours, so the command runs
  * git's text merge itself, and the merge stops or goes on as it would without the driver.
- * `argv` is the tool's own prefix (`--root <root>`) when it can't find its log without it.
+ * `argv` is the tool's own prefix (`--root <root>`) when it can't find its log without it. With a
+ * `runner` (`ark`) the command is `<runner> <tool> [argv…] index --merge`, and a runner that other
+ * programs share the name of (`ark`) isn't looked for on the PATH (ARK-45).
  */
 export function mergeDriverCommand(o: MergeDriverOptions): string {
   assertTool(o.tool);
+  const runner = runnerOf(o);
+  assertTool(runner);
   const argv = (o.argv ?? []).map(shQuote).join(" ");
   const run = [
     "ark_run",
-    o.tool,
+    runner,
+    ...(o.runner === undefined ? [] : [o.tool]),
     ...(argv === "" ? [] : [argv]),
     "index --merge -- %O %A %B %L %P %S %X %Y",
   ];
@@ -67,7 +81,10 @@ export function mergeDriverCommand(o: MergeDriverOptions): string {
     ...arkRunLines({
       missing: `ark merge driver: '$tool' is not installed; git merged index.md as text. Run '$tool index' after the merge`,
       status: 127,
-      ...(o.version === undefined ? {} : { versions: { [o.tool]: o.version } }),
+      ...(skipsPath({ tool: runner, ...(o.skipPath === undefined ? {} : { skipPath: o.skipPath }) })
+        ? { skipPath: [runner] }
+        : {}),
+      ...(o.version === undefined ? {} : { versions: { [runner]: o.version } }),
     }),
     run.join(" "),
     'status=$?; [ "$status" -le 1 ] && exit "$status"',
@@ -75,6 +92,9 @@ export function mergeDriverCommand(o: MergeDriverOptions): string {
     "exit 1",
   ].join("\n");
 }
+
+/** The program the driver runs. */
+const runnerOf = (o: MergeDriverOptions): string => o.runner ?? o.tool;
 
 /** What `mergeDriverState` found in the clone's local config for one driver name. */
 export type MergeDriverState = "absent" | "current" | "outdated" | "foreign";
@@ -130,7 +150,7 @@ export async function mergeDriverState(
   return {
     name,
     state: same ? "current" : "outdated",
-    version: driver === null ? null : (runLinesVersions(driver)[o.tool] ?? null),
+    version: driver === null ? null : (runLinesVersions(driver)[runnerOf(o)] ?? null),
   };
 }
 

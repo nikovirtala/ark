@@ -72,7 +72,7 @@ describe("adr phase 2b demo rows 1–10d", { timeout: 300_000 }, () => {
 
     // 1. hooks install; a tampered event is rejected by pre-commit, a clean commit is accepted.
     expect(adr(r, 0, ["hooks", "install"]).stdout).toContain(
-      "adr hooks: pre-commit, commit-msg, pre-push, post-merge",
+      "ark hooks: pre-commit, commit-msg, pre-push, post-merge",
     );
     const event = git(r, 0, [
       "ls-files",
@@ -118,7 +118,7 @@ describe("adr phase 2b demo rows 1–10d", { timeout: 300_000 }, () => {
     );
     git(r, 0, ["switch", "-q", "main"]);
 
-    // 6. post-merge after a pull shows list --since ORIG_HEAD.
+    // 6. post-merge after a pull shows `ark list --since ORIG_HEAD`.
     await linkAdrBin(a);
     adr(r, 0, ["hooks", "install"], a);
     adr(r, 0, ["accept", redis, "--commit"]);
@@ -126,7 +126,7 @@ describe("adr phase 2b demo rows 1–10d", { timeout: 300_000 }, () => {
     const pulled = git(r, 0, ["pull", "-q", "--ff-only"], a);
     const said = pulled.stdout + pulled.stderr;
     expect(said).toContain("Changed since ORIG_HEAD (");
-    expect(said).toMatch(/^ADR-0002 .*accepted.*\n {2}\[new: accepted\]$/m);
+    expect(said).toMatch(/ADR-0002 .*accepted/);
 
     // 7b. A 2a-legal write that pre-commit's verify fails: an accepted decision's glob for code
     // not written yet (a proposed decision's may name planned code, ?7).

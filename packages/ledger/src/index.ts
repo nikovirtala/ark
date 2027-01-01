@@ -122,6 +122,7 @@ export {
 } from "./hooks/merge-driver.js";
 export { hookRegistrations, type ToolHookRegistration } from "./hooks/registrations.js";
 export {
+  ARK_TOOL,
   DEFAULT_HOOK_COMMANDS,
   type HookName,
   type HookRegistration,
@@ -353,6 +354,16 @@ export {
   WRITE_RERUN,
   type WritePlan,
 } from "./surfaces/apply-plan.js";
+export {
+  ARK_PACKAGE,
+  type ArkHooksJson,
+  type ArkHooksLog,
+  arkHookCommands,
+  arkPin,
+  installArkHooks,
+  printArkHooks,
+  uninstallArkHooks,
+} from "./surfaces/ark-hooks.js";
 export {
   ARK_TOOLS,
   type ArkTool,

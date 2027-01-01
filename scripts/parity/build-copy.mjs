@@ -29,7 +29,9 @@ const WORKSPACE_CLI = Object.freeze({ ...CLI_FILES });
 /**
  * The built entries of the tools that share a package, in a copy of the workspace build. `ark.js`
  * is in neither list: it loads both tools' CLIs by `import()`, so listing it would give each tool
- * the other's files. It holds no tool code, only the dispatch.
+ * the other's files. It holds no tool code, only the dispatch. The entries of `adr` and `issues`
+ * import their own kind's command line, and reach the list of kinds (`src/kinds.ts`) too, for
+ * `hooks install`, which acts on every log: `filesOfTool` doesn't follow that list's imports.
  */
 const ENTRIES = Object.freeze({
   adr: ["cli.js"],
@@ -38,6 +40,16 @@ const ENTRIES = Object.freeze({
 
 /** The files a built file loads from the same folder, by `from "./x.js"` or `import("./x.js")`. */
 const LOADS = /(?:\bfrom\s*|\bimport\s*\(\s*)["']\.\/([^"']+\.js)["']/g;
+
+/** The source of the list of kinds, which loads every kind by `import()` (a chunk's source map names it). */
+const KIND_LIST = /(?:^|\/)src\/kinds\.ts$/;
+
+/** Whether the built `file` of `dir` holds the list of kinds, by its source map. */
+async function holdsKindList(dir, file) {
+  const map = await readFile(join(dir, `${file}.map`), "utf8").catch(() => null);
+  if (map === null) return false;
+  return (JSON.parse(map).sources ?? []).some((s) => KIND_LIST.test(s));
+}
 
 /**
  * The built files of a tool that shares a folder with another (adr and issues in the package
@@ -53,6 +65,7 @@ async function filesOfTool(dir, name) {
       const file = todo.pop();
       if (seen.has(file)) continue;
       seen.add(file);
+      if (await holdsKindList(dir, file)) continue;
       const text = await readFile(join(dir, file), "utf8");
       for (const m of text.matchAll(LOADS)) todo.push(m[1]);
     }
@@ -78,14 +91,17 @@ function copyOf(dest, scope, folders, clis, { ledgerVersion } = {}) {
     dir: dest,
     /** A Side that runs the copy; `via: "ark"` runs `ark adr` and `ark issues` (a workspace copy only). */
     async side(name, { via = "direct" } = {}) {
+      const script = (tool) => join(scope, folders[tool === "ark" ? "adr" : tool], clis[tool]);
+      // A copy of the workspace build has `ark`, which its git hooks and merge drivers run.
+      const ark = clis.ark === undefined ? {} : { ark: [process.execPath, script("ark")] };
       return withChecker({
         name,
-        commands: workspaceCommands(via, (tool) =>
-          join(scope, folders[tool === "ark" ? "adr" : tool], clis[tool]),
-        ),
+        commands: workspaceCommands(via, script),
+        ...ark,
         versions: {
           adr: await version("adr"),
           issues: await version("issues"),
+          ...(clis.ark === undefined ? {} : { ark: await version("adr") }),
           ledger: await version("ledger"),
         },
       });

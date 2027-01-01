@@ -13,13 +13,20 @@ const toolOf = (spec: CommandSpec, version: string): ToolCli => ({
   commands: [spec],
 });
 
-/** The command `ark <spec.name>` that runs `spec` over every kind the repository has. */
-export function suiteCommand(spec: CommandSpec): CliCommand {
+/**
+ * The command `ark <spec.name>` that runs `spec` over every kind the repository has. A command that
+ * needs the running version (`hooks install` pins it) is given as a function of it.
+ */
+export function suiteCommand(make: CommandSpec | ((version: string) => CommandSpec)): CliCommand {
+  const specOf = (version: string) => (typeof make === "function" ? make(version) : make);
+  const base = specOf("");
   return {
-    name: spec.name,
-    summary: spec.summary,
-    help: () => commandHelp(toolOf(spec, ""), spec),
-    run: (io, version, args) =>
-      runCli(toolOf(spec, version), { ...io, argv: [spec.name, ...args] }),
+    name: base.name,
+    summary: base.summary,
+    help: () => commandHelp(toolOf(base, ""), base),
+    run: (io, version, args) => {
+      const spec = specOf(version);
+      return runCli(toolOf(spec, version), { ...io, argv: [spec.name, ...args] });
+    },
   };
 }
