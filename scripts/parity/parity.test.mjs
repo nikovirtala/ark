@@ -394,7 +394,7 @@ describe("a change in the candidate's build is found", () => {
     );
     assert.match(
       report,
-      /command: issues init --setup --commit ; issues hooks install ; .*git merge a/,
+      /command: .*issues init --setup --commit ; issues hooks install ; .*git merge a/,
     );
   });
 
@@ -408,7 +408,10 @@ describe("a change in the candidate's build is found", () => {
         ),
       listed("rebase a", "fixture-index-committed").filter((c) => c.tool === "adr"),
     );
-    assert.match(report, /command: adr init --setup --commit ; adr hooks install ; .*git rebase a/);
+    assert.match(
+      report,
+      /command: .*adr init --setup --commit ; adr hooks install ; .*git rebase a/,
+    );
   });
 
   it("the note on closing words in a commit message", async () => {

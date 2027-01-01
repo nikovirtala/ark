@@ -353,13 +353,15 @@ for (const manager of ["lefthook", "husky", "pre-commit", "nosuch"]) {
 both("hooks", ["hooks", "print"], { repos: ["fixture"] });
 both("hooks", ["hooks", "install"], { repos: ["fixture", "fixture-no-config", "empty"] });
 both("hooks", ["hooks", "uninstall"], { repos: ["fixture"] });
-both("hooks", ["hooks", "uninstall"], {
-  repos: ["fixture"],
-  before: [
-    { tool: "adr", args: ["hooks", "install"] },
-    { tool: "issues", args: ["hooks", "install"] },
-  ],
-});
+// Through either name, uninstall removes the one ark registration and 0.12.0's of both tools
+// (ARK-41), where 0.12.0's removed its own and left the other's. So the hooks it removes are the
+// tool's own, which both sides remove alike.
+for (const tool of ["adr", "issues"]) {
+  add(tool, "hooks", ["hooks", "uninstall"], {
+    repos: ["fixture"],
+    before: [{ tool, args: ["hooks", "install"] }],
+  });
+}
 both("hooks", ["hooks", "install"], {
   repos: ["fixture"],
   before: [
@@ -1375,9 +1377,23 @@ const scenario = (tool, command, args, steps, o = {}) =>
   add(tool, command, args, { steps, json: false, ...o });
 const T = (tool, ...args) => ({ tool, args });
 const GIT = (...args) => ({ tool: "git", args });
+// The hooks that `hooks install` writes run ark's checks over every log the repository has (ARK-38,
+// ARK-41); adr's and issues' own ran one log's. The fixture's issues log has findings of every kind
+// on purpose, which would stop a decision's commit in the candidate only. So a scenario that commits
+// through the hooks keeps the tool's own log alone, and the two sides check what they checked.
+const ALONE = (tool) => [
+  GIT("rm", "-rq", tool === "adr" ? "docs/issues" : "docs/adr"),
+  GIT("commit", "-q", "-m", "chore: keep one log"),
+];
+// The branches write one log, so that `hooks install`, which is ark's for every log, writes the
+// one merge driver that 0.12.0's wrote (see ALONE). The post-merge hook runs `ark list`, which
+// prints records in a form of its own (ark-package/4.3), so it is taken out: the merge driver is
+// what these scenarios compare.
 const BRANCHES = (tool, make) => [
+  ...ALONE(tool),
   T(tool, "init", "--setup", "--commit"),
   T(tool, "hooks", "install"),
+  { remove: ".git/hooks/post-merge" },
   GIT("checkout", "-q", "-b", "a"),
   make("Branch A"),
   GIT("checkout", "-q", "main"),
@@ -1484,6 +1500,7 @@ for (const [tool, root, subject, event] of [
     "hooks",
     ["hooks", "install"],
     [
+      ...ALONE(tool),
       T(tool, "hooks", "install"),
       { write: path, text: event },
       GIT("add", "-A"),
@@ -1699,7 +1716,13 @@ for (const [tool, subject] of [
     tool,
     "hooks",
     ["hooks", "install"],
-    [T(tool, "hooks", "install"), set, move, GIT("commit", "-q", "-m", "chore: move the file")],
+    [
+      ...ALONE(tool),
+      T(tool, "hooks", "install"),
+      set,
+      move,
+      GIT("commit", "-q", "-m", "chore: move the file"),
+    ],
     { repos: ["fixture"] },
   );
 }
@@ -1913,6 +1936,7 @@ scenario(
   "accept",
   ["accept", "{fx.decision.proposed}"],
   [
+    ...ALONE("adr"),
     T("adr", "hooks", "install"),
     T("adr", "scope", "{fx.decision.proposed}", "--set", "nomatch/**"),
     T("adr", "accept", "{fx.decision.proposed}"),
@@ -1924,6 +1948,7 @@ scenario(
   "start",
   ["start", "{fx.issue.c1}"],
   [
+    ...ALONE("issues"),
     T("issues", "hooks", "install"),
     T("issues", "scope", "{fx.issue.c1}", "--set", "nomatch/**"),
     T("issues", "start", "{fx.issue.c1}"),

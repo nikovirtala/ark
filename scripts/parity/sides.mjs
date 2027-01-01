@@ -18,8 +18,11 @@ export { WORKSPACE_ROOT };
  * @typedef {object} Side
  * @property {string} name       "baseline" or "candidate", for reports.
  * @property {Record<string, string[]>} commands  tool name ("adr", "issues") -> command and leading args.
- * @property {Record<string, string>} versions  Each tool's version (adr, issues, ledger), which it
- *   prints and writes about itself; normalised to `<version of adr>` and so on.
+ * @property {string[]} [ark]  The command that runs this side's `ark`, which the git hooks and merge
+ *   drivers of a copy find in `node_modules/.bin` (runner.mjs `exposeArk`); the baseline has none.
+ * @property {Record<string, string>} versions  Each tool's version (adr, issues, ledger, and the
+ *   candidate's ark, which its git hooks pin), which it prints and writes about itself; normalised
+ *   to `<version of adr>` and so on.
  * @property {Record<string, string>} [env]  Variables for this side's runs only.
  * @property {number} [timeoutMs]  How long one command may run (default 120 s).
  * @property {Function} [checkSetup]  Checks the hashes of a setup lock with the side's own code.
@@ -67,12 +70,18 @@ export async function candidateSide({ root = WORKSPACE_ROOT, via = "direct" } = 
   }
   const read = async (pkg) =>
     JSON.parse(await readFile(join(root, PACKAGE_DIRS[pkg], "package.json"), "utf8")).version;
+  const script = (tool) => join(root, PACKAGE_DIRS[tool], CLI_FILES[tool]);
+  if (!existsSync(script("ark"))) {
+    throw new Error(`${PACKAGE_DIRS.ark}/${CLI_FILES.ark} is missing; run \`pnpm build\` first`);
+  }
   return withChecker({
     name: via === "ark" ? "candidate (ark)" : "candidate",
-    commands: workspaceCommands(via, (tool) => join(root, PACKAGE_DIRS[tool], CLI_FILES[tool])),
+    commands: workspaceCommands(via, script),
+    ark: [process.execPath, script("ark")],
     versions: {
       adr: await read("adr"),
       issues: await read("issues"),
+      ark: await read("ark"),
       ledger: await read("ledger"),
     },
   });
@@ -93,7 +102,8 @@ export async function packedSide({ dir, via = "direct", root = WORKSPACE_ROOT })
   return withChecker({
     name: via === "ark" ? "candidate (packed, ark)" : "candidate (packed)",
     commands: workspaceCommands(via, (tool) => bins[tool]),
-    versions: { adr: version, issues: version, ledger },
+    ark: [process.execPath, bins.ark],
+    versions: { adr: version, issues: version, ark: version, ledger },
   });
 }
 
