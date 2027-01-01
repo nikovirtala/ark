@@ -56,10 +56,10 @@ describe("the table of shared verbs", () => {
     }
   });
 
-  it("shows `show` on the CLI and no verb over MCP until ?148 lists the tools", () => {
-    expect(SHARED_VERBS.filter((v) => v.cli.visible).map((v) => v.name)).toEqual(["show"]);
+  it("shows `show` and `list` on the CLI and no verb over MCP until ?148 lists the tools", () => {
+    expect(SHARED_VERBS.filter((v) => v.cli.visible).map((v) => v.name)).toEqual(["show", "list"]);
     expect(SHARED_VERBS.filter((v) => v.mcp.visible)).toEqual([]);
-    expect(sharedCliCommands().map((c) => c.name)).toEqual(["show"]);
+    expect(sharedCliCommands().map((c) => c.name)).toEqual(["show", "list"]);
     expect(sharedMcpTools({ cwd: "/nowhere", env: {}, version: "0.0.0" })).toEqual([]);
   });
 
@@ -88,7 +88,39 @@ describe("the table of shared verbs", () => {
     expect(tool.annotations).toEqual({ readOnlyHint: true, openWorldHint: false });
   });
 
-  it.each(SHARED_VERBS.filter((v) => v.name !== "show"))(
+  it("builds ark_list, though the server doesn't list it yet", () => {
+    const list = SHARED_VERBS.find((v) => v.name === "list") as SharedVerb;
+    expect(list.mcp.visible).toBe(false);
+    const tool = list.mcp.build({ cwd: "/", env: {}, version: "0.0.0" });
+    expect(tool.name).toBe("ark_list");
+    // The inputs of the design, with the filters that the kinds declare between include_inactive and limit.
+    expect(Object.keys((tool.inputSchema as { properties: object }).properties)).toEqual([
+      "kind",
+      "state",
+      "include_inactive",
+      "label",
+      "assignee",
+      "limit",
+      "source",
+    ]);
+    expect(tool.inputSchema).toMatchObject({
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        kind: { type: "string" },
+        state: { type: "array", minItems: 1, items: { type: "string" } },
+        include_inactive: { type: "boolean" },
+        label: { type: "array", items: { type: "string" } },
+        assignee: { type: "array", items: { type: "string" } },
+        limit: { type: "integer", minimum: 1, maximum: 1000 },
+        source: { type: "string" },
+      },
+    });
+    expect(tool.inputSchema).not.toHaveProperty("required");
+    expect(tool.annotations).toEqual({ readOnlyHint: true, openWorldHint: false });
+  });
+
+  it.each(SHARED_VERBS.filter((v) => v.name !== "show" && v.name !== "list"))(
     "refuses to run or build the verb $name, which isn't built",
     async (verb) => {
       await expect(verb.cli.run({} as never, "0.0.0", [])).rejects.toThrow(
