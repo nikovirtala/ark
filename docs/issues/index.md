@@ -6,6 +6,7 @@
 | Issue | Title | Assignees | Labels | Since |
 | --- | --- | --- | --- | --- |
 | ?106 | [Serve adr's and issues' skills over MCP with the Skills extension](items/4tajgqxa-serve-adrs-and-issues-skills-over-mcp-with-the-skills.md) | niko@example.invalid |  | 2026-12-09 |
+| ?144 | [ark-package/4.5 Look up paths and templates for every kind](items/nckwc004-4-5-look-up-paths-and-templates-for-every-kind.md) | nikovirtala@users.noreply.github.com |  | 2027-01-01 |
 
 ## Ready
 
@@ -62,7 +63,6 @@
 | ?113 | [Design the hosted server and how its writes become pull requests](items/bwc2dr9k-design-the-hosted-server-and-how-its-writes-become-pull.md) |  |  | 2026-12-23 |
 | ?115 | [Say when a proposal supersedes a decision that isn't accepted](items/wwnkepxx-say-when-a-proposal-supersedes-a-decision-that-isnt-accepted.md) |  | type:bug | 2026-12-26 |
 | ?143 | [ark-package/4.4 Search every log with ark search](items/wtndyrbk-4-4-search-every-log-with-ark-search.md) |  |  | 2026-12-28 |
-| ?144 | [ark-package/4.5 Look up paths and templates for every kind](items/nckwc004-4-5-look-up-paths-and-templates-for-every-kind.md) |  |  | 2026-12-28 |
 | ?149 | [ark-package/5.1 Register one tool in the git hooks and merge drivers](items/y6hkh1ye-5-1-register-one-tool-in-the-git-hooks-and-merge-drivers.md) |  |  | 2026-12-28 |
 | ?176 | [A 2025-era client's name is lost behind createMcpHandler's stateless leg](items/80wjaetd-a-2025-era-clients-name-is-lost-behind-createmcphandlers.md) |  |  | 2026-12-28 |
 | ?178 | [Decide whether @nikovirtala/ledger is promoted to latest](items/e6t20p1g-decide-whether-nikovirtala-ledger-is-promoted-to-latest.md) |  |  | 2026-12-28 |
