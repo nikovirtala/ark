@@ -1,7 +1,8 @@
-// Installs or removes ark's own git hooks: adr's and issues' four hooks each and commitlint on
-// commit-msg, all in ledger's shared shims (ADR-0011, AGENTS.md "Commit messages"), and the merge
-// drivers for their index.md files, which `<tool> hooks install` sets in the clone's git config. Usage: pnpm
-// git-hooks install|uninstall [--if-built].
+// Installs or removes ark's own git hooks: the one `ark` registration's four hooks (`ark hooks
+// install`, which also takes out the `adr` and `issues` registrations an older release wrote) and
+// commitlint on commit-msg, all in ledger's shared shims (ADR-0011, AGENTS.md "Commit messages"),
+// and the merge drivers for the logs' index.md files, which `ark hooks install` sets in the clone's
+// git config. Usage: pnpm git-hooks install|uninstall [--if-built].
 // Workspace code is loaded with a dynamic import() only after checking that it is built, so an
 // unbuilt checkout gets the "run pnpm install && pnpm build first" message instead of a crash.
 // With --if-built the unbuilt checkout is skipped with exit 0 instead of exit 2, so the `prepare`
@@ -26,7 +27,7 @@ if (positional.length !== 1 || (action !== "install" && action !== "uninstall"))
 
 const root = new URL("..", import.meta.url);
 const ledgerEntry = new URL("packages/ledger/dist/index.js", root);
-const bins = ["adr", "issues"].map((tool) => ({
+const bins = ["ark"].map((tool) => ({
   tool,
   bin: new URL(`node_modules/.bin/${tool}`, root),
 }));
